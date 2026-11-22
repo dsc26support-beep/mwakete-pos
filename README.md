@@ -46,6 +46,7 @@ Invoices, payments and balances are kept in the **business's own Google Sheet** 
 - **The credit limit lives in the owner's Sheet.** The app seeds a trade customer's limit into the `Customers` tab the first time; after that only the owner edits it there. Invoices over the limit are flagged in the `Invoices` tab.
 - Sheets created: `Invoices`, `Payments`, `Customers` (plus new columns on `Sales`). **After updating, re-deploy `Code.gs`.** Customer names and trade details on invoices are written to that Sheet.
 - Prices are chosen by the browser, so the server can verify arithmetic only; stock stays local; balances shown offline can be out of date.
+- **Tax has not been reviewed by an accountant.** `docs/TAX_REVIEW.md` lists exactly what the software does (rate, exempt goods, discount, rounding), with worked examples, and the questions to ask. Do not rely on Wholesale invoices for real tax purposes until that review is done.
 
 ## Tests
 No build step or dependencies. Requires Node 20+:
