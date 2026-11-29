@@ -1,34 +1,30 @@
-# Handoff — Mwakete POS Wholesale tier
-Branch: claude/beautiful-fermi-vdsx4j | Draft PR: dsc26support-beep/Mwakete-POS#5 (docs-only tax brief). PR #1-#4 merged.
+# handoff: live
+branch: claude/beautiful-fermi-vdsx4j (head a9f6a27 + this file)
 
-## Goal
-3 tiers in one app (Counter/Retail/Wholesale). Wholesale in 4 PRs: 1 trade selling (merged), 2 invoices + credit ledger (merged), 3 purchase orders (designed, NOT built), 4 quotes + delivery notes.
+## goal
+User: "Read and complete the POS according to document" (Master Capability Dev Reference PDF, POS-001..172, 37pp). Never claim production-ready without evidence.
 
-## Next steps
-1. User decides: merge PR #5 (docs/TAX_REVIEW.md + README pointer).
-2. On "start PR 3": build purchase orders (design below). Then PR 4 quotes + delivery notes (quote->invoice conversion idempotent by quote id).
-3. USER must re-deploy google-apps-script/Code.gs (new app does NOT work with old server); set LEDGER_ENABLED=true only if accepting risk.
-4. Open: Marketplace URL (left out); accountant answers to docs/TAX_REVIEW.md questions.
+## next-steps
+1. Wait for user answer: "recommended" (adopt other branch as main line) vs "keep my plan" (rebuild phases B-L).
+2. Read bg e2e results: scratchpad/other_e2e.log (task btqwjow90) = all 25 browser suites of other branch, worktree scratchpad/other.
+3. If recommended: draft PR based on claude/pensive-curie-l1iir1; fix failing suites; close 18 Partial items; finish Phase 0 audit + capability register verification; run rules tests/emulator.
+4. If keep plan: Phase 0 docs (AUDIT, capability-register.json, capability test), then PRs B-L per /root/.claude/plans/i-want-a-3-shimmering-parrot.md.
 
-## State
-- main @10235b7 has Counter, Retail, Wholesale parts 1-2. Tests: npm test 135/135; test:e2e tiers 41 + wholesale 54 + invoices 59. Not tested: deployed Apps Script, Android, printers.
-- Messenger moote.nakau CONFIRMED correct (keep). Support: admin@mwakete.com, +686 73052765.
+## state
+- My branch: tiers, retail, wholesale PR1-3 (PR3 purchasing pushed, NOT merged), tax brief. 185 unit + 4 browser suites pass.
+- Other branch (draft PR #1, head d325046): Firebase, refunds, register, stocktake, CSV, backup, quotes, 25 e2e suites, own capability register (139 Verified/33 Partial claimed). 382/382 unit pass (I ran). Browser/rules NOT yet verified by me.
+- My PR #5 gone (404). Nothing merged this round.
 
-## PR 3 design (user-approved)
-- Partial receipts; unit costs on PO lines (no supplier balances); Wholesale only; feature purchaseOrders.
-- Lifecycle: draft (local, editable) -> ordered (frozen, synced) -> partial/received (DERIVED from receipts) -> closed/cancelled(only if nothing received).
-- IndexedDB v4->v5: suppliers, purchaseOrders, receipts, poEvents; PO-<deviceCode>-<n>; base units; cents; product.lastCost.
-- POSDB.transact(stores, fn) so receipt + stock + lastCost are atomic; over-receipt = warn+confirm, flagged. Server-rejected receipt does NOT undo local stock (flag it).
-- Code.gs: arrays purchaseOrders/receipts/poEvents; per-record outcomes; sheets PurchaseOrders, Receipts, PoEvents, StockMovements (server-written from accepted receipts); gated by LEDGER_ENABLED; caps on cumulative received.
+## decisions (user)
+Firebase behind adapter, user supplies config; messaging = link-based + tracked queue; Mwakete = safe boundary only; proceed straight through phases; tax 12.5% before tax.
 
-## Decisions (earlier)
-- Tax 12.5% prices before tax, per-product exempt, once per invoice half-up, pro-rata discount. Ledger NOT production-ready; credit limit owned by owner's Sheet; over-limit warn+confirm.
+## gotchas
+- Bash hook: <=500 chars, <=10 statements; use scratchpad scripts.
+- git push blocked by hook -> scratchpad/push.sh (user authorised).
+- Formatter hook bloats minified files -> exact-match python patchers.
+- e2e needs NODE_PATH=$(npm root -g).
+- Only push to my branch.
 
-## Gotchas
-- PostToolUse formatter reformats on Edit/Write: patch minified app.js/db.js/service-worker.js via exact-match python script in scratchpad (ruff clean); check git diff --stat.
-- Bash hook: max 500 chars/10 statements; `git push` blocked by sixth-sense, user authorised override -> run scratchpad push.sh.
-- e2e needs NODE_PATH=$(npm root -g); sets form.noValidate to test app validation. `const X` in classic scripts is NOT window.X. Bump SW CACHE (+help.js appVersion).
-- Stop hooks demand a push each time.
-
-## Open questions
-- Merge PR #5? Start PR 3? Marketplace URL?
+## open-questions
+- Reconcile strategy (above). Marketplace URL left out. Accountant tax review. Code.gs redeploy by user. Wholesale PR4 (quotes/delivery notes) not on my branch.
+- Blocked w/o user: real Firebase project, SMS/email/WhatsApp providers, Mwakete API contract, real Android devices, prod hosting.
