@@ -130,7 +130,7 @@ const SecurityUI = (() => {
   const exempt = () =>
     typeof FirebaseBackend !== "undefined" &&
     FirebaseBackend.isSignedIn() &&
-    ["owner", "manager"].includes(FirebaseBackend.staffRole());
+    ["owner", "manager", "administrator"].includes(FirebaseBackend.staffRole());
 
   /* Resolves true when no approval is needed or the right PIN is entered; false if cancelled. */
   function approveIfNeeded(kind, value, reason) {

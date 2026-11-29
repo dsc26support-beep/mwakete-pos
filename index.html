@@ -481,12 +481,14 @@
             <h4>Your business code</h4>
             <p class="muted">Staff need this code to join your business. It is not a password, but share it only with people you trust.</p>
             <p><code id="cloudBizCode"></code> <button class="text-button" type="button" id="cloudCopyBiz">Copy</button></p>
+          </div>
+          <div id="cloudStaffManage" class="hidden">
             <h4>Staff</h4>
-            <p class="muted">A staff member creates their own account, verifies their email, and sends you their <b>staff code</b>. <b>Cashier</b>: sells and refunds, sees only their own sales. <b>Manager</b>: also manages products, customers, stock and orders, and sees every sale. <b>Inventory staff</b>: manages products, stock and orders, cannot sell. <b>Auditor</b>: can read everything, changes nothing. Only you manage staff and the business.</p>
+            <p class="muted">An <b>Administrator</b> (only the owner can appoint one) does everything a manager does and can also add, change or remove other staff, but not other administrators. A staff member creates their own account, verifies their email, and sends you their <b>staff code</b>. <b>Cashier</b>: sells and refunds, sees only their own sales. <b>Manager</b>: also manages products, customers, stock and orders, and sees every sale. <b>Inventory staff</b>: manages products, stock and orders, cannot sell. <b>Auditor</b>: can read everything, changes nothing. Only you manage staff and the business.</p>
             <form id="staffForm" class="settings-form">
               <label>Staff code<input name="staffCode" maxlength="128" autocomplete="off" required></label>
               <label>Name<input name="staffName" maxlength="100" required></label>
-              <label>Role<select name="staffRole"><option value="cashier">Cashier</option><option value="manager">Manager</option><option value="inventory">Inventory staff</option><option value="auditor">Auditor (read only)</option></select></label>
+              <label>Role<select name="staffRole"><option value="cashier">Cashier</option><option value="manager">Manager</option><option value="inventory">Inventory staff</option><option value="auditor">Auditor (read only)</option><option value="administrator" data-owner-option>Administrator</option></select></label>
               <button class="button primary" type="submit">Add staff member</button>
             </form>
             <div id="staffList"></div>

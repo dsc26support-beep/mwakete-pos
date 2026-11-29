@@ -38,25 +38,31 @@ const CloudUI = (() => {
     manager: "Manager",
     inventory: "Inventory staff",
     auditor: "Auditor (read only)",
+    administrator: "Administrator",
   };
   // Can this signed-in person make sales? (The cloud rules enforce it too; this stops a pointless attempt.)
   function canSell() {
     const f = FB();
     if (!f.isSignedIn() || f.role() === "owner") return true;
-    return ["cashier", "manager"].includes(f.staffRole());
+    return ["cashier", "manager", "administrator"].includes(f.staffRole());
   }
   async function renderStaff() {
     const box = $("staffList");
-    if (!FB().isSignedIn() || !FB().isVerified() || FB().role() !== "owner")
+    if (!FB().isSignedIn() || !FB().isVerified() || !FB().canManageStaff())
       return (box.innerHTML = "");
+    const isOwner = FB().role() === "owner";
     try {
-      const staff = await FB().listStaff();
+      const staff = (await FB().listStaff()).filter(
+        // An administrator does not manage themselves or other administrators.
+        (s) => isOwner || (s.role !== "administrator" && s.uid !== FB().uid()),
+      );
       box.innerHTML = staff.length
         ? staff
             .map(
               (s) =>
                 `<div class="sale-row"><div><strong>${esc(s.name)}</strong><small>${s.active ? "Active" : "Removed"} · ${esc(ROLE_LABEL[s.role] || "Cashier")} · <code>${esc(s.uid)}</code></small></div><div class="row-actions"><select data-staff-role="${esc(s.uid)}" data-name="${esc(s.name)}" data-active="${s.active ? "1" : "0"}" aria-label="Role for ${esc(s.name)}">${FB()
-                  .ROLES.map(
+                  .ROLES.filter((r) => isOwner || r !== "administrator")
+                  .map(
                     (r) =>
                       `<option value="${r}"${r === (s.role || "cashier") ? " selected" : ""}>${ROLE_LABEL[r]}</option>`,
                   )
@@ -95,6 +101,12 @@ const CloudUI = (() => {
     show("cloudSignOut", signedIn);
     show("cloudVerify", signedIn && !verified);
     show("cloudOwner", signedIn && verified && !cashier);
+    // The owner and an administrator manage staff; only the owner may appoint an administrator.
+    const staffAdmin = signedIn && verified && f.canManageStaff();
+    show("cloudStaffManage", staffAdmin);
+    document
+      .querySelectorAll("[data-owner-option]")
+      .forEach((o) => (o.hidden = !(signedIn && f.role() === "owner")));
     show("cloudStaffJoin", signedIn && verified && !cashier);
     show("cloudCashier", cashier);
     if (signedIn) {
@@ -104,7 +116,8 @@ const CloudUI = (() => {
     // Cashiers cannot edit the catalogue (the cloud rules enforce it; this just hides the form).
     // Managers and inventory staff may manage products; cashiers and auditors may not.
     const sr = signedIn ? f.staffRole() : "owner";
-    const limited = cashier && !["manager", "inventory"].includes(sr);
+    const limited =
+      cashier && !["manager", "inventory", "administrator"].includes(sr);
     const pf = $("productForm");
     if (pf) pf.classList.toggle("hidden", limited);
     // Screens that are the owner's business (purchasing) are hidden from limited roles; the rules refuse them anyway.

@@ -237,8 +237,14 @@ const FirebaseBackend = (() => {
     // Catalogue: the owner, plus managers (everything) and inventory staff (products only), as the rules allow.
     const staffRole = opts.staffRole || "cashier";
     const canCatalogue =
-      role === "owner" || staffRole === "manager" || staffRole === "inventory";
-    const canCustomers = role === "owner" || staffRole === "manager";
+      role === "owner" ||
+      staffRole === "manager" ||
+      staffRole === "administrator" ||
+      staffRole === "inventory";
+    const canCustomers =
+      role === "owner" ||
+      staffRole === "manager" ||
+      staffRole === "administrator";
     if (canCustomers) {
       for (const c of payload.customers || [])
         await write(
@@ -487,7 +493,7 @@ const FirebaseBackend = (() => {
     need();
     if (!user) throw new Error("Sign in first.");
   };
-  const ROLES = ["cashier", "manager", "inventory", "auditor"];
+  const ROLES = ["cashier", "manager", "inventory", "auditor", "administrator"];
   let staffRole = "cashier"; // the role the owner gave this account (read from the staff record)
   const role = () =>
     businessId && user && businessId !== user.uid ? "cashier" : "owner";
@@ -628,32 +634,41 @@ const FirebaseBackend = (() => {
     },
     staffRole: () => (role() === "owner" ? "owner" : staffRole),
     ROLES,
-    // Owner: staff management.
+    // Staff management: the owner, and an administrator (who cannot touch administrators or themselves).
+    canManageStaff: () =>
+      !!user && (role() === "owner" || staffRole === "administrator"),
     async listStaff() {
       needUser();
       const { collection, getDocs } = sdk.fsMod;
-      const snap = await getDocs(
-        collection(db, "businesses", user.uid, "staff"),
-      );
+      const snap = await getDocs(collection(db, "businesses", bid(), "staff"));
       return snap.docs.map((d) => d.data());
     },
     async saveStaff(staffUid, name, active, staffRoleChoice) {
       needUser();
-      if (role() !== "owner")
-        throw new Error("Only the owner can manage staff.");
+      const isOwner = role() === "owner";
+      if (!isOwner && staffRole !== "administrator")
+        throw new Error("Only the owner or an administrator can manage staff.");
       const id = String(staffUid || "").trim();
       if (!validId(id)) throw new Error("That staff code does not look right.");
       if (id === user.uid)
-        throw new Error("You are the owner. Staff need their own account.");
+        throw new Error(
+          isOwner
+            ? "You are the owner. Staff need their own account."
+            : "You cannot change your own access.",
+        );
+      if (!isOwner && staffRoleChoice === "administrator")
+        throw new Error("Only the owner can make someone an administrator.");
       const n = String(name || "").trim();
       if (!n || n.length > 100)
         throw new Error(
           "Enter the staff member's name (up to 100 characters).",
         );
-      await ensureBusiness({});
+      if (isOwner) await ensureBusiness({});
       const { doc, getDoc, setDoc } = sdk.fsMod;
-      const ref = doc(db, "businesses", user.uid, "staff", id);
+      const ref = doc(db, "businesses", bid(), "staff", id);
       const old = await getDoc(ref);
+      if (!isOwner && old.exists() && old.data().role === "administrator")
+        throw new Error("Only the owner can change an administrator.");
       await setDoc(ref, {
         uid: id,
         name: n,

@@ -525,6 +525,65 @@ const stamp = Date.now();
   );
   console.log("ok: product removal synced");
 
+  /* ----- administrator [POS-156]: appointed by the owner, then manages other staff ----- */
+  const adm = await open("administrator");
+  const admEmail = "admin" + stamp + "@example.test";
+  await signUp(adm, admEmail);
+  await verifyEmailFor(admEmail);
+  await tab(adm, "setup");
+  await adm.click("#cloudRefresh");
+  await adm.waitForSelector("#cloudStaffJoin:not(.hidden)", { timeout: 30000 });
+  const admCode = await adm.textContent("#cloudMyCode");
+  await tab(owner, "setup");
+  await owner.fill('#staffForm [name="staffCode"]', admCode);
+  await owner.fill('#staffForm [name="staffName"]', "Ada Administrator");
+  await owner.selectOption('#staffForm [name="staffRole"]', "administrator");
+  await owner.click('#staffForm button[type="submit"]');
+  await owner.waitForFunction(
+    () =>
+      /Administrator/.test(document.getElementById("staffList").textContent),
+    null,
+    { timeout: 30000 },
+  );
+  await adm.fill('#joinForm [name="bizCode"]', ownerUid);
+  await adm.click('#joinForm button[type="submit"]');
+  await adm.waitForSelector("#cloudCashier:not(.hidden)", { timeout: 30000 });
+  await adm.waitForSelector("#staffForm", { state: "visible", timeout: 30000 });
+  assert.equal(
+    await adm.evaluate(
+      () =>
+        document.querySelector('#staffForm option[value="administrator"]')
+          .hidden,
+    ),
+    true,
+    "an administrator cannot offer the Administrator role",
+  );
+  const list = () => adm.textContent("#staffList");
+  await adm.waitForFunction(
+    () => /Tina Cashier/.test(document.getElementById("staffList").textContent),
+    null,
+    { timeout: 30000 },
+  );
+  assert.doesNotMatch(
+    await list(),
+    /Ada Administrator/,
+    "an administrator's list leaves out administrators",
+  );
+  await adm.click('#staffList [data-staff][data-name="Tina Cashier"]');
+  await adm.waitForFunction(
+    () =>
+      /Active/.test(
+        [...document.querySelectorAll("#staffList .sale-row")].find((r) =>
+          /Tina Cashier/.test(r.textContent),
+        )?.textContent || "",
+      ),
+    null,
+    { timeout: 30000 },
+  );
+  console.log(
+    "ok: administrator restored a cashier's access; cannot see or appoint administrators",
+  );
+
   /* ----- sign out returns the device to the sign-in form [POS-150] ----- */
   await tab(owner, "setup");
   await owner.click("#cloudSignOut");

@@ -2,7 +2,7 @@
 
 **The POS is NOT declared production-ready.** The reference says it must not be until every criterion below is *demonstrated and documented*. This table states what has actually been shown, by whom, and what is missing. Status: **Demonstrated** (a test that was run, or a documented check), **Partial** (some evidence, gap named), **Not demonstrated**.
 
-Test run behind this table (2026-11-29, Linux sandbox, headless Chromium): 386 of 386 unit tests, 26 browser suites (the 25 existing plus `cart`; the Firebase cloud suite ran in the Auth + Firestore emulators with the SDK served from a local npm copy because the sandbox blocks the Google CDN), 50 of 50 Firestore-rules tests in the emulator, and the automated accessibility scan (all screens pass). No real phone, tablet, printer, payment provider or production Firebase project was used. Details of the Partial rows are in `docs/CAPABILITY_REGISTER.md`.
+Test run behind this table (2026-11-29, Linux sandbox, headless Chromium): 393 of 393 unit tests, 27 browser suites (the 25 existing plus `cart` and `customer-prices`; the Firebase cloud suite ran in the Auth + Firestore emulators with the SDK served from a local npm copy because the sandbox blocks the Google CDN), 56 of 56 Firestore-rules tests in the emulator, and the automated accessibility scan (all screens pass). No real phone, tablet, printer, payment provider or production Firebase project was used. Details of the Partial rows are in `docs/CAPABILITY_REGISTER.md`.
 
 | Requirement | Status | Evidence | What is still missing |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Test run behind this table (2026-11-29, Linux sandbox, headless Chromium): 386 o
 | Checkout | Demonstrated | e2e checkout, cart, txn; unit checkout | — |
 | Barcode scanning | Partial | keyboard scanner e2e (scan); bundled camera reader e2e (scan-bundled) with a synthetic image | real camera on real phones not tested |
 | Inventory | Partial | e2e stock, stocktake; every stock change leaves a movement record; movements sync in firebase-cloud e2e | stock is counted **per device**; no central reconciliation |
-| Pricing (retail and wholesale) | Partial | e2e trade, wholesale, tiers; unit trade, retail | no per-product customer price override (POS-069) |
+| Pricing (retail and wholesale) | Demonstrated | e2e trade, wholesale, tiers; unit trade, retail | customer special prices stay on the device and are not synced (POS-069) |
 | Payments (four methods) | Demonstrated (recording only) | unit and e2e checkout record Cash, EFTPOS/card, Internet banking, M-PAiSA with references; labelled "recorded, not verified" | no payment is **verified** with a provider (none is integrated) |
 | Offline operation | Demonstrated | e2e resilience, pwa | not tested over a real poor connection |
 | Synchronization | Demonstrated (emulator) | unit syncbackoff, sync-extra; firebase-cloud e2e (no duplicates, rejected kept) | not load-tested; not run against production |
@@ -23,7 +23,7 @@ Test run behind this table (2026-11-29, Linux sandbox, headless Chromium): 386 o
 | Returns | Demonstrated | unit and e2e refunds (cumulative limit, reasons, restock) | — |
 | Refunds | Demonstrated | unit and e2e refunds (method, credit-note numbers, approval above a limit) | — |
 | Reports | Demonstrated | e2e analytics; unit reports, cloudreport | profit is an **estimate** (assumptions printed) |
-| Staff permissions | Partial | 50 rules tests; unit firebase-roles; firebase-cloud e2e (deactivated cashier refused) | a single administrator (the owner); no second-administrator role |
+| Staff permissions | Demonstrated (emulator) | 56 rules tests incl. the administrator role; unit firebase-roles; firebase-cloud e2e (deactivated cashier refused, administrator manages staff) | the updated rules must be deployed to the production project; roles are not re-tested there |
 | Multi-device | Partial | firebase-cloud e2e: owner and cashier contexts sync to one business | no real devices; stock per device; no cloud device list or remote wipe |
 | Installability | Partial | e2e pwa (manifest, service worker, icons, offline shell) | no install on a real Android or desktop |
 | Security | Partial | rules tests, e2e security, axe accessibility run, secrets kept out of Git | no independent penetration test; local data not encrypted at rest |

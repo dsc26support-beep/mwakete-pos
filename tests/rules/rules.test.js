@@ -1511,3 +1511,125 @@ test("roles: a deactivated manager loses everything", async () => {
   await assertFails(getDoc(colDoc(MANAGER, "sales", "cs1")));
   await assertFails(setDoc(colDoc(MANAGER, "products", "pz"), product("pz")));
 });
+
+/* ---------- administrator [POS-156]: manager-level work plus staff management, nothing else ---------- */
+const ADMIN = "adminA1",
+  ADMIN2 = "adminA2";
+async function seedAdmin(over = {}) {
+  await seedRoles();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const d = ctx.firestore();
+    await setDoc(
+      doc(d, "businesses", OWNER, "staff", ADMIN),
+      staff(ADMIN, { role: "administrator", ...over }),
+    );
+    await setDoc(
+      doc(d, "businesses", OWNER, "staff", ADMIN2),
+      staff(ADMIN2, { role: "administrator" }),
+    );
+  });
+}
+
+test("administrator: the owner may appoint one", async () => {
+  await assertSucceeds(
+    setDoc(
+      colDoc(OWNER, "staff", "newAdminZ"),
+      staff("newAdminZ", { role: "administrator" }),
+    ),
+  );
+});
+
+test("administrator: does everything a manager does", async () => {
+  await seedAdmin();
+  await assertSucceeds(
+    setDoc(colDoc(ADMIN, "sales", "adm1"), sale("adm1", ADMIN)),
+  );
+  await assertSucceeds(getDoc(colDoc(ADMIN, "sales", "cs1")));
+  await assertSucceeds(
+    setDoc(colDoc(ADMIN, "products", "pa1"), product("pa1")),
+  );
+  await assertSucceeds(
+    setDoc(colDoc(ADMIN, "customers", "ca1"), { id: "ca1", name: "Trade Co" }),
+  );
+  await assertSucceeds(
+    setDoc(colDoc(ADMIN, "stockMoves", "ma1"), move("ma1", ADMIN)),
+  );
+  // Same limit as a manager: removing a product stays with the owner.
+  await assertFails(deleteDoc(colDoc(ADMIN, "products", "pa1")));
+});
+
+test("administrator: can add, change and remove staff of the other roles", async () => {
+  await seedAdmin();
+  const s = (id, over) => colDoc(ADMIN, "staff", id);
+  await assertSucceeds(
+    getDocs(collection(db(ADMIN), "businesses", OWNER, "staff")),
+  );
+  for (const role of ["cashier", "manager", "inventory", "auditor"])
+    await assertSucceeds(
+      setDoc(s("hired" + role), staff("hired" + role, { role })),
+    );
+  await assertSucceeds(
+    setDoc(s("hiredcashier"), staff("hiredcashier", { role: "auditor" })),
+  );
+  await assertSucceeds(
+    setDoc(
+      s("hiredmanager"),
+      staff("hiredmanager", { role: "manager", active: false }),
+    ),
+  );
+});
+
+test("administrator: cannot create, promote to, change or remove another administrator", async () => {
+  await seedAdmin();
+  const s = (id) => colDoc(ADMIN, "staff", id);
+  await assertFails(
+    setDoc(s("newAdminQ"), staff("newAdminQ", { role: "administrator" })),
+  );
+  await assertFails(
+    setDoc(s(CASHIER), staff(CASHIER, { role: "administrator" })),
+  );
+  await assertFails(setDoc(s(ADMIN2), staff(ADMIN2, { role: "cashier" })));
+  await assertFails(
+    setDoc(s(ADMIN2), staff(ADMIN2, { role: "administrator", active: false })),
+  );
+  await assertFails(deleteDoc(s(CASHIER)));
+});
+
+test("administrator: cannot change their own record or the business record", async () => {
+  await seedAdmin();
+  await assertFails(
+    setDoc(colDoc(ADMIN, "staff", ADMIN), staff(ADMIN, { role: "cashier" })),
+  );
+  await assertFails(
+    setDoc(
+      colDoc(ADMIN, "staff", ADMIN),
+      staff(ADMIN, { role: "administrator", active: false }),
+    ),
+  );
+  await assertFails(
+    setDoc(ref(db(ADMIN), "businesses", OWNER), business({ name: "Hijack" })),
+  );
+});
+
+test("administrator: other roles still cannot manage staff, and a removed administrator loses it", async () => {
+  await seedAdmin();
+  for (const uid of [CASHIER, MANAGER, INVENTORY, AUDITOR])
+    await assertFails(
+      setDoc(colDoc(uid, "staff", "newStaffW"), staff("newStaffW")),
+    );
+  await env.withSecurityRulesDisabled(async (ctx) =>
+    setDoc(
+      doc(ctx.firestore(), "businesses", OWNER, "staff", ADMIN),
+      staff(ADMIN, { role: "administrator", active: false }),
+    ),
+  );
+  await assertFails(
+    setDoc(colDoc(ADMIN, "staff", "newStaffV"), staff("newStaffV")),
+  );
+  await assertFails(
+    getDocs(collection(db(ADMIN), "businesses", OWNER, "staff")),
+  );
+  await assertFails(
+    setDoc(colDoc(ADMIN, "sales", "adm2"), sale("adm2", ADMIN)),
+  );
+});

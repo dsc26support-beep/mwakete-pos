@@ -99,7 +99,7 @@ Automated accessibility checks catch only part of what matters. A person using a
 | Sales history | Receipt numbers, search, filters, details with record checks, CSV export | Sales |
 | Receipts | Send through your own email, SMS or WhatsApp app with a queue and statuses you confirm | Sales -> Details |
 | Reports | Today / week / month / custom period; filters; profit estimate with stated assumptions; print and CSV | Reports |
-| Staff and security | Cashier, manager, inventory, auditor roles; screen-lock PIN and idle lock; tamper-evident activity log; device name | Business setup |
+| Staff and security | Cashier, manager, inventory, auditor and administrator roles; screen-lock PIN and idle lock; tamper-evident activity log; device name | Business setup |
 | Barcodes | Keyboard scanners anywhere on the till; camera scanning where the browser supports it; unknown barcode -> new product | Quick sale |
 | App | Installable (PNG icons), install button, update banner, sync backlog count, first-run set-up card | Always |
 

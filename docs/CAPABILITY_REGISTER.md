@@ -203,7 +203,7 @@ This file is updated whenever a capability changes. Last full audit: 2026-11-25 
 | POS-153 | Role-based permissions | Verified | owner + cashier, manager, inventory, auditor; enforced by Firestore rules (rules tests 50/50) |
 | POS-154 | Cashier permissions | Verified | cashier sells and refunds, reads own records only (rules tests) |
 | POS-155 | Manager permissions | Verified | manager: sells, manages catalogue/customers/stock/orders, reads all (rules tests) |
-| POS-156 | Administrator permissions | Partial | the owner is the administrator; no separate second-administrator role |
+| POS-156 | Administrator permissions | Verified | rules tests (administrator: manager-level work, manages other staff, cannot touch administrators, themselves or the business record); firebase-cloud e2e (administrator joins, restores a cashier); unit firebase-roles. Rules must be deployed |
 | POS-157 | Authorization validation | Verified | rules |
 | POS-158 | Security audit log | Partial | tamper-evident hash-chained activity log on each device, exportable (js/security.js; e2e/security). Not yet synced to the cloud |
 | POS-159 | Secure offline data handling | Partial | not encrypted at rest |
