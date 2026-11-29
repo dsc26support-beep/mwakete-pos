@@ -67,6 +67,23 @@ const stamp = Date.now();
   const errors = [];
   const open = async (name) => {
     const ctx = await browser.newContext({ serviceWorkers: "block" });
+    // Optional: serve the Firebase SDK from a local npm copy when the Google CDN is unreachable
+    // (for example a sandbox). FIREBASE_SDK_DIR = node_modules/firebase of the same SDK version.
+    if (process.env.FIREBASE_SDK_DIR) {
+      await ctx.route("https://www.gstatic.com/firebasejs/**", (route) => {
+        const file = require("path").join(
+          process.env.FIREBASE_SDK_DIR,
+          route.request().url().split("/").pop().split("?")[0],
+        );
+        return require("fs").existsSync(file)
+          ? route.fulfill({
+              path: file,
+              contentType: "text/javascript",
+              headers: { "access-control-allow-origin": "*" },
+            })
+          : route.abort();
+      });
+    }
     const page = await ctx.newPage();
     pages.push([name, page]);
     page.on("pageerror", (e) => errors.push(name + ": " + e.message));
