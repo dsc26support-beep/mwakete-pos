@@ -27,6 +27,7 @@
       <button class="tab hidden" data-view="customers" data-feature="customers">Customers</button>
       <button class="tab hidden" data-view="pricelists" data-feature="priceTiers">Price lists</button>
       <button class="tab hidden" data-view="accounts" data-feature="invoices">Accounts</button>
+      <button class="tab hidden" data-view="purchasing" data-feature="purchaseOrders">Purchasing</button>
       <button class="tab hidden" data-view="reports" data-feature="reports">Reports</button>
       <button class="tab" data-view="setup">Business setup</button>
       <button class="tab" data-view="help">Help &amp; guides</button>
@@ -150,6 +151,44 @@
         <div id="invoiceList"></div>
       </div>
     </section>
+    <section id="view-purchasing" class="view hidden">
+      <div class="panel">
+        <div class="section-heading"><div><p class="eyebrow">WHOLESALE</p><h2>Purchasing</h2></div></div>
+        <div class="notice warn"><strong>Ledger: not production-ready</strong><p>Orders and deliveries are saved on this device. They are only sent to your Google Sheet if you turn the ledger on (<code>LEDGER_ENABLED=true</code> in your Apps Script), which has no verified sign-in yet. Do not use it with real supplier or cost data until authenticated sign-in is available.</p></div>
+        <div id="poRejectedBox" class="notice hidden"><strong><span id="poRejectedCount">0</span> purchasing record(s) rejected by your ledger</strong><p>They are kept on this device and shown with the reason. Fix the cause, then retry. Stock you already received on this device is not undone.</p><button class="button secondary" type="button" data-retry-rejected-po>Retry rejected records</button></div>
+        <h3>Purchase orders</h3>
+        <p class="hint">Tap an order to open it, receive goods (in one or more deliveries), print it, close it or cancel it.</p>
+        <div id="poList"></div>
+      </div>
+      <div class="panel" id="poFormPanel">
+        <p class="eyebrow">ORDER STOCK</p><h2 id="poFormTitle">New purchase order</h2>
+        <p class="hint">Quantities are in single units. A pack size multiplies the quantity into single units; enter the cost per single unit. A draft stays on this device and can be edited. Once placed, an order cannot be changed.</p>
+        <form id="poLineForm" class="settings-form" onsubmit="return false">
+          <label>Supplier<select id="poSupplier"><option value="">Choose supplier…</option></select></label>
+          <label>Product<select id="poProduct"><option value="">Choose product…</option></select></label>
+          <label id="poPackLabel" class="hidden">Pack size (optional)<select id="poPack"><option value="">Single units</option></select></label>
+          <label>Quantity<input id="poQty" type="number" min="1" step="1" placeholder="e.g. 100"></label>
+          <label>Cost per single unit<input id="poCost" type="number" min="0" step="0.01" placeholder="0.00"></label>
+          <button class="button secondary" type="button" id="poAddLine">Add to order</button>
+        </form>
+        <div id="poDraftLines"></div>
+        <p id="poDraftTotal" class="hint"></p>
+        <label class="field-label" for="poNotes">Note (optional)</label>
+        <input id="poNotes" maxlength="200" placeholder="e.g. deliver to the back door">
+        <div class="modal-actions"><button class="text-button" type="button" id="poClear">Clear</button><button class="button secondary" type="button" id="poSaveDraft">Save draft</button><button class="button primary" type="button" id="poSaveOrder">Save and place order</button></div>
+      </div>
+      <div class="panel">
+        <p class="eyebrow">SUPPLIERS</p><h2>Suppliers</h2>
+        <p class="hint">Saved on <strong>this device only</strong>, not encrypted. Supplier balances and payments are not tracked.</p>
+        <form id="supplierForm" class="settings-form">
+          <label>Name<input name="name" maxlength="80" required placeholder="Supplier name"></label>
+          <label>Phone (optional)<input name="phone" maxlength="20" placeholder="+686 …"></label>
+          <label>Note (optional)<input name="notes" maxlength="200" placeholder="Short note"></label>
+          <button class="button primary" type="submit">Save supplier</button>
+        </form>
+        <div id="supplierList"></div>
+      </div>
+    </section>
     <section id="view-reports" class="view hidden">
       <div class="panel">
         <div class="section-heading"><div><p class="eyebrow">RETAIL</p><h2>Reports</h2></div></div>
@@ -228,17 +267,26 @@
       <div class="modal-actions"><button id="receiptPrint" class="button secondary" type="button">Print</button><button id="receiptCopy" class="button secondary" type="button">Copy</button><button id="receiptClose" class="button primary" type="button">Close</button></div>
     </div>
   </div>
+  <div id="poPanel" class="modal hidden" role="dialog" aria-modal="true" aria-label="Purchase order">
+    <div class="modal-card">
+      <div id="poBody"></div>
+      <div id="poActions" class="modal-actions"></div>
+      <div class="modal-actions"><button id="poPrint" class="button secondary" type="button">Print</button><button id="poCopy" class="button secondary" type="button">Copy</button><button id="poHide" class="button primary" type="button">Close window</button></div>
+    </div>
+  </div>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="./js/db.js"></script>
   <script src="./js/integrations/google.js"></script>
   <script src="./js/integrations/mwakete.js"></script>
   <script src="./js/invoices.js"></script>
+  <script src="./js/purchasing.js"></script>
   <script src="./js/sync.js"></script>
   <script src="./js/tiers.js"></script>
   <script src="./js/retail.js"></script>
   <script src="./js/wholesale.js"></script>
   <script src="./js/wholesale-ui.js"></script>
   <script src="./js/invoices-ui.js"></script>
+  <script src="./js/purchasing-ui.js"></script>
   <script src="./js/tier-ui.js"></script>
   <script src="./js/retail-ui.js"></script>
   <script src="./js/guides.js"></script>
