@@ -15,14 +15,9 @@ const SALES_HEADER = ["Transaction ID", "Created At", "Currency", "Total", "Paym
 const INVOICE_HEADER = ["Invoice No", "Transaction ID", "Created At", "Customer ID", "Customer Name", "Customer Tax No", "Currency", "Subtotal", "Discount", "Taxable", "Tax Rate", "Tax", "Total", "Mode", "Terms", "Over Limit"];
 const PAYMENT_HEADER = ["Payment ID", "Created At", "Customer ID", "Customer Name", "Amount", "Method", "Note"];
 const CUSTOMER_HEADER = ["Customer ID", "Name", "Credit Limit", "Terms", "Tax No", "Added At"];
-const PO_HEADER = ["PO No", "PO ID", "Supplier ID", "Supplier Name", "Created At", "Ordered At", "Currency", "Total", "Lines JSON", "Notes"];
-const RECEIPT_HEADER = ["Receipt ID", "PO ID", "PO No", "Created At", "Lines JSON", "Over Receipt", "Note"];
-const EVENT_HEADER = ["Event ID", "PO ID", "Type", "Created At"];
-const MOVEMENT_HEADER = ["Movement ID", "Product ID", "Product Name", "Delta", "Reason", "Receipt ID", "PO No", "Created At"];
-const MAX_TOTAL_CENTS = 1e14;
 const LEDGER_OFF = "Ledger not enabled. The business owner must set LEDGER_ENABLED=true in the Apps Script project properties.";
 
-function doGet() { return json_({ ok: true, service: "Mwakete POS Google backend", schemaVersion: 3, ledgerEnabled: ledgerEnabled_() }); }
+function doGet() { return json_({ ok: true, service: "Mwakete POS Google backend", schemaVersion: 2, ledgerEnabled: ledgerEnabled_() }); }
 
 function doPost(e) {
   try {
@@ -65,14 +60,13 @@ function rows_(sh, width) {
  * stored (or was already stored: idempotent). The client marks a record synced ONLY if its id is returned here. */
 function processSync_(body) {
   const transactions = list_(body.transactions), payments = list_(body.payments), customers = list_(body.customers);
-  const purchaseOrders = list_(body.purchaseOrders), poReceipts = list_(body.receipts), poEvents = list_(body.poEvents);
   const ledgerOn = ledgerEnabled_();
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
     const sales = sheet_(ss, "Sales", SALES_HEADER);
     const saleIds = new Set(rows_(sales, 1).map(function (r) { return String(r[0]); }));
-    const out = { acceptedIds: [], acceptedPaymentIds: [], acceptedPurchaseOrderIds: [], acceptedReceiptIds: [], acceptedEventIds: [], rejected: [], balances: {}, overLimit: [] };
+    const out = { acceptedIds: [], acceptedPaymentIds: [], rejected: [], balances: {}, overLimit: [] };
     let invSh = null, paySh = null, custSh = null;
     const invoiceByNumber = new Map(), paymentIds = new Set(), limits = new Map(), balance = {};
     if (ledgerOn) {
@@ -140,9 +134,6 @@ function processSync_(body) {
         out.acceptedIds.push(t.id);
       } catch (err) { out.rejected.push({ id: id, kind: "sale", reason: reason_(err) }); }
     });
-
-    // 3b. Purchasing (Wholesale PR 3): purchase orders -> deliveries -> close/cancel events, each record on its own.
-    processPurchasing_(ss, purchaseOrders, poReceipts, poEvents, ledgerOn, out);
 
     // 4. Server-computed balances for the customers touched by this request (the client never sends a balance).
     touched.forEach(function (cid) {
@@ -224,160 +215,6 @@ function validatePayment_(p) {
   if (p.method !== "cash") throw new Error("Only cash payments can be recorded.");
   if (!Number.isFinite(Number(p.createdAt))) throw new Error("Invalid payment date.");
   if (p.note !== undefined && String(p.note).length > 200) throw new Error("Payment note is too long.");
-}
-
-/* ---------- Purchasing (Wholesale PR 3) ----------
- * Orders are an immutable snapshot taken when the order is placed. Deliveries (receipts) and close/cancel events are append-only.
- * Stock movements are written HERE from accepted deliveries (one row per line, idempotent). Each record is accepted or rejected on its own.
- * Gated by LEDGER_ENABLED like the rest of the ledger (NOT production-ready: no verified sign-in). */
-function parseLines_(json) {
-  try { const v = JSON.parse(String(json)); return Array.isArray(v) ? v : []; } catch (e) { return []; }
-}
-function timeOf_(v) { const t = new Date(v).getTime(); return Number.isFinite(t) ? t : 0; }
-function isCleanInt_(v, min, max) { const n = Number(v); return Number.isInteger(n) && n >= min && n <= max; }
-
-function validatePurchaseOrder_(o) {
-  if (!o || typeof o.id !== "string" || !o.id || o.id.length > 100) throw new Error("Invalid purchase order.");
-  if (typeof o.number !== "string" || !/^PO-[A-Z0-9]{3,8}-\d{1,9}$/.test(o.number)) throw new Error("Invalid purchase order number.");
-  if (typeof o.supplierName !== "string" || !o.supplierName || o.supplierName.length > 80) throw new Error("Invalid supplier name.");
-  if (o.supplierId !== undefined && (typeof o.supplierId !== "string" || o.supplierId.length > 100)) throw new Error("Invalid supplier.");
-  if (!Number.isFinite(Number(o.createdAt))) throw new Error("Invalid date.");
-  if (o.notes !== undefined && String(o.notes).length > 200) throw new Error("Note is too long.");
-  if (!Array.isArray(o.lines) || !o.lines.length || o.lines.length > 200) throw new Error("Invalid lines.");
-  const seen = {}, lines = [];
-  let total = 0;
-  o.lines.forEach(function (l) {
-    if (!l || typeof l.lineId !== "string" || !l.lineId || l.lineId.length > 40 || seen[l.lineId]) throw new Error("Invalid or duplicate line id.");
-    seen[l.lineId] = true;
-    if (typeof l.productId !== "string" || !l.productId || l.productId.length > 100) throw new Error("Invalid product.");
-    if (typeof l.name !== "string" || !l.name || l.name.length > 120) throw new Error("Invalid product name.");
-    if (!isCleanInt_(l.qty, 1, 1000000)) throw new Error("Invalid quantity.");
-    const cost = Number(l.unitCost);
-    if (!Number.isFinite(cost) || cost < 0 || cost > 1e9 || Math.abs(cost * 100 - Math.round(cost * 100)) > 1e-6) throw new Error("Invalid unit cost.");
-    total += Math.round(cost * 100) * Number(l.qty);
-    lines.push({ lineId: l.lineId, productId: l.productId, name: l.name, qty: Number(l.qty), unitCost: Math.round(cost * 100) / 100 });
-  });
-  if (!Number.isSafeInteger(total) || total > MAX_TOTAL_CENTS) throw new Error("The order total is too large.");
-  if (cents_(o.total) !== total) throw new Error("Total does not match the lines.");
-  return { totalCents: total, lines: lines };
-}
-
-function validateReceiptRecord_(r) {
-  if (!r || typeof r.id !== "string" || !r.id || r.id.length > 100) throw new Error("Invalid delivery.");
-  if (typeof r.poId !== "string" || !r.poId || r.poId.length > 100) throw new Error("A delivery needs a purchase order.");
-  if (!Number.isFinite(Number(r.createdAt))) throw new Error("Invalid date.");
-  if (r.note !== undefined && String(r.note).length > 200) throw new Error("Note is too long.");
-  if (r.overReceipt !== undefined && typeof r.overReceipt !== "boolean") throw new Error("Invalid over-receipt flag.");
-  if (!Array.isArray(r.lines) || !r.lines.length || r.lines.length > 200) throw new Error("Invalid delivery lines.");
-  const seen = {};
-  r.lines.forEach(function (l) {
-    if (!l || typeof l.lineId !== "string" || !l.lineId || l.lineId.length > 40 || seen[l.lineId]) throw new Error("Invalid or duplicate delivery line.");
-    seen[l.lineId] = true;
-    if (typeof l.productId !== "string" || !l.productId || l.productId.length > 100) throw new Error("Invalid product.");
-    if (!isCleanInt_(l.qty, 1, 1000000)) throw new Error("Invalid quantity.");
-  });
-}
-
-function validatePoEvent_(e) {
-  if (!e || typeof e.id !== "string" || !e.id || e.id.length > 100) throw new Error("Invalid event.");
-  if (typeof e.poId !== "string" || !e.poId || e.poId.length > 100) throw new Error("An event needs a purchase order.");
-  if (e.type !== "closed" && e.type !== "cancelled") throw new Error("Invalid event type.");
-  if (!Number.isFinite(Number(e.createdAt))) throw new Error("Invalid date.");
-}
-
-function processPurchasing_(ss, orders, receipts, events, ledgerOn, out) {
-  if (!orders.length && !receipts.length && !events.length) return;
-  if (!ledgerOn) {
-    orders.forEach(function (o) { out.rejected.push({ id: String((o && o.id) || "?"), kind: "purchase_order", reason: LEDGER_OFF }); });
-    receipts.forEach(function (r) { out.rejected.push({ id: String((r && r.id) || "?"), kind: "receipt", reason: LEDGER_OFF }); });
-    events.forEach(function (e) { out.rejected.push({ id: String((e && e.id) || "?"), kind: "po_event", reason: LEDGER_OFF }); });
-    return;
-  }
-  const poSh = sheet_(ss, "PurchaseOrders", PO_HEADER), rcSh = sheet_(ss, "Receipts", RECEIPT_HEADER);
-  const evSh = sheet_(ss, "PoEvents", EVENT_HEADER), mvSh = sheet_(ss, "StockMovements", MOVEMENT_HEADER);
-  const poById = new Map(), poByNumber = new Map(), receiptIds = new Set(), eventIds = new Set(), movementIds = new Set();
-  const received = {}, eventByPo = new Map();
-  rows_(poSh, PO_HEADER.length).forEach(function (r) {
-    poById.set(String(r[1]), { number: String(r[0]), totalCents: cents_(r[7]), lines: parseLines_(r[8]) });
-    poByNumber.set(String(r[0]), String(r[1]));
-  });
-  rows_(rcSh, RECEIPT_HEADER.length).forEach(function (r) {
-    receiptIds.add(String(r[0]));
-    parseLines_(r[4]).forEach(function (l) { const g = (received[r[1]] = received[r[1]] || {}); g[l.lineId] = (g[l.lineId] || 0) + Number(l.qty); });
-  });
-  rows_(evSh, EVENT_HEADER.length).forEach(function (r) { eventIds.add(String(r[0])); eventByPo.set(String(r[1]), { id: String(r[0]), type: String(r[2]), at: timeOf_(r[3]) }); });
-  rows_(mvSh, MOVEMENT_HEADER.length).forEach(function (r) { movementIds.add(String(r[0])); });
-
-  orders.forEach(function (o) {
-    const id = String((o && o.id) || "?");
-    try {
-      const v = validatePurchaseOrder_(o);
-      if (poByNumber.has(o.number) && poByNumber.get(o.number) !== o.id) throw new Error("Purchase order number already used by another order.");
-      const existing = poById.get(o.id);
-      if (existing) {
-        if (existing.number !== o.number || existing.totalCents !== v.totalCents) throw new Error("This purchase order was already recorded with different content.");
-        out.acceptedPurchaseOrderIds.push(o.id);
-        return;
-      }
-      poSh.appendRow([o.number, o.id, String(o.supplierId || ""), o.supplierName, new Date(Number(o.createdAt)), new Date(Number(o.orderedAt || o.createdAt)), String(o.currency || ""), Number(o.total), JSON.stringify(v.lines), String(o.notes || "")]);
-      poById.set(o.id, { number: o.number, totalCents: v.totalCents, lines: v.lines });
-      poByNumber.set(o.number, o.id);
-      out.acceptedPurchaseOrderIds.push(o.id);
-    } catch (err) { out.rejected.push({ id: id, kind: "purchase_order", reason: reason_(err) }); }
-  });
-
-  // Cumulative caps and the over-receipt flag depend on ORDER, so judge deliveries in the order they happened
-  // (oldest first), not in the order the browser happened to list them.
-  receipts.map(function (r, i) { return { r: r, i: i }; }).sort(function (a, b) {
-    return (Number(a.r && a.r.createdAt) || 0) - (Number(b.r && b.r.createdAt) || 0) || a.i - b.i;
-  }).map(function (x) { return x.r; }).forEach(function (r) {
-    const id = String((r && r.id) || "?");
-    try {
-      validateReceiptRecord_(r);
-      const po = poById.get(r.poId);
-      if (!po) throw new Error("Unknown purchase order. The order must be recorded first.");
-      const ev = eventByPo.get(r.poId);
-      if (ev && Number(r.createdAt) > ev.at) throw new Error("This purchase order was " + ev.type + " before the delivery.");
-      if (!receiptIds.has(r.id)) {
-        const got = received[r.poId] || {};
-        r.lines.forEach(function (l) { // validate EVERY line before writing anything
-          const pl = po.lines.filter(function (x) { return x.lineId === l.lineId; })[0];
-          if (!pl) throw new Error("Line " + l.lineId + " is not on this purchase order.");
-          if (pl.productId !== l.productId) throw new Error("Product does not match the purchase order line.");
-          if ((got[l.lineId] || 0) + Number(l.qty) > pl.qty && r.overReceipt !== true) throw new Error("More received than ordered. Confirm it as an over-receipt.");
-        });
-        rcSh.appendRow([r.id, r.poId, po.number, new Date(Number(r.createdAt)), JSON.stringify(r.lines.map(function (l) { return { lineId: l.lineId, productId: l.productId, qty: Number(l.qty) }; })), r.overReceipt === true ? "YES" : "", String(r.note || "").slice(0, 200)]);
-        receiptIds.add(r.id);
-        const g = (received[r.poId] = received[r.poId] || {});
-        r.lines.forEach(function (l) { g[l.lineId] = (g[l.lineId] || 0) + Number(l.qty); });
-      }
-      // Each movement row is idempotent on its own, so a retry after a partial failure completes the missing rows.
-      r.lines.forEach(function (l) {
-        const mid = r.id + ":" + l.lineId;
-        if (movementIds.has(mid)) return;
-        const pl = po.lines.filter(function (x) { return x.lineId === l.lineId; })[0];
-        mvSh.appendRow([mid, l.productId, pl ? pl.name : "", Number(l.qty), "purchase_receipt", r.id, po.number, new Date(Number(r.createdAt))]);
-        movementIds.add(mid);
-      });
-      out.acceptedReceiptIds.push(r.id);
-    } catch (err) { out.rejected.push({ id: id, kind: "receipt", reason: reason_(err) }); }
-  });
-
-  events.forEach(function (e) {
-    const id = String((e && e.id) || "?");
-    try {
-      validatePoEvent_(e);
-      if (!poById.has(e.poId)) throw new Error("Unknown purchase order. The order must be recorded first.");
-      if (eventIds.has(e.id)) { out.acceptedEventIds.push(e.id); return; }
-      if (eventByPo.has(e.poId)) throw new Error("This purchase order is already " + eventByPo.get(e.poId).type + ".");
-      const got = received[e.poId] || {};
-      if (e.type === "cancelled" && Object.keys(got).some(function (k) { return got[k] > 0; })) throw new Error("A purchase order that has received goods cannot be cancelled. Close it instead.");
-      evSh.appendRow([e.id, e.poId, e.type, new Date(Number(e.createdAt))]);
-      eventIds.add(e.id);
-      eventByPo.set(e.poId, { id: e.id, type: e.type, at: Number(e.createdAt) });
-      out.acceptedEventIds.push(e.id);
-    } catch (err) { out.rejected.push({ id: id, kind: "po_event", reason: reason_(err) }); }
-  });
 }
 
 function json_(value) { return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON); }

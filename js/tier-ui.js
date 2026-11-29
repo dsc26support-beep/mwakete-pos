@@ -29,7 +29,6 @@ const TierUI = (() => {
     if (window.WholesaleUI) await WholesaleUI.render();
     if (window.RetailUI) await RetailUI.render();
     if (window.InvoiceUI) await InvoiceUI.render();
-    if (window.PurchasingUI) await PurchasingUI.render();
   }
 
   async function choose(id) {

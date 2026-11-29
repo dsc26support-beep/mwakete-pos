@@ -42,6 +42,9 @@ test("Counter has no Retail features; Retail has all of them", () => {
     "categories",
     "reports",
     "lowStock",
+    "refunds",
+    "register",
+    "stock",
   ]) {
     assert.equal(T.has("counter", f), false, f);
     assert.equal(T.has("retail", f), true, f);
@@ -50,7 +53,7 @@ test("Counter has no Retail features; Retail has all of them", () => {
   assert.equal(T.has("nonsense", "reports"), false);
 });
 
-test("Wholesale includes every Retail feature plus only the features shipped so far (PR 1-3)", () => {
+test("Wholesale includes every Retail feature plus only the features shipped so far (PR 1-2)", () => {
   assert.equal(T.TIERS.wholesale.available, true);
   assert.ok(
     T.TIERS.retail.features.every((f) =>
@@ -64,13 +67,12 @@ test("Wholesale includes every Retail feature plus only the features shipped so 
     "tax",
     "invoices",
     "purchaseOrders",
+    "quotes",
   ]) {
     assert.equal(T.has("wholesale", f), true, f);
     assert.equal(T.has("retail", f), false, f);
     assert.equal(T.has("counter", f), false, f);
   }
-  // Later Wholesale PRs: still off, so nothing half-built is visible.
-  assert.equal(T.has("wholesale", "quotes"), false);
   assert.equal(T.canChange("counter", "wholesale").ok, true);
 });
 

@@ -257,7 +257,7 @@ test("whole-request problems still fail the request: bad type, bad JSON, oversiz
 test("doGet reports the schema version and whether the ledger is enabled", () => {
   assert.deepEqual(
     [load().get().schemaVersion, load().get().ledgerEnabled],
-    [3, false],
+    [2, false],
   );
   assert.equal(
     load({ props: { LEDGER_ENABLED: "true" } }).get().ledgerEnabled,

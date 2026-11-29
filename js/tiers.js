@@ -12,8 +12,11 @@ const TierCore = (() => {
     "categories",
     "reports",
     "lowStock",
+    "refunds",
+    "register",
+    "stock",
   ];
-  // Each Wholesale PR turns on only what it ships. Declared-but-off (PR 4): quotes.
+  // Each Wholesale PR turns on only what it ships. Declared-but-off (PR 3-4): purchaseOrders, quotes.
   const WHOLESALE_ONLY = [
     "priceTiers",
     "bulkUnits",
@@ -21,6 +24,7 @@ const TierCore = (() => {
     "tax",
     "invoices",
     "purchaseOrders",
+    "quotes",
   ];
   const TIERS = {
     counter: {
@@ -45,7 +49,7 @@ const TierCore = (() => {
       available: true,
       features: [...RETAIL, ...WHOLESALE_ONLY],
       blurb:
-        "Trade sellers: everything in Retail plus price lists, pack sizes (cartons), trade customers, and tax invoices with credit accounts (ledger not production-ready yet). Purchase orders with partial deliveries are included. Quotes and delivery notes are coming soon.",
+        "Trade sellers: everything in Retail plus price lists, pack sizes (cartons), trade customers, and tax invoices with credit accounts (ledger not production-ready yet). Purchase orders and quotes are coming soon.",
     },
   };
   const DEFAULT_TIER = "counter";

@@ -32,22 +32,7 @@ test("tier and Retail guides exist and are findable by search", () => {
 
 test("guides are honest: Wholesale is coming soon, camera scanning is unavailable, data is device-only", () => {
   assert.match(text("g-tiers"), /credit ledger is NOT production-ready/);
-  assert.match(text("g-tiers"), /Purchasing/);
-  assert.match(text("g-tiers"), /Quotes and delivery notes are coming soon/);
-  assert.match(
-    text("g-purchasing"),
-    /together with the stock change, or not at all/,
-  );
-  assert.match(text("g-purchasing"), /NOT undone/);
-  assert.match(
-    text("g-purchasing"),
-    /supplier balances and payments are not tracked/,
-  );
-  assert.match(text("g-purchasing"), /NOT production-ready/);
-  assert.match(
-    text("g-ledger"),
-    /PurchaseOrders, Receipts, PoEvents and StockMovements/,
-  );
+  assert.match(text("g-tiers"), /Purchase orders and quotes are coming soon/);
   assert.match(text("g-invoices"), /12\.5%/);
   assert.match(
     text("g-invoices"),

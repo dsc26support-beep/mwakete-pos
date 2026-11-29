@@ -1,30 +1,31 @@
-# handoff: live
-branch: claude/beautiful-fermi-vdsx4j (head a9f6a27 + this file)
-
-## goal
-User: "Read and complete the POS according to document" (Master Capability Dev Reference PDF, POS-001..172, 37pp). Never claim production-ready without evidence.
-
-## next-steps
-1. Wait for user answer: "recommended" (adopt other branch as main line) vs "keep my plan" (rebuild phases B-L).
-2. Read bg e2e results: scratchpad/other_e2e.log (task btqwjow90) = all 25 browser suites of other branch, worktree scratchpad/other.
-3. If recommended: draft PR based on claude/pensive-curie-l1iir1; fix failing suites; close 18 Partial items; finish Phase 0 audit + capability register verification; run rules tests/emulator.
-4. If keep plan: Phase 0 docs (AUDIT, capability-register.json, capability test), then PRs B-L per /root/.claude/plans/i-want-a-3-shimmering-parrot.md.
+# handoff: mwakete-pos-live
+project: mwakete-pos
+type: code
+generated: 2026-11-26
+goal: Camera scan on all phones + receipt share (WhatsApp/email) + user recs 2-5 done autonomously. Free only, all tests green before each deploy.
 
 ## state
-- My branch: tiers, retail, wholesale PR1-3 (PR3 purchasing pushed, NOT merged), tax brief. 185 unit + 4 browser suites pass.
-- Other branch (draft PR #1, head d325046): Firebase, refunds, register, stocktake, CSV, backup, quotes, 25 e2e suites, own capability register (139 Verified/33 Partial claimed). 382/382 unit pass (I ran). Browser/rules NOT yet verified by me.
-- My PR #5 gone (404). Nothing merged this round.
+- DEPLOYED (hosting, SW cache v34; rules deployed earlier today). Branch claude/pensive-curie-l1iir1 pushed; draft PR #1. Firebase CLI logged in.
+- Regression green before deploy (unit 382, browser 25 suites, a11y 0, rules 50, cloud e2e). Live: scan-bundled 11/11, CSP 0 violations, sign-in answers.
+- App Check: reCAPTCHA v3 SITE key set in firebase-config.js (public). Not enforced. Secret key NOT with me: user must register site in Firebase console > App Check > Apps > Web.
+- WHY preflight: with reCAPTCHA unreachable, Firebase Auth fails sign-in with network error once App Check is initialised; firebase.js recaptchaReachable() skips App Check for that visit. Reachable-path (real Google) cannot be tested from this sandbox (proxy blocks google.com/recaptcha).
+- docs/DEPLOYMENT.md updated (App Check note) but uncommitted at handoff time unless later commit exists.
 
-## decisions (user)
-Firebase behind adapter, user supplies config; messaging = link-based + tracked queue; Mwakete = safe boundary only; proceed straight through phases; tax 12.5% before tax.
+## next-steps  <!-- resume here -->
+1. User: register reCAPTCHA v3 in Firebase console App Check (secret key there only), test on a real phone (sign in, sync), watch App Check metrics; enforce Firestore only after clean period. Rollback: untick enforcement or empty site key + redeploy.
+2. Open review findings: PIN to change approval limits; restore staffRole/clear business data on reload; refund duplicate/cumulative guard; customers updatedAt guard; backup restore force pending; stronger device code; PBKDF2 PIN; firebase.json ignore *.log/*.md; narrow CSP script-src; precache vendor/* in SW; SHA-256 in vendor/README; Code.gs auth.
+3. Update README counts, CHANGELOG, TESTING, register, PR #1 body.
+4. User: real-phone pilot (camera, share sheet, printer); Kiribati tax check; Mwakete API contract.
+
+## decisions
+- Camera: bundle MIT reader. Mwakete: closed adapter only. Free only: reCAPTCHA Enterprise API not enabled (needs billing); classic v3 used.
+- Review is self-run, not independent / not legal advice.
 
 ## gotchas
-- Bash hook: <=500 chars, <=10 statements; use scratchpad scripts.
-- git push blocked by hook -> scratchpad/push.sh (user authorised).
-- Formatter hook bloats minified files -> exact-match python patchers.
-- e2e needs NODE_PATH=$(npm root -g).
-- Only push to my branch.
+- Bash hook: <=10 statements, <=500 chars, no heredocs; use Write for scripts. Scratchpad regress.sh runs everything; csp-check.js / appcheck-diag.js for live checks.
+- Firebase login: use `firebase login <code>` (state persists); fifo/background dies.
+- scan-bundled dup-frame test must wait < 1.5s window.
+- Top-level const not on window; new synced fields need rules + productToCloud/CATALOGUE.
 
 ## open-questions
-- Reconcile strategy (above). Marketplace URL left out. Accountant tax review. Code.gs redeploy by user. Wholesale PR4 (quotes/delivery notes) not on my branch.
-- Blocked w/o user: real Firebase project, SMS/email/WhatsApp providers, Mwakete API contract, real Android devices, prod hosting.
+- Real-phone App Check result; pilot results; Mwakete API contract.
