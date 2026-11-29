@@ -92,7 +92,7 @@ This file is updated whenever a capability changes. Last full audit: 2026-11-25 
 |---|---|---|---|
 | POS-067 | Retail price | Verified | unit retail, catalogue (retail price) |
 | POS-068 | Wholesale price | Verified | price lists give a trade price per product (e2e wholesale) |
-| POS-069 | Customer-specific prices | Partial | per-customer price list; no per-product customer override |
+| POS-069 | Customer-specific prices | Verified | unit customer-prices; e2e customer-prices (per-customer price list plus per-product special prices; kept on this device with the customer, not synced to the cloud) |
 | POS-070 | Bulk pricing | Verified | pack sizes and up to 5 quantity discounts per product (e2e wholesale, controls) |
 | POS-071 | Quantity-based discounts | Verified | up to 5 quantity discounts per product (from N units, P% off); price follows the quantity, never compounds, survives hold/resume (e2e/controls; tests/catalogue.test.js; tests/security.test.js) |
 | POS-072 | Manual discounts | Verified | unit retail (discounts); e2e tiers |
