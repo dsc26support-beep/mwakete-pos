@@ -10,14 +10,14 @@ This file is updated whenever a capability changes. Last full audit: 2026-11-25 
 |---|---|---|---|
 | POS-001 | Create new sales transaction | Verified | e2e tiers, refunds, resilience |
 | POS-002 | Add products to cart | Verified | e2e tiers, resilience |
-| POS-003 | Remove products from cart | Partial | cart line removal exists, but no test exercises it yet |
+| POS-003 | Remove products from cart | Verified | e2e cart (decrease to zero removes the line) |
 | POS-004 | Modify product quantity | Verified | +/− controls (e2e) |
 | POS-005 | Calculate totals automatically | Verified | unit retail/wholesale/invoices |
 | POS-006 | Calculate change due | Verified | CheckoutCore.changeDue + live change display (js/checkout.js; tests/checkout.test.js; e2e/checkout) |
 | POS-007 | Cancel transactions | Verified | a completed sale is cancelled with a full refund in one step from the sale details; never deleted (e2e/partials) |
 | POS-008 | Hold or suspend a sale | Verified | hold/resume stored on the device, survives reload (js/checkout.js; tests/checkout.test.js; e2e/checkout) |
 | POS-009 | Resume held sales | Verified | hold/resume stored on the device, survives reload (js/checkout.js; tests/checkout.test.js; e2e/checkout) |
-| POS-010 | Clear cart | Partial | clearing the cart exists, but no test exercises it yet |
+| POS-010 | Clear cart | Verified | e2e cart (clear empties the cart and records no sale) |
 | POS-011 | Prevent invalid quantities | Verified | quantity capped at 9999 per line (e2e catalogue) |
 | POS-012 | Handle checkout validation | Verified | cash short, split totals, minimum trade quantity, stock warning, approval limits and payment rules are all checked before a sale is saved (e2e checkout, controls) |
 | POS-013 | Display checkout totals clearly | Verified | unit checkout; e2e checkout |
@@ -197,7 +197,7 @@ This file is updated whenever a capability changes. Last full audit: 2026-11-25 
 | POS-147 | Firebase authentication | Verified | cloud e2e (firebase-cloud) |
 | POS-148 | Secure registration | Verified | verified email; firebase-cloud e2e |
 | POS-149 | Secure login | Verified | firebase-cloud e2e (sign in) |
-| POS-150 | Logout | Partial | sign-out exists (FirebaseBackend.signOut); only its audit-log entry is tested (unit security) |
+| POS-150 | Logout | Verified | firebase-cloud e2e (sign out shows the sign-in form again); unit security (audit entry) |
 | POS-151 | Business data isolation | Verified | rules tests |
 | POS-152 | Staff accounts | Verified | unit firebase-roles; firebase-cloud e2e |
 | POS-153 | Role-based permissions | Verified | owner + cashier, manager, inventory, auditor; enforced by Firestore rules (rules tests 50/50) |

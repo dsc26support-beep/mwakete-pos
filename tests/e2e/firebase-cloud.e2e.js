@@ -525,6 +525,23 @@ const stamp = Date.now();
   );
   console.log("ok: product removal synced");
 
+  /* ----- sign out returns the device to the sign-in form [POS-150] ----- */
+  await tab(owner, "setup");
+  await owner.click("#cloudSignOut");
+  await owner.waitForFunction(
+    () => !document.getElementById("cloudForm").classList.contains("hidden"),
+    null,
+    { timeout: 30000 },
+  );
+  assert.equal(
+    await owner.evaluate(() =>
+      document.getElementById("cloudSignOut").classList.contains("hidden"),
+    ),
+    true,
+    "the sign-out button is hidden once signed out",
+  );
+  console.log("ok: sign out shows the sign-in form again");
+
   assert.deepEqual(errors, [], "no page errors: " + errors.join(" | "));
   await browser.close();
   server.close();

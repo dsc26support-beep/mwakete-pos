@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-29 (verification pass)
+- Re-ran everything: 386/386 unit, 26 browser suites, 50/50 rules (emulator), cloud flow (emulator), accessibility scan.
+- New `tests/capability.test.js`: a Verified capability must cite a test that exists. 55 rows had empty or vague evidence; each now cites a checked test file, and 3 (POS-003 cart remove, POS-010 clear cart, POS-150 sign-out) were first downgraded to Partial, then re-verified by new tests (`e2e/cart`, a sign-out step in `e2e/firebase-cloud`).
+- `docs/ACCEPTANCE.md`: honest production-acceptance table (section 20). Not production-ready.
+- Cloud-flow test can serve the Firebase SDK locally (`FIREBASE_SDK_DIR`) when the CDN is blocked.
+
 ## 2026-11-25 (capability work)
 - Checkout: cash change due, EFTPOS / internet banking / M-PAiSA recording (never "verified"), split payments, hold and resume sales, payment methods the shop accepts.
 - Products: edit, archive, description, cost price (device only), unit, picture (device only), bulk edits, filters, stock value, price history, out-of-stock alerts, quantity cap, stock warning.

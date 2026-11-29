@@ -10,6 +10,10 @@ Run everything with one script, or one group at a time. Nothing is claimed as te
 | Cloud flow (emulator) | `NODE_PATH=$(npm root -g) npx -y firebase-tools@latest emulators:exec --only auth,firestore --project mwakete-pos "node tests/e2e/firebase-cloud.e2e.js"` | owner and cashier sign in, sync, refunds, stock, reports |
 | Accessibility | `cd tests/a11y && npm install && NODE_PATH=$(npm root -g) node a11y.e2e.js` | axe scan of every screen in every edition, dialogs, keyboard focus |
 
+**Register guard.** `tests/capability.test.js` (part of `npm test`) fails if `docs/CAPABILITY_REGISTER.md` lacks a POS id, has a bad status, or marks a capability Verified without naming a test file that exists. The overall production-acceptance status is in `docs/ACCEPTANCE.md`.
+
+**Cloud flow without the Google CDN (sandboxes).** Install the SDK once (`npm i firebase@11.10.0` in a scratch folder) and set `FIREBASE_SDK_DIR=<that folder>/node_modules/firebase` before the cloud-flow command; the test then serves the SDK locally. Without the variable it uses the CDN as before.
+
 ## Before any deploy
 All five groups must pass. Then: `npx -y firebase-tools@latest deploy --only firestore:rules,hosting --project mwakete-pos` and open the live site once.
 
