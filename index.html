@@ -634,6 +634,15 @@
         <p id="lockError" class="low" role="alert"></p>
         <button class="button primary" type="submit">Unlock</button>
       </form>
+      <details id="lockForgot">
+        <summary>Forgot the PIN?</summary>
+        <p class="muted">If this device is signed in to your cloud account, enter that account's password to remove the PIN. Your sales and products are not touched. This needs an internet connection.</p>
+        <form id="lockResetForm" class="settings-form">
+          <label>Account password<input name="password" type="password" autocomplete="current-password" required></label>
+          <p id="lockResetMsg" class="low" role="alert"></p>
+          <button class="button secondary" type="submit">Remove the PIN</button>
+        </form>
+      </details>
     </div>
   </div>
   <div id="txnPanel" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="txnTitle">

@@ -584,6 +584,56 @@ const stamp = Date.now();
     "ok: administrator restored a cashier's access; cannot see or appoint administrators",
   );
 
+  /* ----- forgotten lock PIN: the account password removes it, a wrong one does not ----- */
+  await tab(owner, "setup");
+  await owner.fill('#pinForm [name="pin"]', "739204");
+  await owner.click('#pinForm button[type="submit"]');
+  for (let i = 0; i < 60; i++) {
+    if (await owner.evaluate(() => POSDB.get("settings", "pinRecord"))) break;
+    await owner.waitForTimeout(250);
+  }
+  await owner.click("#lockNow");
+  await owner.waitForSelector("#lockScreen:not(.hidden)");
+  await owner.click("#lockForgot summary");
+  await owner.fill('#lockResetForm [name="password"]', "Wrong-password-999");
+  await owner.click('#lockResetForm button[type="submit"]');
+  await owner.waitForFunction(
+    () => document.getElementById("lockResetMsg").textContent.length > 0,
+    null,
+    { timeout: 30000 },
+  );
+  assert.equal(
+    await owner.isVisible("#lockScreen"),
+    true,
+    "a wrong account password does not unlock",
+  );
+  assert.ok(
+    await owner.evaluate(() => POSDB.get("settings", "pinRecord")),
+    "and the PIN is still set",
+  );
+  await owner.fill('#lockResetForm [name="password"]', PW);
+  await owner.click('#lockResetForm button[type="submit"]');
+  await owner
+    .waitForSelector("#lockScreen", { state: "hidden", timeout: 30000 })
+    .catch(async (e) => {
+      throw new Error(
+        "PIN not cleared; message: " +
+          (await owner.textContent("#lockResetMsg")) +
+          " / " +
+          e.message.split("\n")[0],
+      );
+    });
+  assert.equal(
+    await owner.evaluate(() => POSDB.get("settings", "pinRecord")),
+    undefined,
+    "the right account password removes the PIN",
+  );
+  assert.ok(
+    (await owner.evaluate(() => POSDB.all("sales"))).length > 0,
+    "and no sales were touched",
+  );
+  console.log("ok: forgotten PIN is cleared by the account password only");
+
   /* ----- sign out returns the device to the sign-in form [POS-150] ----- */
   await tab(owner, "setup");
   await owner.click("#cloudSignOut");

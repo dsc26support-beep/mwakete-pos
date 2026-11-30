@@ -207,7 +207,7 @@ This file is updated whenever a capability changes. Last full audit: 2026-11-25 
 | POS-157 | Authorization validation | Verified | rules |
 | POS-158 | Security audit log | Partial | tamper-evident hash-chained activity log on each device, exportable (js/security.js; e2e/security). Not yet synced to the cloud |
 | POS-159 | Secure offline data handling | Partial | not encrypted at rest |
-| POS-160 | Session management | Verified | screen-lock PIN (salted, stretched), idle lock, lock-out after 5 wrong PINs (e2e/security). Protects against casual use only |
+| POS-160 | Session management | Verified | screen-lock PIN (salted PBKDF2, old PINs upgraded safely), idle lock, lock-out after 5 wrong PINs (e2e/security, e2e/pin-upgrade, unit pin-hash). Protects against casual use only |
 | POS-161 | Data backup | Verified | backup e2e |
 | POS-162 | Recovery procedures | Partial | restore from file; no restore from cloud |
 

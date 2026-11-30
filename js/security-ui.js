@@ -25,6 +25,22 @@ const SecurityUI = (() => {
 
   const setting = async (k) => (await POSDB.get("settings", k))?.value;
   const put = (k, v) => POSDB.put("settings", { key: k, value: v });
+  /* Replace an old-format PIN record with a stronger one, but only after the new record has been read back and
+   * verified; if anything goes wrong the old record stays (or is put back) so the PIN keeps working. Never throws. */
+  async function upgradeStored(key, record, entered) {
+    try {
+      if (!S.needsUpgrade(record)) return record;
+      const fresh = await S.upgradePin(record, entered);
+      if (!fresh) return record;
+      await put(key, fresh);
+      const back = (await POSDB.get("settings", key))?.value;
+      if (back && (await S.checkPin(back, entered))) return back;
+      await put(key, record);
+      return record;
+    } catch (e) {
+      return record;
+    }
+  }
 
   async function deviceId() {
     return (await setting("deviceCode")) || "";
@@ -113,6 +129,7 @@ const SecurityUI = (() => {
     if (good) {
       unlockUi();
       logEntry("unlock", "");
+      pin = await upgradeStored("pinRecord", pin, entered);
     } else {
       $("lockError").textContent =
         S.waitSeconds(fail) > 0
@@ -163,10 +180,15 @@ const SecurityUI = (() => {
             "Too many wrong PINs. Wait " + wait + " seconds.";
           return;
         }
-        const good = await S.checkPin(apin, $("approvePin").value);
+        const enteredApproval = $("approvePin").value;
+        const good = await S.checkPin(apin, enteredApproval);
         afail = S.afterAttempt(afail, good);
         await put("approvalFail", afail);
-        if (good) return done(true);
+        if (good) {
+          done(true);
+          apin = await upgradeStored("approvalPin", apin, enteredApproval);
+          return;
+        }
         logEntry("approval-failed", reason);
         $("approvePin").value = "";
         $("approveError").textContent =
@@ -354,6 +376,38 @@ const SecurityUI = (() => {
       pin ? lock("manual") : toast("Set a PIN first."),
     );
     $("lockForm").addEventListener("submit", tryUnlock);
+    // Forgotten PIN: the signed-in account's password removes the PIN (never the data). No account, no bypass.
+    $("lockResetForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.currentTarget,
+        msg = $("lockResetMsg");
+      msg.textContent = "";
+      const FB =
+        typeof FirebaseBackend !== "undefined" ? FirebaseBackend : null;
+      if (!FB || !FB.isSignedIn()) {
+        msg.textContent =
+          "This device is not signed in to a cloud account, so the PIN cannot be removed this way. See Troubleshooting.";
+        return;
+      }
+      try {
+        await FB.reauthenticate(form.elements.password.value);
+      } catch (err) {
+        msg.textContent = err.message || "That did not work. Try again.";
+        form.elements.password.value = "";
+        return;
+      }
+      pin = null;
+      idle = 0;
+      await POSDB.remove("settings", "pinRecord");
+      await put("idleMinutes", 0);
+      await put("pinFail", { fails: 0, lockedUntil: 0 });
+      logEntry("pin-clear", "Removed with the account password");
+      form.reset();
+      $("lockForgot").open = false;
+      unlockUi();
+      renderPinState();
+      toast("PIN removed. Set a new one in Settings.");
+    });
 
     for (const ev of ["pointerdown", "keydown", "touchstart"])
       document.addEventListener(

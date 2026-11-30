@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-11-30 (remaining-list work)
+- Screen-lock and approval PINs now use PBKDF2-SHA-256 with an iteration count measured on the device. Old PINs still unlock and are upgraded only after the new record is saved, read back and verified; if saving fails the old record stays. Tests: unit pin-hash, e2e pin-upgrade.
+
 ## 2026-11-29 (verification pass)
 - Re-ran everything: 386/386 unit, 26 browser suites, 50/50 rules (emulator), cloud flow (emulator), accessibility scan.
 - New `tests/capability.test.js`: a Verified capability must cite a test that exists. 55 rows had empty or vague evidence; each now cites a checked test file, and 3 (POS-003 cart remove, POS-010 clear cart, POS-150 sign-out) were first downgraded to Partial, then re-verified by new tests (`e2e/cart`, a sign-out step in `e2e/firebase-cloud`).

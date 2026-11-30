@@ -579,6 +579,24 @@ const FirebaseBackend = (() => {
         throw new Error(friendlyAuthError(e));
       }
     },
+    // Proves the person holding this device knows the signed-in account's password (used to clear a forgotten
+    // lock PIN). Resolves on success; throws a plain message otherwise. Needs a connection.
+    async reauthenticate(password) {
+      needUser();
+      if (!user.email || !password)
+        throw new Error("Enter the account password.");
+      try {
+        await sdk.authMod.reauthenticateWithCredential(
+          user,
+          sdk.authMod.EmailAuthProvider.credential(
+            user.email,
+            String(password),
+          ),
+        );
+      } catch (e) {
+        throw new Error(friendlyAuthError(e));
+      }
+    },
     async sendVerification() {
       needUser();
       try {
