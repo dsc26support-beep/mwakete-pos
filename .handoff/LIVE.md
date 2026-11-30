@@ -1,29 +1,24 @@
 # handoff: live
-branch: claude/beautiful-fermi-vdsx4j -> draft PR #2 (base claude/pensive-curie-l1iir1 = PR #1). Subscribed to PR #2 activity.
+branch: claude/beautiful-fermi-vdsx4j (head after steps 1-3 + handoff file) -> draft PR #2 (base claude/pensive-curie-l1iir1 = PR #1). Subscribed to PR #2.
+Full detail: .handoff/20261130-0805-mwakete-pos-steps-4-16.md (read it first).
 
 ## goal
-User: "Read and complete the POS according to document" (Master Capability Dev Reference PDF). User chose "recommended": adopt other branch as main line, verify + close gaps. Never claim production-ready without evidence.
+User: "Continue with full remaining list in priority order" (finish/verify POS vs Master Capability PDF). Plan: /root/.claude/plans/i-want-a-3-shimmering-parrot.md. Never claim production-ready without evidence.
 
 ## state
-- My branch = other branch tree + docs/TAX_REVIEW.md (merge commit keeps history). My wholesale PR3 purchasing dropped (dup) but kept in tag backup-pr3-a9f6a27.
-- Verified here: unit 386/386, 26 browser suites, rules 50/50 (emulator), cloud e2e (emulator), a11y pass.
-- Cloud e2e failed first only because sandbox blocks gstatic CDN; fixed via FIREBASE_SDK_DIR local SDK (scratchpad/fbsdk).
-- Added: tests/capability.test.js (Verified rows must cite existing test), 55 rows re-evidenced, e2e/cart.e2e.js, sign-out step in firebase-cloud e2e, docs/ACCEPTANCE.md (8 demonstrated/15 partial/2 not), TESTING + CHANGELOG notes.
+- Done+pushed: capability register test, ACCEPTANCE.md, POS-069 special prices, POS-156 administrator role, step 1 PBKDF2 PIN (+safe upgrade, Forgot-PIN via account password), step 2 approval PIN guard, step 3 6-char secure device code.
+- Why steps were ordered this way: security findings first (lock-out/forgery risks), then data safety, then UX; risky local encryption (step 11) deliberately gated behind user approval.
+- Tests at last full run: unit 409, 28 browser suites, rules 56, cloud flow, a11y all pass.
+- User chose "Write a handoff" (session context too long); fresh session should continue at step 4.
 
 ## next-steps
-1. Wait for user; offered POS-069 (per-product customer price) + POS-156 (second admin role); both touch firestore.rules -> rerun rules + cloud e2e.
-2. Handle PR #2 comments/CI if events arrive.
-3. Other branch's open review findings (see its LIVE.md history): PIN to change approval limits, refund duplicate guard, PBKDF2 PIN, narrow CSP, precache vendor/*, Code.gs auth.
+4 backup restore -> records pending (js/backup.js parse). 5 role/data on reload e2e. 6 CSP not narrowed (App Check recaptcha untestable), vendor not precached (0.9MB): document. 7 Code.gs unauthenticated: label only. 8 cloud audit trail (rules+tests, degrade on old rules). 9 restore from cloud. 10 central stock view. 12-14 error log, device list/desktop layout, profit coverage. 15-16 docs, full re-run, recount ACCEPTANCE, PR body, final report.
 
 ## decisions
-Firebase via adapter (user supplies config); link-based messaging; Mwakete safe boundary only; free only; tax 12.5%.
+Firebase adapter; link messaging; Mwakete boundary only; free only; tax 12.5%. Local special prices not synced. Step 11 needs separate user OK.
 
 ## gotchas
-- Bash hook: <=10 statements, <=500 chars, no inline python/heredocs; use Write + script.
-- push via scratchpad/push.sh (sixth-sense override authorised).
-- e2e needs NODE_PATH=$(npm root -g); cloud e2e: scratchpad/run_cloud_e2e.sh.
-- Untracked .handoff/*auto-snapshot.md are hook output; do not commit.
-- Only push my branch; never push other session's branch.
+Bash hook limits (<=500 chars, <=10 statements, no heredoc/inline python): use Write + scripts, `git commit -F`. Push via scratchpad push.sh only to my branch. Cloud e2e needs FIREBASE_SDK_DIR (sandbox blocks gstatic). Bump service-worker CACHE (now v39). Device-code tests expect 6 chars. Untracked .handoff/*auto-snapshot.md: don't commit.
 
 ## open-questions
-Blocked on user/hardware: real phone pilot, printer, App Check secret + enforcement, monitoring, off-device backup drill, Cloud Functions (paid), Mwakete API contract, SMS/email/WhatsApp provider, tax review, production deploy verification.
+User must deploy firestore.rules then hosting. Blocked on user/hardware: real phones, printer, App Check enforcement, Cloud Functions, monitoring, Mwakete API contract, message providers, tax review, production deploy check.
