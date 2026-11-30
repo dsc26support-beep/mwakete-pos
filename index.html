@@ -397,6 +397,7 @@
         <h3>Manager approval</h3>
         <p class="muted">Ask for a manager's PIN when a discount or a refund is bigger than a limit you set. Leave a limit at 0 for no limit. Signed-in owners and managers are not asked.</p>
         <form id="approvalForm" class="settings-form">
+          <label id="approvalCurrentRow" class="hidden">Current approval PIN (needed to change or remove anything)<input name="currentPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label>
           <label>Approval PIN (4 to 8 digits)<input name="pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>
           <label>Ask above this discount (%)<input name="discountPct" type="number" min="0" max="100" step="0.1" value="0"></label>
           <label>Ask above this refund amount<input name="refundAmount" type="number" min="0" step="0.01" value="0"></label>

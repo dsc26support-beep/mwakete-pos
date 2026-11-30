@@ -200,7 +200,29 @@ const SecurityUI = (() => {
       $("approveCancel").addEventListener("click", onCancel);
     });
   }
+  /* Once an approval PIN exists, changing or removing it or the limits needs the CURRENT approval PIN, unless the person is
+   * a signed-in owner, manager or administrator. Uses the same wrong-PIN lock-out as approvals. Returns true when allowed. */
+  async function mayChangeApproval() {
+    if (!apin || exempt()) return true;
+    const wait = S.waitSeconds(afail);
+    if (wait > 0) {
+      toast("Too many wrong PINs. Wait " + wait + " seconds.");
+      return false;
+    }
+    const f = $("approvalForm").elements;
+    const good = await S.checkPin(apin, f.currentPin.value);
+    afail = S.afterAttempt(afail, good);
+    await put("approvalFail", afail);
+    f.currentPin.value = "";
+    if (!good) {
+      logEntry("approval-failed", "settings change");
+      toast("Enter the current approval PIN to change these settings.");
+      return false;
+    }
+    return true;
+  }
   function renderApprovalState() {
+    $("approvalCurrentRow").classList.toggle("hidden", !apin || exempt());
     const f = $("approvalForm").elements;
     f.discountPct.value = limits.discountPct;
     f.refundAmount.value = limits.refundAmount;
@@ -269,6 +291,7 @@ const SecurityUI = (() => {
       });
       if (!lim.ok) return toast(lim.error);
       const entered = f.pin.value;
+      if (!(await mayChangeApproval())) return;
       if (entered) {
         const m = await S.makePin(entered);
         if (!m.ok) return toast(m.error);
@@ -289,6 +312,7 @@ const SecurityUI = (() => {
     });
     $("approvalClear").addEventListener("click", async () => {
       if (!apin) return toast("No approval PIN is set.");
+      if (!(await mayChangeApproval())) return;
       if (
         !confirm(
           "Remove the approval PIN? Discounts and refunds will no longer need approval.",

@@ -98,7 +98,7 @@ This file is updated whenever a capability changes. Last full audit: 2026-11-25 
 | POS-072 | Manual discounts | Verified | unit retail (discounts); e2e tiers |
 | POS-073 | Percentage discounts | Verified | unit retail (percentage) |
 | POS-074 | Fixed amount discounts | Verified | unit checkout, retail (fixed amount) |
-| POS-075 | Discount authorization rules | Verified | discount above the shop's limit needs the manager PIN; owners and managers signed in are exempt; refused attempts are logged (e2e/controls; tests/catalogue.test.js; tests/security.test.js) |
+| POS-075 | Discount authorization rules | Verified | discount above the shop's limit needs the manager PIN; owners and managers signed in are exempt; refused attempts are logged; the limits and approval PIN can only be changed or removed with the current approval PIN (e2e/controls; e2e/approval-guard; tests/catalogue.test.js; tests/security.test.js) |
 | POS-076 | Minimum wholesale quantity | Verified | product minimum quantity enforced on account / trade-customer sales (e2e/controls) |
 | POS-077 | Pricing validation | Verified | price and cost validated; selling below cost asks first (e2e/partials) |
 | POS-078 | Price change history | Verified | last 20 price changes per product, synced (js/catalogue.js; tests/catalogue.test.js; e2e/catalogue) |
