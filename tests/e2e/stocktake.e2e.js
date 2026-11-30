@@ -158,7 +158,7 @@ const eq = (a, b, m) => {
     "reason count, change -2",
   );
   ok(
-    /^[A-Z0-9]{4}$/.test(moves[0].deviceId || ""),
+    /^[A-Z0-9]{6}$/.test(moves[0].deviceId || ""),
     "the movement carries the device code",
   );
   ok(/Stock take/.test(moves[0].note), "and a 'Stock take' note");

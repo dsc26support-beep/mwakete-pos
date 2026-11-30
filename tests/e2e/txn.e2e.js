@@ -90,7 +90,7 @@ const eq = (a, b, m) => {
   const all = await page.evaluate(() => POSDB.all("sales"));
   const nos = all.map((s) => s.receiptNo).sort();
   ok(
-    nos.every((n) => /^R-[A-Z0-9]{4}-000[1-3]$/.test(n)),
+    nos.every((n) => /^R-[A-Z0-9]{6}-000[1-3]$/.test(n)),
     "every sale has R-<device>-000n",
   );
   eq(new Set(nos).size, 3, "receipt numbers are unique");

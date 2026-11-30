@@ -158,7 +158,7 @@ const eq = (a, b, m) => {
     [1, "open", 111.25, "c1", "pending"],
     "an open pending quote was saved",
   );
-  ok(/^QT-[A-Z0-9]{4}-0001$/.test(quotes[0].number), "with a number");
+  ok(/^QT-[A-Z0-9]{6}-0001$/.test(quotes[0].number), "with a number");
   await page.click('[data-quote-act="view"]');
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   ok(

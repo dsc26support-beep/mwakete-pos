@@ -177,7 +177,7 @@ const eq = (a, b, m) => {
   eq(shared.length, 1, "the share sheet was opened once");
   const pdf = shared[0].files[0];
   ok(
-    /^receipt-R-[A-Z0-9]{4}-\d{4}\.pdf$/.test(pdf.name),
+    /^receipt-R-[A-Z0-9]{6}-\d{4}\.pdf$/.test(pdf.name),
     "file name is receipt-<number>.pdf",
   );
   eq(

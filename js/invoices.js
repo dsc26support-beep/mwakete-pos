@@ -12,7 +12,7 @@ const InvoiceCore = (() => {
     amount: 1e9,
     note: 200,
     terms: 40,
-    deviceCodeLen: 4,
+    deviceCodeLen: 6, // new devices only; a shorter code that already exists (3 to 8 characters) is kept
     name: 80,
   };
   const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -83,7 +83,21 @@ const InvoiceCore = (() => {
   }
 
   /* ---------- invoice numbers (INV-<device code>-<seq>) ---------- */
-  function randomCode(len = LIMITS.deviceCodeLen, rand = Math.random) {
+  // Random number in [0,1) from the browser's secure generator (2^32 is a multiple of the 32 characters, so no bias).
+  // Falls back to Math.random only if there is no secure generator at all, so selling is never blocked.
+  function secureRand() {
+    const c =
+      typeof crypto !== "undefined" && crypto.getRandomValues
+        ? crypto
+        : typeof require !== "undefined"
+          ? require("node:crypto").webcrypto
+          : null;
+    if (!c) return Math.random();
+    const a = new Uint32Array(1);
+    c.getRandomValues(a);
+    return a[0] / 4294967296;
+  }
+  function randomCode(len = LIMITS.deviceCodeLen, rand = secureRand) {
     let out = "";
     for (let i = 0; i < len; i++)
       out += CODE_CHARS[Math.floor(rand() * CODE_CHARS.length)];
@@ -94,7 +108,7 @@ const InvoiceCore = (() => {
   const isValidNumber = (n) => /^INV-[A-Z0-9]{3,8}-\d{1,9}$/.test(String(n));
   let chain = Promise.resolve(); // serialise number allocation within this page
   // store needs get/put on "settings". Returns the next unused number and persists the counter.
-  function nextInvoiceNumber(store, rand = Math.random) {
+  function nextInvoiceNumber(store, rand = secureRand) {
     const run = async () => {
       let code = (await store.get("settings", "deviceCode"))?.value;
       if (!/^[A-Z0-9]{3,8}$/.test(String(code))) {

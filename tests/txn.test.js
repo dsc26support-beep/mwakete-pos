@@ -30,10 +30,10 @@ test("receipt numbers are sequential, unique and persisted", async () => {
     T.nextReceiptNumber(st),
     T.nextReceiptNumber(st),
   ]);
-  assert.match(a, /^R-[A-Z0-9]{4}-0001$/);
+  assert.match(a, /^R-[A-Z0-9]{6}-0001$/);
   assert.ok(b.endsWith("-0002"));
   assert.equal(new Set([a, b, c1, c2]).size, 4);
-  assert.equal(a.slice(0, 7), b.slice(0, 7));
+  assert.equal(a.slice(0, 9), b.slice(0, 9)); // "R-" + 6-character code + "-"
 });
 
 test("status", () => {

@@ -106,7 +106,7 @@ test("PO numbers are unique, ordered and share the device code; the counter is p
   );
   assert.ok([a, b, c].every(S.isValidPoNumber));
   const other = await S.nextNumber(store, "QT", "quoteSeq", () => 0.9);
-  assert.match(other, /^QT-[A-Z0-9]{4}-0001$/);
+  assert.match(other, /^QT-[A-Z0-9]{6}-0001$/);
   assert.equal(other.split("-")[1], a.split("-")[1]);
 });
 

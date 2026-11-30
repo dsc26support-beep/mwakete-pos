@@ -251,7 +251,7 @@ const eq = (a, b, m) => {
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   const inv1 = await page.locator("#receiptBody").innerText();
   ok(
-    /TAX INVOICE INV-[A-Z0-9]{4}-0001/.test(inv1),
+    /TAX INVOICE INV-[A-Z0-9]{6}-0001/.test(inv1),
     "invoice number is INV-<device code>-0001",
   );
   ok(

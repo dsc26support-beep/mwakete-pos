@@ -6,6 +6,8 @@
 - Approval PIN and limits: once an approval PIN exists, changing or removing the PIN or the limits needs the current approval PIN (signed-in owners, managers and administrators are exempt). Shares the wrong-PIN lock-out. Test: e2e approval-guard (fails if the guard is switched off).
 - Lock screen: "Forgot the PIN?" removes the PIN after the signed-in account password is re-entered (tested against the auth emulator); without an account there is no bypass.
 
+- Device code (in invoice, credit note, receipt, purchase-order and quote numbers): a new device now gets 6 characters from the browser's secure random generator instead of 4 from `Math.random` (32^6 is about a billion, so two devices are very unlikely to share a code). Codes already in use are kept, so old numbers stay valid; the server accepts 3 to 8 characters. Tests: unit device-code (all four numberings, old code kept, no `Math.random`).
+
 ## 2026-11-29 (verification pass)
 - Re-ran everything: 386/386 unit, 26 browser suites, 50/50 rules (emulator), cloud flow (emulator), accessibility scan.
 - New `tests/capability.test.js`: a Verified capability must cite a test that exists. 55 rows had empty or vague evidence; each now cites a checked test file, and 3 (POS-003 cart remove, POS-010 clear cart, POS-150 sign-out) were first downgraded to Partial, then re-verified by new tests (`e2e/cart`, a sign-out step in `e2e/firebase-cloud`).

@@ -80,8 +80,8 @@ const eq = (a, b, m) => {
   await settle();
   const sale = (await page.evaluate(() => POSDB.all("sales")))[0];
   ok(
-    /^[A-Z0-9]{4}$/.test(sale.deviceId || ""),
-    "sale has a 4-character device id",
+    /^[A-Z0-9]{6}$/.test(sale.deviceId || ""),
+    "sale has a 6-character device id",
   );
   ok(
     sale.receiptNo.includes(sale.deviceId),
@@ -101,7 +101,7 @@ const eq = (a, b, m) => {
     "device name is saved",
   );
   ok(
-    (await page.innerText("#deviceCodeText")).trim().length === 4,
+    (await page.innerText("#deviceCodeText")).trim().length === 6,
     "device code is shown",
   );
   await page.fill('#deviceForm [name="deviceName"]', "   ");

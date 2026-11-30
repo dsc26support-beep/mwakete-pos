@@ -261,14 +261,27 @@ const StockCore = (() => {
   /* ---------- numbers (PO-<device code>-<seq>) ---------- */
   const CODE_RE = /^[A-Z0-9]{3,8}$/;
   const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const randomCode = (rand = Math.random) =>
+  // Secure random in [0,1) (2^32 is a multiple of 32, so no bias); Math.random only if there is no generator at all.
+  function secureRand() {
+    const c =
+      typeof crypto !== "undefined" && crypto.getRandomValues
+        ? crypto
+        : typeof require !== "undefined"
+          ? require("node:crypto").webcrypto
+          : null;
+    if (!c) return Math.random();
+    const a = new Uint32Array(1);
+    c.getRandomValues(a);
+    return a[0] / 4294967296;
+  }
+  const randomCode = (rand = secureRand) =>
     Array.from(
-      { length: 4 },
+      { length: 6 },
       () => CODE_CHARS[Math.floor(rand() * CODE_CHARS.length)],
     ).join("");
   const chains = {};
   // store needs get/put on "settings". Shares the device code with invoice and credit note numbers.
-  function nextNumber(store, prefix, seqKey, rand = Math.random) {
+  function nextNumber(store, prefix, seqKey, rand = secureRand) {
     const run = async () => {
       let code = (await store.get("settings", "deviceCode"))?.value;
       if (!CODE_RE.test(String(code))) {

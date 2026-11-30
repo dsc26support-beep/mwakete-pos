@@ -224,7 +224,7 @@ const eq = (a, b, m) => {
     [1, "draft", 40.8, "Pacific Traders", "pending"],
     "a draft order was saved",
   );
-  ok(/^PO-[A-Z0-9]{4}-0001$/.test(pos[0].number), "with a numbered reference");
+  ok(/^PO-[A-Z0-9]{6}-0001$/.test(pos[0].number), "with a numbered reference");
   const sups = await all("suppliers");
   eq(
     sups.map((s) => s.name),
