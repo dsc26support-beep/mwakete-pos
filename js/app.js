@@ -426,7 +426,17 @@ $("settingsForm").addEventListener("submit", async (e) => {
   const url = String(f.get("apiUrl") || "").trim();
   if (url)
     try {
-      await GoogleBackend.configure(url);
+      const href = GoogleBackend.normalise(url);
+      // The owner confirms each address once, because the sample Apps Script cannot check who is calling it.
+      if (
+        !(await GoogleBackend.isAcknowledged(href)) &&
+        !confirm(GoogleBackend.NOTICE)
+      ) {
+        toast("Not saved: the Google backend address was not confirmed.");
+        return;
+      }
+      await GoogleBackend.configure(href);
+      await GoogleBackend.acknowledge(href);
     } catch (err) {
       toast(err.message);
       return;

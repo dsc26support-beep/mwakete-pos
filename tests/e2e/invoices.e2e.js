@@ -178,6 +178,11 @@ const eq = (a, b, m) => {
             taxRate: 12.5,
             taxNumber: "S-100",
             apiUrl: "https://script.google.com/macros/s/TEST/exec",
+            // The owner has confirmed this address (the app asks once before sending anything to it).
+            apiUrlAck: {
+              url: "https://script.google.com/macros/s/TEST/exec",
+              at: 1,
+            },
           }))
             t.objectStore("settings").put({ key, value });
           t.objectStore("customers").put({

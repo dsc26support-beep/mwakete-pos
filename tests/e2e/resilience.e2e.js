@@ -216,9 +216,11 @@ const eq = (a, b, m) => {
   console.log("A failed sync retries by itself, then succeeds");
   await page.evaluate(async () => {
     SyncBackoff.delay = () => 300; // the real wait is 30 s or more; shortened so the test can watch it
-    await GoogleBackend.configure(
+    const href = GoogleBackend.normalise(
       "https://script.google.com/macros/s/test/exec",
     );
+    await GoogleBackend.configure(href);
+    await GoogleBackend.acknowledge(href); // as the owner does when saving the address
   });
   failFirst = 1;
   const callsBefore = serverCalls;
@@ -347,7 +349,9 @@ const eq = (a, b, m) => {
     "the sales history draws the newest 100",
   );
   ok(
-    /Showing the newest 100 of 30\d\d matching sales/.test(await text("#salesList")),
+    /Showing the newest 100 of 30\d\d matching sales/.test(
+      await text("#salesList"),
+    ),
     "with a note about the rest",
   );
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
@@ -357,6 +361,14 @@ const eq = (a, b, m) => {
   server.close();
   console.log("\n" + passed + " browser checks passed");
 })().catch((e) => {
-  console.error("\nFAILED:", e.message, (e.stack || "").split("\n").filter((l) => l.includes("e2e")).slice(0, 2).join(" | "));
+  console.error(
+    "\nFAILED:",
+    e.message,
+    (e.stack || "")
+      .split("\n")
+      .filter((l) => l.includes("e2e"))
+      .slice(0, 2)
+      .join(" | "),
+  );
   process.exit(1);
 });

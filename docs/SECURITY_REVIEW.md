@@ -5,11 +5,11 @@ Done by the development team using the Firebase rules red-team checklist plus a 
 ## Result in one line
 No way was found for a person to read another business's data, give themselves a role, or change a stored sale, payment, refund, shift or stock movement. Remaining risks are known design limits, listed below.
 
-## Rules checklist (firestore.rules, 50 emulator tests)
+## Rules checklist (firestore.rules, 56 emulator tests)
 | Check | Finding |
 |---|---|
 | Update bypass | Ledger kinds (sales, payments, refunds, registers, stock moves) accept only an identical re-send by the same writer. Products, customers, quotes, orders and staff are re-validated on every update. No create-then-corrupt path found. |
-| Authority source | A role comes only from `staff/{uid}.role`, writable only by the owner. A staff member cannot create, edit or reactivate their own staff record. Deactivation removes every right immediately (tested). |
+| Authority source | A role comes only from `staff/{uid}.role`, writable only by the owner and, for the roles cashier, manager, inventory and auditor, by an active **administrator**. An administrator cannot create, change or remove an administrator or touch their own record (6 rules tests), and nobody else can write staff records. A staff member cannot create, edit or reactivate their own staff record. Deactivation removes every right immediately (tested). |
 | Business logic | Each role can do its job (tested per role); the auditor can read but not write; inventory staff cannot sell. |
 | Storage abuse | Strings and lists have size limits (items 200, payments 4, price history 20, quantity discounts 5, etc.). |
 | Type safety | Money, ids, times and flags are type-checked. |
@@ -28,6 +28,11 @@ No way was found for a person to read another business's data, give themselves a
 | 8 | Info | A manager can change prices and customers; this is by design. All product edits are written to the device's activity log; price changes are kept as price history. | By design. |
 | 9 | Info | The screen-lock PIN, approval PIN and activity log live in the browser. Someone with control of the device (developer tools, clearing site data) can bypass or erase them. | Documented; they stop casual misuse and make log edits detectable. |
 | 10 | Info | Local data (customers, sales, pictures, cost prices) is not encrypted at rest. | Documented blocker; use a device lock. |
+
+## Decisions recorded on hosting and offline (2026-11-30)
+- **Content-Security-Policy `script-src` is not narrowed further.** It already allows only this site, WebAssembly, `www.gstatic.com` and `www.google.com/recaptcha/`. App Check's reCAPTCHA loads further scripts from `www.gstatic.com/recaptcha`, and that path cannot be exercised from the test environment, so restricting `gstatic.com` to one folder could silently break App Check on real phones. Revisit after a real-phone pilot.
+- **The camera reader in `vendor/` is not precached.** Its WebAssembly decoder is about 0.9 MB; forcing that on every low-bandwidth device at install is worse than the gap it closes. It is cached the first time scanning needs it, so a first-ever scan while offline does not work on a browser with no built-in barcode reader. SHA-256 hashes of both files are in `vendor/README.md`.
+- **The Apps Script ledger is still unauthenticated** and stays labelled "not production-ready"; nothing in the app claims otherwise.
 
 ## Code and configuration pass
 - Cross-site scripting: every value drawn into a page from stored data goes through an HTML-escape helper (checked in all new screens); picture sources must be a short `data:image/(jpeg|png|webp)` URL; the CSP blocks inline and third-party scripts.

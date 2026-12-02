@@ -122,7 +122,9 @@ const POSSynchroniser = {
       if (result && result.configured === false)
         throw Object.assign(
           new Error(
-            "No cloud account or Google backend is set up, so sales stay on this device.",
+            result.unconfirmed
+              ? "The Google backend address has not been confirmed. Open Settings and save it again to confirm; sales stay on this device."
+              : "No cloud account or Google backend is set up, so sales stay on this device.",
           ),
           { noBackoff: true },
         );
