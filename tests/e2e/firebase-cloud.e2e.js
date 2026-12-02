@@ -584,6 +584,56 @@ const stamp = Date.now();
     "ok: administrator restored a cashier's access; cannot see or appoint administrators",
   );
 
+  /* ----- role survives a reload; removed access is noticed on the next load ----- */
+  // "load", not "networkidle": a signed-in page keeps its cloud connection open, so the network is never idle.
+  await adm.reload({ waitUntil: "load" });
+  await adm.waitForFunction(
+    () => document.body.classList.contains("role-administrator"),
+    null,
+    { timeout: 30000 },
+  );
+  await tab(adm, "setup");
+  assert.equal(
+    await adm.isVisible("#staffForm"),
+    true,
+    "after a reload the administrator still manages staff",
+  );
+  assert.equal(
+    await adm.evaluate(
+      () =>
+        document.querySelector('#staffForm option[value="administrator"]')
+          .hidden,
+    ),
+    true,
+    "and still cannot offer the Administrator role",
+  );
+  console.log("ok: the administrator's role is kept after a reload");
+  await tab(owner, "setup");
+  await owner.click('#staffList [data-staff][data-name="Ada Administrator"]');
+  await owner.waitForFunction(
+    () =>
+      [...document.querySelectorAll("#staffList .sale-row")].some(
+        (r) =>
+          /Ada Administrator/.test(r.textContent) &&
+          /Removed/.test(r.textContent),
+      ),
+    null,
+    { timeout: 30000 },
+  );
+  await adm.reload({ waitUntil: "load" });
+  await adm.waitForFunction(
+    () => !document.body.classList.contains("role-administrator"),
+    null,
+    { timeout: 30000 },
+  );
+  await tab(adm, "setup");
+  assert.equal(
+    await adm.isVisible("#cloudCashier"),
+    false,
+    "after the owner removes access, the next load no longer uses that business",
+  );
+  console.log("ok: removed access is noticed on the next load");
+
   /* ----- forgotten lock PIN: the account password removes it, a wrong one does not ----- */
   await tab(owner, "setup");
   await owner.fill('#pinForm [name="pin"]', "739204");
@@ -650,6 +700,42 @@ const stamp = Date.now();
     "the sign-out button is hidden once signed out",
   );
   console.log("ok: sign out shows the sign-in form again");
+
+  /* ----- a different account on the same device must not receive the first account's data ----- */
+  const ownerSalesBefore = (
+    (await rest("businesses/" + ownerUid + "/sales")).documents || []
+  ).length;
+  const otherEmail = "other" + stamp + "@example.test";
+  await signUp(owner, otherEmail);
+  await verifyEmailFor(otherEmail);
+  await tab(owner, "setup");
+  await owner.click("#cloudRefresh");
+  await owner.waitForFunction(
+    () => document.getElementById("cloudBizCode").textContent.length >= 20,
+    null,
+    { timeout: 30000 },
+  );
+  const otherUid = await owner.textContent("#cloudBizCode");
+  assert.notEqual(otherUid, ownerUid, "a different account");
+  await owner.click("#syncNow").catch(() => {});
+  await owner.waitForTimeout(4000);
+  const leaked = async (kind) =>
+    ((await rest("businesses/" + otherUid + "/" + kind)).documents || [])
+      .length;
+  assert.equal(
+    await leaked("sales"),
+    0,
+    "the first account's sales were not sent into the second account's business",
+  );
+  assert.equal(await leaked("products"), 0, "nor its products");
+  assert.equal(
+    ((await rest("businesses/" + ownerUid + "/sales")).documents || []).length,
+    ownerSalesBefore,
+    "and the first account's business is unchanged",
+  );
+  console.log(
+    "ok: a second account on the same device receives nothing of the first",
+  );
 
   assert.deepEqual(errors, [], "no page errors: " + errors.join(" | "));
   await browser.close();

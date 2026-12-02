@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-11-30 (remaining-list work)
+- Fixed: after a reload, a staff account kept its business but fell back to the Cashier role, so a manager or administrator lost their screens and their product and customer edits stopped syncing. The role is now remembered with the business (works offline) and re-checked against the cloud; if the owner removed the account's access, the device stops using that business and says so. Tests: cloud flow (administrator reload, removed access). Also checked and unchanged: a second account on the same device receives none of the first account's data.
 - Backup restore: restored sales, payments and other synced records are always set to pending (old "synced"/"rejected" state and error dropped), so nothing looks confirmed that this account's cloud has not confirmed. Tests: unit backup-pending, e2e backup.
 - Screen-lock and approval PINs now use PBKDF2-SHA-256 with an iteration count measured on the device. Old PINs still unlock and are upgraded only after the new record is saved, read back and verified; if saving fails the old record stays. Tests: unit pin-hash, e2e pin-upgrade.
 

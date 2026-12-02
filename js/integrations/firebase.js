@@ -615,8 +615,31 @@ const FirebaseBackend = (() => {
       return !!user.emailVerified;
     },
     /* ----- roles ----- */
-    setBusiness(id) {
+    // savedRole: the role remembered from the last time this device joined, so a reload (or being offline) keeps the
+    // right screens and sync; refreshRole() then checks it against the cloud. Cashier unless known otherwise.
+    setBusiness(id, savedRole) {
       businessId = id || null;
+      staffRole = id && ROLES.includes(savedRole) ? savedRole : "cashier";
+    },
+    // Re-reads this account's staff record. Resolves {state:"active", role} | {state:"removed"} | {state:"unknown"}
+    // (offline or not signed in: keep what is remembered). Never throws.
+    async refreshRole() {
+      if (!user || !businessId || role() === "owner")
+        return { state: "unknown" };
+      try {
+        const { doc, getDoc } = sdk.fsMod;
+        const snap = await getDoc(
+          doc(db, "businesses", businessId, "staff", user.uid),
+        );
+        if (!snap.exists() || snap.data().active !== true)
+          return { state: "removed" };
+        staffRole = ROLES.includes(snap.data().role)
+          ? snap.data().role
+          : "cashier";
+        return { state: "active", role: staffRole };
+      } catch (e) {
+        return { state: "unknown" };
+      }
     },
     // Cashier device: confirm the owner added this account as active staff, then use their business.
     async joinBusiness(code) {

@@ -21,16 +21,28 @@ const CloudUI = (() => {
   // Which business this device works for is remembered per account, so signing in as someone else never inherits it.
   async function restoreBusiness() {
     const s = (await POSDB.get("settings", "cloudBusiness"))?.value;
-    FB().setBusiness(s && s.uid === FB().uid() ? s.businessId : null);
+    const mine = s && s.uid === FB().uid();
+    // Use the remembered role straight away (works offline), then check it against the cloud.
+    FB().setBusiness(mine ? s.businessId : null, mine ? s.role : null);
+    if (!mine) return;
+    const r = await FB().refreshRole();
+    if (r.state === "removed") {
+      // The owner took this account's access away: stop using that business and say so once.
+      await rememberBusiness(null);
+      toast("Your access to that business was removed.");
+    } else if (r.state === "active" && r.role !== s.role) {
+      await rememberBusiness(s.businessId, r.role);
+    }
   }
-  async function rememberBusiness(id) {
+  async function rememberBusiness(id, savedRole) {
+    const roleNow = savedRole || FB().staffRole();
     if (id)
       await POSDB.put("settings", {
         key: "cloudBusiness",
-        value: { uid: FB().uid(), businessId: id },
+        value: { uid: FB().uid(), businessId: id, role: roleNow },
       });
     else await POSDB.remove("settings", "cloudBusiness");
-    FB().setBusiness(id);
+    FB().setBusiness(id, roleNow);
   }
 
   const ROLE_LABEL = {
