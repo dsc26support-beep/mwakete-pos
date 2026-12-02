@@ -126,6 +126,15 @@ const BackupCore = (() => {
     return { app: APP, format: FORMAT, exportedAt: now, counts, stores };
   }
 
+  // A restored record has not been confirmed by THIS device's cloud account, so it must never claim to be synced
+  // (or rejected for an old reason). It goes back to "pending"; the next sync re-sends it, which is safe because a
+  // re-send of an identical record is accepted and a different one is refused with its reason.
+  function markPending(r) {
+    if (!isPlain(r) || r.syncStatus === undefined) return r;
+    const { syncError, ...rest } = r;
+    return { ...rest, syncStatus: "pending" };
+  }
+
   // -> {ok, stores (valid records only), counts, skipped:[{store, key, reason}], ignoredStores, exportedAt} | {ok:false, error}
   function parse(text) {
     if (typeof text !== "string" || !text.trim())
@@ -187,7 +196,7 @@ const BackupCore = (() => {
           continue;
         }
         if (name === "settings" && SKIP_SETTINGS.has(r.key)) continue; // never restored
-        stores[name].push(r);
+        stores[name].push(markPending(r));
       }
       counts[name] = stores[name].length;
     }

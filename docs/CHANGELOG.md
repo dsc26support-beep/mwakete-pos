@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-11-30 (remaining-list work)
+- Backup restore: restored sales, payments and other synced records are always set to pending (old "synced"/"rejected" state and error dropped), so nothing looks confirmed that this account's cloud has not confirmed. Tests: unit backup-pending, e2e backup.
 - Screen-lock and approval PINs now use PBKDF2-SHA-256 with an iteration count measured on the device. Old PINs still unlock and are upgraded only after the new record is saved, read back and verified; if saving fails the old record stays. Tests: unit pin-hash, e2e pin-upgrade.
 
 - Approval PIN and limits: once an approval PIN exists, changing or removing the PIN or the limits needs the current approval PIN (signed-in owners, managers and administrators are exempt). Shares the wrong-PIN lock-out. Test: e2e approval-guard (fails if the guard is switched off).

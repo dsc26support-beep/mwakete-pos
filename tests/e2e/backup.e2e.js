@@ -100,7 +100,8 @@ const eq = (a, b, m) => {
       total: 5,
       paymentMethod: "cash",
       paymentVerified: true,
-      syncStatus: "pending",
+      // Already confirmed by the cloud on the old device: a restore must not trust that.
+      syncStatus: "synced",
     });
     await POSDB.put("settings", { key: "businessName", value: "Corner Shop" });
     await POSDB.put("settings", { key: "deviceCode", value: "OLD1" });
@@ -191,7 +192,7 @@ const eq = (a, b, m) => {
   eq(
     (await all("sales")).map((s) => [s.id, s.syncStatus]),
     [["s1", "pending"]],
-    "the sale is back and still pending, so it will sync",
+    "the sale is back and reset to pending (it was synced before), so it will be sent again",
   );
   eq(
     (await page.evaluate(() => POSDB.get("settings", "businessName"))).value,
