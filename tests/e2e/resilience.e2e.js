@@ -8,6 +8,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 const { load } = require("../helpers/gas.js");
 
 const root = path.join(__dirname, "../..");
@@ -333,7 +334,7 @@ const eq = (a, b, m) => {
     "search still finds a product that is not in the first 150",
   );
   await page.fill("#productSearch", "");
-  await page.click('[data-view="products"]');
+  await openView(page, "products");
   ok(
     (await page.locator("#productTable tbody tr").count()) === 200,
     "the product list draws 200 rows",
@@ -342,7 +343,7 @@ const eq = (a, b, m) => {
     /Showing the first 200 of 50\d\d/.test(await text("#productTable")),
     "with a note about the rest",
   );
-  await page.click('[data-view="sales"]');
+  await openView(page, "sales");
   eq(
     await page.locator("#salesList .sale-row").count(),
     100,

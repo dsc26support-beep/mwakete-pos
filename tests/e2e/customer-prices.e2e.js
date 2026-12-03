@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -88,7 +89,7 @@ async function until(fn, label, ms = 8000) {
     await WholesaleUI.render();
   });
   const saveCustomer = async (name, special) => {
-    await page.click('[data-view="customers"]');
+    await openView(page, "customers");
     await page.fill("#customerForm [name=name]", name);
     await page.selectOption("#customerForm [name=customerType]", "trade");
     await page.selectOption("#customerForm [name=priceListId]", "L1");
@@ -123,7 +124,7 @@ async function until(fn, label, ms = 8000) {
   eq(c.specialPrices, { p1: 7.5 }, "the special price is stored by product id");
 
   console.log("The till uses it");
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   await page.selectOption("#saleCustomer", { label: "Moote Trading" });
   await until(async () => (await cardPrice("p1")).includes("7.50"), "card");
   ok(

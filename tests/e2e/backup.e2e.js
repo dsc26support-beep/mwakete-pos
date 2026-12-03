@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -107,7 +108,7 @@ const eq = (a, b, m) => {
     await POSDB.put("settings", { key: "deviceCode", value: "OLD1" });
     await refresh();
   });
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   ok(
     /not downloaded a backup file yet/.test(await text("#backupLast")),
     "it says no backup has been downloaded yet",
@@ -206,7 +207,7 @@ const eq = (a, b, m) => {
   );
 
   console.log("Bad files are refused");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   const bad = async (name, content) => {
     await page.setInputFiles("#backupFile", {
       name,
@@ -251,7 +252,7 @@ const eq = (a, b, m) => {
   );
 
   console.log("Diagnostics for support");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   await page.evaluate(() =>
     setTimeout(() => {
       throw new Error("Test boom");

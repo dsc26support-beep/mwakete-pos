@@ -8,6 +8,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -79,7 +80,7 @@ async function until(fn, label, ms = 10000) {
   });
   await page.goto(base + "/");
   await page.waitForSelector("#year");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   const setting = (k) =>
     page.evaluate(async (key) => (await POSDB.get("settings", key))?.value, k);
   const saveUrl = async (url) => {

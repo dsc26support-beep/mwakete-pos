@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -77,7 +78,7 @@ const eq = (a, b, m) => {
   const count = () => page.innerText("#cartCount");
 
   console.log("Add, increase, decrease");
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   eq(await lines(), 0, "the cart starts empty");
   await page.click('[data-add="p1"]');
   eq(await lines(), 1, "adding a product creates one line");

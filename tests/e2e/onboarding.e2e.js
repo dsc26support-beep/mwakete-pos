@@ -8,6 +8,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -146,7 +147,7 @@ const eq = (a, b, m) => {
   ok(await page.isHidden("#setupCard"), "the card goes away");
 
   console.log("Only accepted payment methods are offered");
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   const opts = await page.evaluate(() =>
     [...document.getElementById("paymentMethod").options]
       .filter((o) => !o.disabled)

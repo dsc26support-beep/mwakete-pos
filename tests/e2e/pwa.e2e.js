@@ -8,6 +8,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -91,7 +92,7 @@ const eq = (a, b, m) => {
   );
 
   console.log("Install button");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   ok(
     (await page.innerText("#installText")).length > 10,
     "install advice is shown",
@@ -180,7 +181,12 @@ const eq = (a, b, m) => {
     null,
     { timeout: 10000 },
   );
-  ok(await page.isVisible("#syncStatus"), "the app opens offline");
+  // The sync status now lives in the ☰ menu, so the shell is proved by the top bar being on screen and the status present.
+  ok(
+    (await page.isVisible("#menuButton")) &&
+      (await page.locator("#syncStatus").count()) === 1,
+    "the app opens offline",
+  );
   await page
     .waitForFunction(
       () =>

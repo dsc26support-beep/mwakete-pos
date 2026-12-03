@@ -22,6 +22,7 @@ async function refresh() {
   const settings = await POSDB.all("settings");
   const map = Object.fromEntries(settings.map((x) => [x.key, x.value]));
   $("settingsForm").elements.businessName.value = map.businessName || "";
+  if (window.TillUI) TillUI.setBusinessName(map.businessName);
   $("settingsForm").elements.currency.value = map.currency || "AUD";
   $("settingsForm").elements.apiUrl.value = map.apiUrl || "";
   $("settingsForm").elements.cashRounding.value = String(map.cashRounding || 0);
@@ -410,6 +411,7 @@ $("settingsForm").addEventListener("submit", async (e) => {
     key: "businessName",
     value: String(f.get("businessName")).trim(),
   });
+  TillUI.setBusinessName(f.get("businessName"));
   await POSDB.put("settings", {
     key: "currency",
     value: String(f.get("currency")).trim().toUpperCase(),
@@ -470,6 +472,7 @@ window.addEventListener("offline", connection);
   $("year").textContent = new Date().getFullYear();
   // The edition is read first, so the right screens show from the first moment (also after an offline reload).
   await TierUI.init();
+  await TillUI.init();
   await refresh();
   await RetailUI.init();
   await WholesaleUI.init();

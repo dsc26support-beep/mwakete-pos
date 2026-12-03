@@ -8,34 +8,21 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./css/app.css">
+  <link rel="stylesheet" href="./css/till.css">
   <title>Mwakete POS</title>
 </head>
 <body>
   <header class="topbar">
+    <button id="menuButton" class="icon-btn" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false">&#9776;</button>
+    <span id="topBusiness" class="top-business"></span>
     <a class="brand" href="#"><span class="brand-mark">M</span><span>Mwakete <small>POS</small></span></a>
-    <div class="connection"><span id="onlineDot"></span><span id="connectionText">Checking connection…</span></div>
+    <div class="top-actions">
+      <button id="syncNow" class="top-btn" type="button" aria-label="Sync now"><span aria-hidden="true">&#8635;</span><span class="top-sync-text">Sync</span></button>
+      <div class="connection"><span id="onlineDot"></span><span id="connectionText">Checking connection…</span></div>
+    </div>
   </header>
   <div id="updateBar" class="update-bar hidden" role="status">A new version of the app is ready. <button id="updateReload" class="button secondary" type="button">Reload now</button> <button id="updateLater" class="text-button" type="button">Later</button></div>
   <main class="shell">
-    <section class="welcome">
-      <div><p class="eyebrow">YOUR BUSINESS, YOUR CONTROL</p><h1>Simple sales. Even offline.</h1><p>Run your counter, track stock and keep selling when the internet drops.</p></div>
-      <div class="sync-card"><span class="sync-icon">↻</span><div><strong id="syncStatus">Ready to work</strong><small id="syncDetail">Your sales are saved on this device.</small><small id="pendingCount" role="status"></small></div><button id="syncNow" class="button secondary">Sync now</button></div>
-    </section>
-    <nav class="tabs" aria-label="Main navigation">
-      <button class="tab active" data-view="sale">Quick sale</button>
-      <button class="tab" data-view="products">Products</button>
-      <button class="tab" data-view="sales">Sales history</button>
-      <button class="tab hidden" data-view="customers" data-feature="customers">Customers</button>
-      <button class="tab hidden" data-view="pricelists" data-feature="priceTiers">Price lists</button>
-      <button class="tab hidden" data-view="accounts" data-feature="invoices">Accounts</button>
-      <button class="tab hidden" data-view="reports" data-feature="reports">Reports</button>
-      <button class="tab hidden" data-view="register" data-feature="register">Register</button>
-      <button class="tab hidden" data-view="quotes" data-feature="quotes">Quotes</button>
-      <button class="tab hidden" data-view="stock" data-feature="stock">Stock</button>
-      <button class="tab hidden" data-view="purchasing" data-feature="purchaseOrders" data-owner-only>Purchasing</button>
-      <button class="tab" data-view="setup">Business setup</button>
-      <button class="tab" data-view="help">Help &amp; guides</button>
-    </nav>
     <section id="view-sale" class="view">
       <div id="setupCard" class="panel hidden">
         <p class="eyebrow">WELCOME</p><h2>Set up your shop in a minute</h2>
@@ -627,6 +614,27 @@
       </form>
     </div>
   </div>
+  <div id="drawer" class="modal drawer hidden" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="drawer-card">
+      <div class="drawer-head"><strong id="drawerTitle">Menu</strong><button id="drawerClose" class="icon-btn" type="button" aria-label="Close menu">&#10005;</button></div>
+      <nav class="tabs" aria-label="Main navigation">
+        <button class="tab active" data-view="sale">Quick sale</button>
+        <button class="tab" data-view="products">Products</button>
+        <button class="tab" data-view="sales">Sales history</button>
+        <button class="tab hidden" data-view="customers" data-feature="customers">Customers</button>
+        <button class="tab hidden" data-view="pricelists" data-feature="priceTiers">Price lists</button>
+        <button class="tab hidden" data-view="accounts" data-feature="invoices">Accounts</button>
+        <button class="tab hidden" data-view="reports" data-feature="reports">Reports</button>
+        <button class="tab hidden" data-view="register" data-feature="register">Register</button>
+        <button class="tab hidden" data-view="quotes" data-feature="quotes">Quotes</button>
+        <button class="tab hidden" data-view="stock" data-feature="stock">Stock</button>
+        <button class="tab hidden" data-view="purchasing" data-feature="purchaseOrders" data-owner-only>Purchasing</button>
+        <button class="tab" data-view="setup">Business setup</button>
+        <button class="tab" data-view="help">Help &amp; guides</button>
+      </nav>
+      <div class="sync-card"><span class="sync-icon">↻</span><div><strong id="syncStatus">Ready to work</strong><small id="syncDetail">Your sales are saved on this device.</small><small id="pendingCount" role="status"></small></div></div>
+    </div>
+  </div>
   <div id="lockScreen" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
     <div class="modal-card">
       <h3 id="lockTitle">Locked</h3>
@@ -739,6 +747,8 @@
   <script src="./js/retail-ui.js"></script>
   <script src="./js/guides.js"></script>
   <script src="./js/help.js"></script>
+  <script src="./js/till.js"></script>
+  <script src="./js/till-ui.js"></script>
   <script src="./js/a11y.js"></script>
   <script src="./js/app.js"></script>
 </body>

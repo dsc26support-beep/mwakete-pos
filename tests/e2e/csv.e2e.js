@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -79,7 +80,7 @@ const eq = (a, b, m) => {
     );
   };
 
-  await page.click('[data-view="products"]');
+  await openView(page, "products");
   await page.click("#csvPanel summary");
 
   console.log("Preview shows problems and saves nothing");

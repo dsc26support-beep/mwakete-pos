@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -98,7 +99,7 @@ const eq = (a, b, m) => {
     page.evaluate((i) => POSDB.get("products", i).then((p) => p.stock), id);
 
   // a sale of 2 Tea first, so the history has a sale in it
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   await page.click('[data-add="p1"]');
   await page.click('[data-add="p1"]');
   await page.click("#checkout");
@@ -108,7 +109,7 @@ const eq = (a, b, m) => {
   eq(await stock("p1"), 8, "the sale took 2 Tea off the shelf");
 
   console.log("Stock take");
-  await page.click('[data-view="stock"]');
+  await openView(page, "stock");
   eq(
     await page.locator("#takeTable input").count(),
     3,

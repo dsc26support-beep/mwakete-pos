@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { navVisible, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -71,7 +72,7 @@ const eq = (a, b, m) => {
       await TierUI.apply();
     }, t);
   const sell = async () => {
-    await page.click('[data-view="sale"]');
+    await openView(page, "sale");
     await page.click("[data-add]");
     await page.click("#checkout");
     await page.waitForTimeout(200);
@@ -82,7 +83,7 @@ const eq = (a, b, m) => {
 
   console.log("Counter has no register");
   ok(
-    await page.isHidden('[data-view="register"]'),
+    !(await navVisible(page, "register")),
     "no Register tab on Counter",
   );
 
@@ -100,10 +101,10 @@ const eq = (a, b, m) => {
     await refresh();
   });
   ok(
-    await page.isVisible('[data-view="register"]'),
+    await navVisible(page, "register"),
     "Register tab shows on Retail",
   );
-  await page.click('[data-view="register"]');
+  await openView(page, "register");
   await page.fill('#registerOpenForm [name="float"]', "-5");
   await page.click('#registerOpenForm button[type="submit"]');
   ok(await page.isVisible("#registerClosed"), "a negative float is refused");
@@ -117,7 +118,7 @@ const eq = (a, b, m) => {
 
   await sell();
   await sell();
-  await page.click('[data-view="register"]');
+  await openView(page, "register");
   ok(
     /Cash sales \(2\) 20\.00/.test(await text("#registerLive")) &&
       /Expected in the drawer 70\.00/.test(await text("#registerLive")),
@@ -125,14 +126,14 @@ const eq = (a, b, m) => {
   );
 
   // refund one tea in cash
-  await page.click('[data-view="sales"]');
+  await openView(page, "sales");
   await page.click(".sale-row[data-sale-id]");
   await page.click("#receiptRefund");
   await page.fill('#refundLines [data-line="0"]', "1");
   await page.click("#refundConfirm");
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   await page.click("#receiptClose");
-  await page.click('[data-view="register"]');
+  await openView(page, "register");
   ok(
     /Cash refunds 10\.00/.test(await text("#registerLive")) &&
       /Expected in the drawer 60\.00/.test(await text("#registerLive")),
@@ -218,7 +219,7 @@ const eq = (a, b, m) => {
   console.log("Switching back to Counter keeps the data and hides the tab");
   await setTier("counter");
   ok(
-    await page.isHidden('[data-view="register"]'),
+    !(await navVisible(page, "register")),
     "Register tab hidden again",
   );
   eq(

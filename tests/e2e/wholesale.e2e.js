@@ -6,6 +6,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { navVisible, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -179,8 +180,11 @@ const eq = (a, b, m) => {
   );
 
   console.log("Retail install shows no Wholesale screens");
+  ok(
+    !(await navVisible(page, "pricelists")),
+    "not offered in the menu in Retail: pricelists",
+  );
   for (const sel of [
-    '[data-view="pricelists"]',
     "#salePriceList",
     "#productPrices",
     ".packs-box",
@@ -192,9 +196,11 @@ const eq = (a, b, m) => {
     );
 
   console.log("Switch to Wholesale");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   await page.click('[data-tier="wholesale"]');
-  await page.waitForSelector('[data-view="pricelists"]:not(.hidden)');
+  await page.waitForSelector('[data-view="pricelists"]:not(.hidden)', {
+    state: "attached",
+  });
   eq(
     await page.evaluate(() => TierUI.current()),
     "wholesale",
@@ -230,7 +236,7 @@ const eq = (a, b, m) => {
   eq((await dump()).st.taxNumber, "TX-100", "tax settings saved");
 
   console.log("Price lists");
-  await page.click('[data-view="pricelists"]');
+  await openView(page, "pricelists");
   await page.fill("#priceListForm [name=name]", "Trade <b>");
   await page.click("#priceListForm button[type=submit]");
   await page.waitForSelector("#priceListList .resource-row");
@@ -249,7 +255,7 @@ const eq = (a, b, m) => {
   const listId = (await dump()).l[0].id;
 
   console.log("Product with list price, pack and tax exempt");
-  await page.click('[data-view="products"]');
+  await openView(page, "products");
   await page.fill("#productForm [name=name]", "Rice 1kg");
   await page.fill("#productForm [name=price]", "10");
   await page.fill("#productForm [name=stock]", "100");
@@ -292,7 +298,7 @@ const eq = (a, b, m) => {
   );
 
   console.log("Trade customer");
-  await page.click('[data-view="customers"]');
+  await openView(page, "customers");
   await page.fill("#customerForm [name=name]", "Moote Trading");
   await page.selectOption("#customerForm [name=customerType]", "trade");
   await page.selectOption("#customerPriceList", listId);
@@ -327,7 +333,7 @@ const eq = (a, b, m) => {
   );
 
   console.log("Till: trade pricing, packs, barcode");
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   await page.selectOption("#saleCustomer", { label: "Moote Trading" });
   await page.waitForFunction(
     (id) => document.getElementById("salePriceList").value === id,
@@ -461,7 +467,7 @@ const eq = (a, b, m) => {
   );
 
   console.log("Retail after Wholesale: unchanged behaviour, data kept");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   await page.click('[data-tier="retail"]');
   await page.waitForSelector('[data-view="pricelists"].hidden', {
     state: "attached",
@@ -482,7 +488,7 @@ const eq = (a, b, m) => {
     "10.00",
     "Retail shows the base price",
   );
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   await page
     .locator("#productGrid .product-card[data-add]", { hasText: "Rice 1kg" })
     .click();
@@ -501,9 +507,11 @@ const eq = (a, b, m) => {
     "a Retail sale item has exactly the original fields",
   );
   eq(d.l.length, 1, "price list kept while in Retail");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   await page.click('[data-tier="wholesale"]');
-  await page.waitForSelector('[data-view="pricelists"]:not(.hidden)');
+  await page.waitForSelector('[data-view="pricelists"]:not(.hidden)', {
+    state: "attached",
+  });
   ok(
     (await page.locator("#priceListList").innerText()).includes("Trade"),
     "price list is back after switching to Wholesale",

@@ -9,6 +9,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { navVisible, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const PROJECT = "mwakete-pos";
@@ -90,7 +91,7 @@ const stamp = Date.now();
     await page.goto(url, { waitUntil: "networkidle" });
     return page;
   };
-  const tab = (p, v) => p.click('[data-view="' + v + '"]');
+  const tab = (p, v) => openView(p, v);
   const status = (p) => p.textContent("#cloudStatus");
   const waitStatus = (p, re) =>
     p.waitForFunction(
@@ -352,12 +353,12 @@ const stamp = Date.now();
     await TierUI.apply();
   });
   assert.equal(
-    await cash.isHidden('[data-view="purchasing"]'),
+    !(await navVisible(cash, "purchasing")),
     true,
     "cashiers do not get the Purchasing screen",
   );
   assert.equal(
-    await owner.isVisible('[data-view="purchasing"]'),
+    await navVisible(owner, "purchasing"),
     true,
     "the owner does",
   );

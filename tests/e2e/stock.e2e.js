@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { navVisible, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -77,7 +78,7 @@ const eq = (a, b, m) => {
   const toastText = () => page.textContent("#toast");
 
   console.log("Counter has no stock screen");
-  ok(await page.isHidden('[data-view="stock"]'), "no Stock tab on Counter");
+  ok(!(await navVisible(page, "stock")), "no Stock tab on Counter");
 
   console.log("Retail: stock changes with a reason");
   await setTier("retail");
@@ -100,12 +101,12 @@ const eq = (a, b, m) => {
     });
     await refresh();
   });
-  ok(await page.isVisible('[data-view="stock"]'), "Stock tab shows on Retail");
+  ok(await navVisible(page, "stock"), "Stock tab shows on Retail");
   ok(
-    await page.isHidden('[data-view="purchasing"]'),
+    !(await navVisible(page, "purchasing")),
     "Purchasing is Wholesale only",
   );
-  await page.click('[data-view="stock"]');
+  await openView(page, "stock");
   await page.selectOption("#stockProduct", "p1");
   await page.selectOption("#stockAction", "receive");
   await page.fill('#stockForm [name="qty"]', "10");
@@ -178,10 +179,10 @@ const eq = (a, b, m) => {
   console.log("Wholesale: suppliers and purchase orders");
   await setTier("wholesale");
   ok(
-    await page.isVisible('[data-view="purchasing"]'),
+    await navVisible(page, "purchasing"),
     "Purchasing tab shows on Wholesale",
   );
-  await page.click('[data-view="purchasing"]');
+  await openView(page, "purchasing");
   await page.fill('#poForm [name="supplierName"]', "Pacific Traders");
   await page.selectOption("#poProduct", "p2");
   await page.fill("#poQty", "6");
@@ -336,8 +337,8 @@ const eq = (a, b, m) => {
   console.log("Back to Counter: data is kept, screens are hidden");
   await setTier("counter");
   ok(
-    (await page.isHidden('[data-view="stock"]')) &&
-      (await page.isHidden('[data-view="purchasing"]')),
+    (!(await navVisible(page, "stock"))) &&
+      (!(await navVisible(page, "purchasing"))),
     "both tabs hidden",
   );
   eq(

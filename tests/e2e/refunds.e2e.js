@@ -8,6 +8,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -107,7 +108,7 @@ const eq = (a, b, m) => {
     page.evaluate((i) => POSDB.get("products", i).then((p) => p.stock), id);
   const refunds = () => page.evaluate(() => POSDB.all("refunds"));
   const openRefund = async (saleId) => {
-    await page.click('[data-view="sales"]');
+    await openView(page, "sales");
     await page.click('.sale-row[data-sale-id="' + saleId + '"]');
     await page.waitForSelector("#receiptPanel:not(.hidden)");
     await page.click("#receiptRefund");
@@ -207,7 +208,7 @@ const eq = (a, b, m) => {
   await page.click("#receiptClose").catch(() => {});
 
   console.log("Credit notes can be reopened");
-  await page.click('[data-view="sales"]');
+  await openView(page, "sales");
   await page.click("#refundsList [data-refund-id]");
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   ok(

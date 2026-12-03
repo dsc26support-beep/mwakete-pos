@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -63,7 +64,7 @@ async function until(fn, label, ms = 15000) {
       async () => (await POSDB.get("settings", "pinRecord"))?.value || null,
     );
   const lock = async () => {
-    await page.click('[data-view="setup"]');
+    await openView(page, "setup");
     await page.click("#lockNow");
     await page.waitForSelector("#lockScreen:not(.hidden)");
   };
@@ -73,7 +74,7 @@ async function until(fn, label, ms = 15000) {
   };
 
   console.log("A new PIN is PBKDF2");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   await page.fill('#pinForm [name="pin"]', "739204");
   await page.click('#pinForm button[type="submit"]');
   await until(async () => (await record())?.algo === "pbkdf2-sha256", "pbkdf2");

@@ -8,6 +8,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("../e2e/helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const axeSource = fs.readFileSync(
@@ -235,13 +236,13 @@ const server = http.createServer((req, res) => {
       (els) => els.map((e) => e.dataset.view),
     );
     for (const v of views) {
-      await page.click('.tab[data-view="' + v + '"]');
+      await openView(page, v);
       await scan(tier + " / " + v);
     }
   }
 
   console.log("Dialogs and documents (Wholesale)");
-  await page.click('.tab[data-view="sales"]');
+  await openView(page, "sales");
   await page.click(".sale-row[data-sale-id]");
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   await scan("receipt dialog");
@@ -252,12 +253,12 @@ const server = http.createServer((req, res) => {
   await page.evaluate(() =>
     document.getElementById("receiptPanel").classList.add("hidden"),
   );
-  await page.click('.tab[data-view="sale"]');
+  await openView(page, "sale");
   await page.click("#resumeSale");
   await page.waitForSelector("#heldPanel:not(.hidden)");
   await scan("held sales dialog");
   await page.click("#heldClose");
-  await page.click('.tab[data-view="products"]');
+  await openView(page, "products");
   await page.evaluate(async () => {
     await POSDB.put("products", {
       id: "a11y1",
@@ -305,11 +306,11 @@ const server = http.createServer((req, res) => {
   await page.evaluate(() =>
     document.getElementById("lockScreen").classList.add("hidden"),
   );
-  await page.click('.tab[data-view="setup"]');
+  await openView(page, "setup");
   await scan("signed-out cloud account panel");
 
   console.log("Keyboard: a dialog traps focus and gives it back");
-  await page.click('.tab[data-view="sales"]');
+  await openView(page, "sales");
   await page.focus(".sale-row[data-sale-id]");
   const rowId = await page.evaluate(
     () => document.activeElement.dataset.saleId,
