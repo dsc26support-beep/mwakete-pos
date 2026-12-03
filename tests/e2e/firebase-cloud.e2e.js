@@ -541,7 +541,10 @@ const stamp = Date.now();
   await owner.click('#staffForm button[type="submit"]');
   await owner.waitForFunction(
     () =>
-      /Administrator/.test(document.getElementById("staffList").textContent),
+      // Match the new row's name and role together; the word "Administrator" alone is also in every row's role menu.
+      /Ada Administrator\s*Active/.test(
+        document.getElementById("staffList").textContent,
+      ),
     null,
     { timeout: 30000 },
   );
@@ -683,6 +686,94 @@ const stamp = Date.now();
     "and no sales were touched",
   );
   console.log("ok: forgotten PIN is cleared by the account password only");
+
+  /* ----- cloud copy of the activity log [POS-117, POS-158] ----- */
+  // With the current rules the entries arrive, in an unbroken hash chain, stamped with who wrote them. With the
+  // PREVIOUS rules (OLD_RULES=1, no audit collection) nothing arrives, selling and syncing carry on, and the app says so.
+  await tab(owner, "setup");
+  await owner.click("#syncNow");
+  const auditDocs = async () =>
+    (await rest("businesses/" + ownerUid + "/audit")).documents || [];
+  const toEntry = (d) => {
+    const g = (k) => {
+      const f = d.fields[k];
+      if (!f) return undefined;
+      if (f.stringValue !== undefined) return f.stringValue;
+      return Number(f.integerValue ?? f.doubleValue);
+    };
+    return Object.fromEntries(
+      [
+        "id",
+        "at",
+        "action",
+        "detail",
+        "actor",
+        "deviceId",
+        "prev",
+        "hash",
+        "staffUid",
+      ]
+        .map((k) => [k, g(k)])
+        .filter(([, v]) => v !== undefined),
+    );
+  };
+  const SC = require("../../js/security.js");
+  const inOrder = (entries) => {
+    const hashes = new Set(entries.map((e) => e.hash));
+    let cur = entries.find((e) => !hashes.has(e.prev));
+    const out = [];
+    while (cur) {
+      out.push(cur);
+      cur = entries.find((e) => e.prev === cur.hash);
+    }
+    return out;
+  };
+  if (process.env.OLD_RULES === "1") {
+    await owner.waitForFunction(
+      () =>
+        /not enabled yet/.test(
+          document.getElementById("auditCloudState").textContent,
+        ),
+      null,
+      { timeout: 30000 },
+    );
+    assert.equal(
+      (await auditDocs()).length,
+      0,
+      "with the previous rules nothing is stored",
+    );
+    console.log(
+      "ok: previous rules -> sync and sales unaffected, app says the cloud copy is not enabled",
+    );
+  } else {
+    for (let i = 0; i < 40 && (await auditDocs()).length < 3; i++)
+      await owner.waitForTimeout(500);
+    const entries = (await auditDocs()).map(toEntry);
+    assert.ok(entries.length >= 3, "activity entries reached the cloud");
+    const mine = inOrder(entries.filter((e) => e.staffUid === ownerUid));
+    assert.ok(mine.length >= 3, "the owner's entries are there");
+    assert.equal(
+      mine.length,
+      entries.filter((e) => e.staffUid === ownerUid).length,
+      "and form one unbroken chain",
+    );
+    assert.deepEqual(await SC.verify(mine), { ok: true }, "the chain verifies");
+    assert.ok(
+      entries.some((e) => e.staffUid === cashUid),
+      "the cashier's entries are stamped with the cashier",
+    );
+    await owner.waitForFunction(
+      () =>
+        /up to date/.test(
+          document.getElementById("auditCloudState").textContent,
+        ),
+      null,
+      { timeout: 30000 },
+    );
+    console.log(
+      "ok: activity log copied to the cloud in an unbroken chain, stamped with the writer",
+    );
+  }
 
   /* ----- sign out returns the device to the sign-in form [POS-150] ----- */
   await tab(owner, "setup");

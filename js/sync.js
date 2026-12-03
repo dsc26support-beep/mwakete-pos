@@ -95,6 +95,15 @@ const POSSynchroniser = {
             taxNumber: c.taxNumber,
           });
       }
+      // A cloud copy of the device's activity log (cloud account only): the entries after the last confirmed one.
+      let auditSent = [],
+        auditHash = "";
+      if (useFirebase && typeof AuditSync !== "undefined") {
+        const auditLog = (await POSDB.get("settings", "auditLog"))?.value || [];
+        auditHash =
+          (await POSDB.get("settings", "auditSyncedHash"))?.value || "";
+        auditSent = AuditSync.pending(auditLog, auditHash);
+      }
       const backend = useFirebase ? FirebaseBackend : GoogleBackend;
       const business = {
         name: (await POSDB.get("settings", "businessName"))?.value,
@@ -116,7 +125,12 @@ const POSSynchroniser = {
         customers,
         business,
         ...(useFirebase
-          ? { products, productDeletes: productDeletes.map((t) => t.id), extra }
+          ? {
+              products,
+              productDeletes: productDeletes.map((t) => t.id),
+              extra,
+              audit: auditSent,
+            }
           : {}),
       });
       if (result && result.configured === false)
@@ -143,6 +157,24 @@ const POSSynchroniser = {
           if (Number.isFinite(Number(amount)))
             cur[id] = { amount: Number(amount), at };
         await POSDB.put("settings", { key: "balances", value: cur });
+      }
+      // Move the "last confirmed" marker over the unbroken run of entries the cloud accepted. A refusal (the cloud rules
+      // do not know the audit collection yet) is remembered and shown, but never stops the sync or any sale.
+      if (useFirebase && typeof AuditSync !== "undefined") {
+        const next = AuditSync.advance(
+          auditSent,
+          result.acceptedAudit,
+          auditHash,
+        );
+        if (next !== auditHash)
+          await POSDB.put("settings", { key: "auditSyncedHash", value: next });
+        const state = result.auditDenied ? "refused" : "ok";
+        if (auditSent.length || result.auditDenied)
+          await POSDB.put("settings", {
+            key: "auditCloudState",
+            value: state,
+          });
+        if (window.Audit && Audit.refreshCloud) Audit.refreshCloud();
       }
       const cloud = useFirebase
         ? await applyCloud(result, products, productDeletes)

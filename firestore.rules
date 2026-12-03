@@ -389,6 +389,29 @@ service cloud.firestore {
         && isShortOptional(d, 'syncStatus', 20);
     }
 
+    // A copy of one entry of a device's tamper-evident activity log. The hash chain (prev, hash: 64 hex characters) is
+    // checked by the app and by anyone who reads the log; the rules check shape, size and who wrote it.
+    function canWriteAudit(businessId) {
+      return isOwner(businessId)
+        || hasRole(businessId, ['cashier', 'manager', 'inventory', 'administrator']);
+    }
+    function validAuditEntry(auditId) {
+      let d = request.resource.data;
+      return d.keys().hasAll(['id', 'staffUid', 'at', 'action', 'prev', 'hash', 'createdAt'])
+        && d.keys().hasOnly(['id', 'staffUid', 'at', 'action', 'detail', 'actor', 'deviceId', 'prev', 'hash', 'createdAt'])
+        && d.id == auditId
+        && isShortString(d.id, 64)
+        && isShortString(d.staffUid, 128)
+        && validTime(d.at)
+        && d.createdAt == d.at
+        && isShortString(d.action, 30)
+        && isShortOptional(d, 'detail', 200)
+        && isShortOptional(d, 'actor', 60)
+        && isShortOptional(d, 'deviceId', 12)
+        && d.prev is string && d.prev.size() == 64
+        && d.hash is string && d.hash.size() == 64;
+    }
+
     function validSupplier(supplierId) {
       let d = request.resource.data;
       return d.keys().hasAll(['id', 'name', 'updatedAt'])
@@ -544,6 +567,17 @@ service cloud.firestore {
         allow read: if canReadRecord(businessId);
         allow create: if canWriteStock(businessId) && validStockMove(moveId) && writtenByCaller();
         allow update: if canWriteStock(businessId)
+          && request.resource.data == resource.data
+          && resource.data.staffUid == request.auth.uid;
+        allow delete: if false;
+      }
+
+      // Activity log copies (append-only). Readable by the owner, managers, administrators and auditors; an identical
+      // re-send by the same writer is accepted so a retry after a lost connection is safe. Auditors write nothing.
+      match /audit/{auditId} {
+        allow read: if canReadAll(businessId);
+        allow create: if canWriteAudit(businessId) && validAuditEntry(auditId) && writtenByCaller();
+        allow update: if canWriteAudit(businessId)
           && request.resource.data == resource.data
           && resource.data.staffUid == request.auth.uid;
         allow delete: if false;

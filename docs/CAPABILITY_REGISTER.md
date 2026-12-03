@@ -152,7 +152,7 @@ This file is updated whenever a capability changes. Last full audit: 2026-11-25 
 | POS-114 | View transaction details | Verified | details dialog (js/txn.js; tests/txn.test.js; e2e/txn) |
 | POS-115 | Transaction status | Verified | Completed / Partly or Fully refunded / On account / Not accepted by the cloud (js/txn.js; tests/txn.test.js; e2e/txn) |
 | POS-116 | Transaction export | Verified | CSV export of the filtered list, formulas neutralised (js/txn.js; tests/txn.test.js; e2e/txn) |
-| POS-117 | Transaction audit history | Partial | sale history is derived from records and credit notes; separate device activity log exists; no cloud audit trail |
+| POS-117 | Transaction audit history | Verified | sales, payments and credit notes are append-only in the cloud and stamped with the writer (rules tests); the device activity log is copied to the cloud (rules tests, unit audit-sync, firebase-cloud e2e). Needs the updated rules deployed |
 | POS-118 | Transaction cancellation controls | Verified | cancel = full refund with a reason in one step; sales are never edited (e2e/partials) |
 | POS-119 | Transaction correction workflow | Verified | Correct this sale: refund, then the original items return to the till to be fixed and re-rung (e2e/partials) |
 | POS-120 | Transaction integrity checks | Verified | TxnCore.checkIntegrity re-adds lines, discount and payments (js/txn.js; tests/txn.test.js; e2e/txn) |
@@ -205,7 +205,7 @@ This file is updated whenever a capability changes. Last full audit: 2026-11-25 
 | POS-155 | Manager permissions | Verified | manager: sells, manages catalogue/customers/stock/orders, reads all (rules tests) |
 | POS-156 | Administrator permissions | Verified | rules tests (administrator: manager-level work, manages other staff, cannot touch administrators, themselves or the business record); firebase-cloud e2e (administrator joins, restores a cashier); unit firebase-roles. Rules must be deployed |
 | POS-157 | Authorization validation | Verified | rules |
-| POS-158 | Security audit log | Partial | tamper-evident hash-chained activity log on each device, exportable (js/security.js; e2e/security). Not yet synced to the cloud |
+| POS-158 | Security audit log | Partial | tamper-evident hash-chained activity log on each device, exportable (js/security.js; e2e/security), and copied to the cloud in order with the writer's uid (create-only; rules tests, unit audit-sync, firebase-cloud e2e incl. a run against the previous rules where the app keeps working and says the cloud copy is not enabled). Needs the updated rules deployed |
 | POS-159 | Secure offline data handling | Partial | not encrypted at rest |
 | POS-160 | Session management | Verified | screen-lock PIN (salted PBKDF2, old PINs upgraded safely), idle lock, lock-out after 5 wrong PINs (e2e/security, e2e/pin-upgrade, unit pin-hash). Protects against casual use only |
 | POS-161 | Data backup | Verified | backup e2e |

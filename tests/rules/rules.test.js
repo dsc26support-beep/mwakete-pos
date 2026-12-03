@@ -1633,3 +1633,106 @@ test("administrator: other roles still cannot manage staff, and a removed admini
     setDoc(colDoc(ADMIN, "sales", "adm2"), sale("adm2", ADMIN)),
   );
 });
+
+/* ---------- activity log copies (audit): append-only, written by the caller, read by those who read everything ---------- */
+const audit = (id, by = OWNER, over = {}) => ({
+  id,
+  staffUid: by,
+  at: 1700000000000,
+  createdAt: 1700000000000,
+  action: "product-edit",
+  detail: "Price of Tea",
+  actor: "Tina",
+  deviceId: "AB12CD",
+  prev: "0".repeat(64),
+  hash: "a".repeat(64),
+  ...over,
+});
+
+test("audit: the owner and every role that can work may write their own entries; an auditor and strangers may not", async () => {
+  await seedAdmin();
+  const w = (uid, id) => setDoc(colDoc(uid, "audit", id), audit(id, uid));
+  for (const uid of [OWNER, CASHIER, MANAGER, INVENTORY, ADMIN])
+    await assertSucceeds(w(uid, "e" + uid));
+  await assertFails(w(AUDITOR, "eAud"));
+  await assertFails(w(OTHER, "eOther"));
+  // A signed-in user cannot write an entry that names someone else.
+  await assertFails(
+    setDoc(colDoc(CASHIER, "audit", "forged"), audit("forged", OWNER)),
+  );
+});
+
+test("audit: the shape is checked", async () => {
+  await seedRoles();
+  const put = (id, over) =>
+    setDoc(colDoc(OWNER, "audit", id), audit(id, OWNER, over));
+  await assertSucceeds(put("ok1", {}));
+  await assertSucceeds(put("ok2", { detail: "", actor: "", deviceId: "" }));
+  await assertFails(put("badHash", { hash: "short" }));
+  await assertFails(put("badPrev", { prev: "x".repeat(65) }));
+  await assertFails(put("longAction", { action: "x".repeat(31) }));
+  await assertFails(put("longDetail", { detail: "x".repeat(201) }));
+  await assertFails(put("badTime", { createdAt: 1700000000001 }));
+  await assertFails(
+    put("future", { at: 4102444800000, createdAt: 4102444800000 }),
+  );
+  await assertFails(put("extra", { note: "not allowed" }));
+  await assertFails(
+    setDoc(colDoc(OWNER, "audit", "idMismatch"), audit("other-id", OWNER)),
+  );
+  const noHash = audit("noHash", OWNER);
+  delete noHash.hash;
+  await assertFails(setDoc(colDoc(OWNER, "audit", "noHash"), noHash));
+});
+
+test("audit: append-only; an identical re-send is accepted, a changed one or a delete is not", async () => {
+  await seedRoles();
+  const e = audit("same1", CASHIER);
+  await assertSucceeds(setDoc(colDoc(CASHIER, "audit", "same1"), e));
+  await assertSucceeds(setDoc(colDoc(CASHIER, "audit", "same1"), e));
+  await assertFails(
+    setDoc(colDoc(CASHIER, "audit", "same1"), { ...e, detail: "changed" }),
+  );
+  await assertFails(setDoc(colDoc(OWNER, "audit", "same1"), e));
+  await assertFails(
+    setDoc(
+      colDoc(MANAGER, "audit", "same1"),
+      audit("same1", MANAGER, { hash: "b".repeat(64) }),
+    ),
+  );
+  await assertFails(deleteDoc(colDoc(CASHIER, "audit", "same1")));
+  await assertFails(deleteDoc(colDoc(OWNER, "audit", "same1")));
+});
+
+test("audit: only the roles that read everything can read the log", async () => {
+  await seedAdmin();
+  await env.withSecurityRulesDisabled(async (ctx) =>
+    setDoc(
+      doc(ctx.firestore(), "businesses", OWNER, "audit", "seed1"),
+      audit("seed1", CASHIER),
+    ),
+  );
+  const r = (uid) => getDoc(colDoc(uid, "audit", "seed1"));
+  for (const uid of [OWNER, MANAGER, AUDITOR, ADMIN])
+    await assertSucceeds(r(uid));
+  for (const uid of [CASHIER, INVENTORY, OTHER]) await assertFails(r(uid));
+  await assertSucceeds(
+    getDocs(collection(db(AUDITOR), "businesses", OWNER, "audit")),
+  );
+  await assertFails(
+    getDocs(collection(db(CASHIER), "businesses", OWNER, "audit")),
+  );
+});
+
+test("audit: a removed account can no longer write", async () => {
+  await seedRoles();
+  await env.withSecurityRulesDisabled(async (ctx) =>
+    setDoc(
+      doc(ctx.firestore(), "businesses", OWNER, "staff", MANAGER),
+      staff(MANAGER, { role: "manager", active: false }),
+    ),
+  );
+  await assertFails(
+    setDoc(colDoc(MANAGER, "audit", "gone"), audit("gone", MANAGER)),
+  );
+});

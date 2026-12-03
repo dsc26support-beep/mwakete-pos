@@ -299,6 +299,30 @@ const FirebaseBackend = (() => {
         await write(sub, { ...rec, staffUid: uid }, (id) => ok.push(id));
     }
 
+    // A copy of this device's activity log, oldest first, stamped with the writer. It stops at the first refusal or
+    // connection problem so the order is kept (the app only advances over a contiguous run). An auditor writes nothing,
+    // and if the cloud rules do not know the audit collection yet the refusal is reported, never fatal.
+    const acceptedAudit = [];
+    let auditDenied = false;
+    if (staffRole !== "auditor") {
+      for (const e of payload.audit || []) {
+        const before = acceptedAudit.length;
+        await run(
+          () =>
+            fs.setDoc(
+              fs.doc(dbRef, ...base, "audit", e.id),
+              toRecord({ ...e, staffUid: uid, createdAt: e.at }),
+            ),
+          e.id,
+          (id) => acceptedAudit.push(id),
+          () => {
+            auditDenied = true;
+          },
+        );
+        if (auditDenied || acceptedAudit.length === before) break;
+      }
+    }
+
     if (attempted && transient && !done)
       throw new Error(
         "Could not reach the cloud (" +
@@ -368,6 +392,8 @@ const FirebaseBackend = (() => {
       acceptedIds,
       acceptedPaymentIds,
       acceptedExtra,
+      acceptedAudit,
+      auditDenied,
       rejected,
       balances,
       acceptedProducts,

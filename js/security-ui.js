@@ -67,6 +67,7 @@ const SecurityUI = (() => {
       });
       await put("auditLog", log);
       renderLog();
+      renderAuditCloud();
     };
     chain = chain.then(run, run);
     return chain.catch(() => {});
@@ -85,6 +86,23 @@ const SecurityUI = (() => {
           )
           .join("")
       : '<p class="empty">Nothing in the activity log yet.</p>';
+  }
+  // The "Cloud copy" line under the log: signed out / waiting / up to date / refused by the cloud rules.
+  async function renderAuditCloud() {
+    const el = $("auditCloudState");
+    if (!el || typeof AuditSync === "undefined") return;
+    try {
+      const signedIn =
+        typeof FirebaseBackend !== "undefined" && FirebaseBackend.isSignedIn();
+      const hash = (await setting("auditSyncedHash")) || "";
+      const refused = (await setting("auditCloudState")) === "refused";
+      el.textContent = AuditSync.describe(
+        !signedIn ? "off" : refused ? "refused" : "ok",
+        AuditSync.remaining(log, hash),
+      );
+    } catch (e) {
+      el.textContent = "";
+    }
   }
   async function checkLog() {
     const v = await S.verify(log);
@@ -277,6 +295,7 @@ const SecurityUI = (() => {
     renderPinState();
     await renderDevice();
     await checkLog();
+    renderAuditCloud();
 
     apin = (await setting("approvalPin")) || null;
     limits = (await setting("approvalLimits")) || limits;
@@ -446,7 +465,7 @@ const SecurityUI = (() => {
     }, 10000);
     if (pin) lock("app opened");
   }
-  window.Audit = { log: logEntry };
+  window.Audit = { log: logEntry, refreshCloud: renderAuditCloud };
   return {
     init,
     lock,

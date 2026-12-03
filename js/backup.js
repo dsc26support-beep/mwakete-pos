@@ -53,6 +53,9 @@ const BackupCore = (() => {
     "errorLog",
     // Never restored from a file: they would silently redirect syncing, delete cloud products or fake balances.
     "apiUrl",
+    "apiUrlAck", // the owner confirms an address on this device; a file cannot do it for them
+    "auditSyncedHash", // which log entries this account's cloud has confirmed
+    "auditCloudState",
     "productTombstones",
     "balances",
     "lastBackupAt",
