@@ -237,8 +237,14 @@ const FirebaseBackend = (() => {
     // Catalogue: the owner, plus managers (everything) and inventory staff (products only), as the rules allow.
     const staffRole = opts.staffRole || "cashier";
     const canCatalogue =
-      role === "owner" || staffRole === "manager" || staffRole === "inventory";
-    const canCustomers = role === "owner" || staffRole === "manager";
+      role === "owner" ||
+      staffRole === "manager" ||
+      staffRole === "administrator" ||
+      staffRole === "inventory";
+    const canCustomers =
+      role === "owner" ||
+      staffRole === "manager" ||
+      staffRole === "administrator";
     if (canCustomers) {
       for (const c of payload.customers || [])
         await write(
@@ -291,6 +297,30 @@ const FirebaseBackend = (() => {
       const ok = (acceptedExtra[sub] = []);
       for (const rec of records || [])
         await write(sub, { ...rec, staffUid: uid }, (id) => ok.push(id));
+    }
+
+    // A copy of this device's activity log, oldest first, stamped with the writer. It stops at the first refusal or
+    // connection problem so the order is kept (the app only advances over a contiguous run). An auditor writes nothing,
+    // and if the cloud rules do not know the audit collection yet the refusal is reported, never fatal.
+    const acceptedAudit = [];
+    let auditDenied = false;
+    if (staffRole !== "auditor") {
+      for (const e of payload.audit || []) {
+        const before = acceptedAudit.length;
+        await run(
+          () =>
+            fs.setDoc(
+              fs.doc(dbRef, ...base, "audit", e.id),
+              toRecord({ ...e, staffUid: uid, createdAt: e.at }),
+            ),
+          e.id,
+          (id) => acceptedAudit.push(id),
+          () => {
+            auditDenied = true;
+          },
+        );
+        if (auditDenied || acceptedAudit.length === before) break;
+      }
     }
 
     if (attempted && transient && !done)
@@ -362,6 +392,8 @@ const FirebaseBackend = (() => {
       acceptedIds,
       acceptedPaymentIds,
       acceptedExtra,
+      acceptedAudit,
+      auditDenied,
       rejected,
       balances,
       acceptedProducts,
@@ -487,7 +519,7 @@ const FirebaseBackend = (() => {
     need();
     if (!user) throw new Error("Sign in first.");
   };
-  const ROLES = ["cashier", "manager", "inventory", "auditor"];
+  const ROLES = ["cashier", "manager", "inventory", "auditor", "administrator"];
   let staffRole = "cashier"; // the role the owner gave this account (read from the staff record)
   const role = () =>
     businessId && user && businessId !== user.uid ? "cashier" : "owner";
@@ -573,6 +605,24 @@ const FirebaseBackend = (() => {
         throw new Error(friendlyAuthError(e));
       }
     },
+    // Proves the person holding this device knows the signed-in account's password (used to clear a forgotten
+    // lock PIN). Resolves on success; throws a plain message otherwise. Needs a connection.
+    async reauthenticate(password) {
+      needUser();
+      if (!user.email || !password)
+        throw new Error("Enter the account password.");
+      try {
+        await sdk.authMod.reauthenticateWithCredential(
+          user,
+          sdk.authMod.EmailAuthProvider.credential(
+            user.email,
+            String(password),
+          ),
+        );
+      } catch (e) {
+        throw new Error(friendlyAuthError(e));
+      }
+    },
     async sendVerification() {
       needUser();
       try {
@@ -591,8 +641,31 @@ const FirebaseBackend = (() => {
       return !!user.emailVerified;
     },
     /* ----- roles ----- */
-    setBusiness(id) {
+    // savedRole: the role remembered from the last time this device joined, so a reload (or being offline) keeps the
+    // right screens and sync; refreshRole() then checks it against the cloud. Cashier unless known otherwise.
+    setBusiness(id, savedRole) {
       businessId = id || null;
+      staffRole = id && ROLES.includes(savedRole) ? savedRole : "cashier";
+    },
+    // Re-reads this account's staff record. Resolves {state:"active", role} | {state:"removed"} | {state:"unknown"}
+    // (offline or not signed in: keep what is remembered). Never throws.
+    async refreshRole() {
+      if (!user || !businessId || role() === "owner")
+        return { state: "unknown" };
+      try {
+        const { doc, getDoc } = sdk.fsMod;
+        const snap = await getDoc(
+          doc(db, "businesses", businessId, "staff", user.uid),
+        );
+        if (!snap.exists() || snap.data().active !== true)
+          return { state: "removed" };
+        staffRole = ROLES.includes(snap.data().role)
+          ? snap.data().role
+          : "cashier";
+        return { state: "active", role: staffRole };
+      } catch (e) {
+        return { state: "unknown" };
+      }
     },
     // Cashier device: confirm the owner added this account as active staff, then use their business.
     async joinBusiness(code) {
@@ -628,32 +701,41 @@ const FirebaseBackend = (() => {
     },
     staffRole: () => (role() === "owner" ? "owner" : staffRole),
     ROLES,
-    // Owner: staff management.
+    // Staff management: the owner, and an administrator (who cannot touch administrators or themselves).
+    canManageStaff: () =>
+      !!user && (role() === "owner" || staffRole === "administrator"),
     async listStaff() {
       needUser();
       const { collection, getDocs } = sdk.fsMod;
-      const snap = await getDocs(
-        collection(db, "businesses", user.uid, "staff"),
-      );
+      const snap = await getDocs(collection(db, "businesses", bid(), "staff"));
       return snap.docs.map((d) => d.data());
     },
     async saveStaff(staffUid, name, active, staffRoleChoice) {
       needUser();
-      if (role() !== "owner")
-        throw new Error("Only the owner can manage staff.");
+      const isOwner = role() === "owner";
+      if (!isOwner && staffRole !== "administrator")
+        throw new Error("Only the owner or an administrator can manage staff.");
       const id = String(staffUid || "").trim();
       if (!validId(id)) throw new Error("That staff code does not look right.");
       if (id === user.uid)
-        throw new Error("You are the owner. Staff need their own account.");
+        throw new Error(
+          isOwner
+            ? "You are the owner. Staff need their own account."
+            : "You cannot change your own access.",
+        );
+      if (!isOwner && staffRoleChoice === "administrator")
+        throw new Error("Only the owner can make someone an administrator.");
       const n = String(name || "").trim();
       if (!n || n.length > 100)
         throw new Error(
           "Enter the staff member's name (up to 100 characters).",
         );
-      await ensureBusiness({});
+      if (isOwner) await ensureBusiness({});
       const { doc, getDoc, setDoc } = sdk.fsMod;
-      const ref = doc(db, "businesses", user.uid, "staff", id);
+      const ref = doc(db, "businesses", bid(), "staff", id);
       const old = await getDoc(ref);
+      if (!isOwner && old.exists() && old.data().role === "administrator")
+        throw new Error("Only the owner can change an administrator.");
       await setDoc(ref, {
         uid: id,
         name: n,

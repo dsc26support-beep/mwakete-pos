@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -100,13 +101,14 @@ const eq = (a, b, m) => {
       total: 5,
       paymentMethod: "cash",
       paymentVerified: true,
-      syncStatus: "pending",
+      // Already confirmed by the cloud on the old device: a restore must not trust that.
+      syncStatus: "synced",
     });
     await POSDB.put("settings", { key: "businessName", value: "Corner Shop" });
     await POSDB.put("settings", { key: "deviceCode", value: "OLD1" });
     await refresh();
   });
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   ok(
     /not downloaded a backup file yet/.test(await text("#backupLast")),
     "it says no backup has been downloaded yet",
@@ -191,7 +193,7 @@ const eq = (a, b, m) => {
   eq(
     (await all("sales")).map((s) => [s.id, s.syncStatus]),
     [["s1", "pending"]],
-    "the sale is back and still pending, so it will sync",
+    "the sale is back and reset to pending (it was synced before), so it will be sent again",
   );
   eq(
     (await page.evaluate(() => POSDB.get("settings", "businessName"))).value,
@@ -205,7 +207,7 @@ const eq = (a, b, m) => {
   );
 
   console.log("Bad files are refused");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   const bad = async (name, content) => {
     await page.setInputFiles("#backupFile", {
       name,
@@ -250,7 +252,7 @@ const eq = (a, b, m) => {
   );
 
   console.log("Diagnostics for support");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   await page.evaluate(() =>
     setTimeout(() => {
       throw new Error("Test boom");

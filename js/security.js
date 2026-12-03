@@ -1,6 +1,6 @@
 /* SecurityCore — device-side protection that needs no server:
  *  - a tamper-evident audit log (each entry carries a SHA-256 hash of the one before it),
- *  - a screen-lock PIN (salted SHA-256, wrong-attempt lock-out),
+ *  - a screen-lock PIN (salted PBKDF2-SHA-256, wrong-attempt lock-out),
  *  - idle timing and device naming.
  * Honest limits (also shown on screen): the audit log and PIN live in this browser's storage, so they stop casual misuse and
  * make edits to the log detectable, but they cannot stop someone who controls the device. Pure module; async hashing via WebCrypto. */
@@ -156,20 +156,76 @@
     (root.crypto || require("node:crypto").webcrypto).getRandomValues(a);
     return hex(a);
   }
-  async function makePin(pin, salt = randomSalt()) {
+  /* New PINs use PBKDF2-SHA-256 (native, fast on cheap phones, many iterations). The iteration count is measured on
+   * the device when the PIN is set (aiming at about TARGET_MS per check) and stored with the hash. Older records (salted,
+   * 10,000 chained SHA-256 rounds) still verify and are upgraded after the next correct entry.
+   * A 4-8 digit PIN has few possibilities, so no hashing makes a COPIED hash safe: this only slows guessing. */
+  const ALGO = "pbkdf2-sha256";
+  const ITER = { min: 100000, max: 600000, targetMs: 150, fallback: 150000 };
+  async function derive(pin, salt, iter) {
+    const key = await subtle().importKey(
+      "raw",
+      new TextEncoder().encode(String(pin)),
+      "PBKDF2",
+      false,
+      ["deriveBits"],
+    );
+    return hex(
+      await subtle().deriveBits(
+        {
+          name: "PBKDF2",
+          hash: "SHA-256",
+          salt: new TextEncoder().encode(salt),
+          iterations: iter,
+        },
+        key,
+        256,
+      ),
+    );
+  }
+  async function calibrate(now = () => Date.now()) {
+    try {
+      const probe = 20000;
+      const t0 = now();
+      await derive("1357", "calibrate", probe);
+      const ms = Math.max(1, now() - t0);
+      const n = Math.round((probe * ITER.targetMs) / ms);
+      return Math.min(ITER.max, Math.max(ITER.min, n));
+    } catch (e) {
+      return ITER.fallback;
+    }
+  }
+  async function makePin(pin, salt = randomSalt(), iterations) {
     const v = validPin(pin);
     if (!v.ok) return v;
-    // Stretch a little so a copied hash is slower to brute-force (10,000 rounds).
-    let h = await sha256(salt + ":" + pin);
-    for (let i = 0; i < 10000; i++) h = await sha256(h + salt);
-    return { ok: true, record: { salt, hash: h, rounds: 10000 } };
+    const iter = iterations || (await calibrate());
+    return {
+      ok: true,
+      record: { salt, hash: await derive(pin, salt, iter), algo: ALGO, iter },
+    };
   }
   async function checkPin(record, pin) {
-    if (!record || !record.hash) return false;
+    if (!record || !record.hash || !record.salt) return false;
+    if (record.algo === ALGO)
+      return (
+        Number.isInteger(record.iter) &&
+        record.iter >= 1000 &&
+        (await derive(pin, record.salt, record.iter)) === record.hash
+      );
+    // Older record: salted SHA-256 chained for `rounds` rounds.
     let h = await sha256(record.salt + ":" + pin);
     for (let i = 0; i < (record.rounds || 0); i++)
       h = await sha256(h + record.salt);
     return h === record.hash;
+  }
+  const needsUpgrade = (record) =>
+    !!record && !!record.hash && record.algo !== ALGO;
+  /* After a correct entry of an old-format PIN: build the new record and prove it verifies before anyone replaces the old one.
+   * Returns the new record, or null (keep the old one). */
+  async function upgradePin(record, pin, iterations) {
+    if (!needsUpgrade(record) || !(await checkPin(record, pin))) return null;
+    const made = await makePin(pin, randomSalt(), iterations);
+    return made.ok && (await checkPin(made.record, pin)) ? made.record : null;
   }
   /* state: {fails, lockedUntil}. Returns the next state after an attempt. */
   function afterAttempt(state, success, now = Date.now()) {
@@ -238,6 +294,11 @@
     validPin,
     makePin,
     checkPin,
+    needsUpgrade,
+    upgradePin,
+    calibrate,
+    PIN_ALGO: ALGO,
+    ITER,
     afterAttempt,
     waitSeconds,
     idleDue,

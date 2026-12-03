@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { navVisible, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -164,13 +165,12 @@ const eq = (a, b, msg) => {
   );
 
   console.log("Counter looks like the original app");
-  for (const sel of [
-    '[data-view="customers"]',
-    '[data-view="reports"]',
-    "#discountType",
-    "#saleCustomer",
-    "#lowStockList",
-  ])
+  for (const v of ["customers", "reports"])
+    ok(
+      !(await navVisible(page, v)),
+      "not offered in the menu in Counter: " + v,
+    );
+  for (const sel of ["#discountType", "#saleCustomer", "#lowStockList"])
     ok(
       !(await page.locator(sel).first().isVisible()),
       "hidden in Counter: " + sel,
@@ -209,22 +209,18 @@ const eq = (a, b, msg) => {
   );
 
   console.log("Switch to Retail");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   eq(
     await page.locator("[data-tier]:disabled").count(),
     0,
     "all three business types are selectable",
   );
   await page.click('[data-tier="retail"]');
-  await page.waitForSelector('[data-view="reports"]:not(.hidden)');
-  ok(
-    await page.locator('[data-view="customers"]').isVisible(),
-    "Customers tab appears",
-  );
-  ok(
-    await page.locator('[data-view="reports"]').isVisible(),
-    "Reports tab appears",
-  );
+  await page.waitForSelector('[data-view="reports"]:not(.hidden)', {
+    state: "attached",
+  });
+  ok(await navVisible(page, "customers"), "Customers tab appears");
+  ok(await navVisible(page, "reports"), "Reports tab appears");
   eq(
     await page.evaluate(() => TierUI.current()),
     "retail",
@@ -232,7 +228,7 @@ const eq = (a, b, msg) => {
   );
 
   console.log("Retail: products, barcode, discount, customer, receipt");
-  await page.click('[data-view="customers"]');
+  await openView(page, "customers");
   await page.fill("#customerForm [name=name]", "Amy <b>Tui</b>");
   await page.fill("#customerForm [name=phone]", "+686 73052765");
   await page.click("#customerForm button[type=submit]");
@@ -242,7 +238,7 @@ const eq = (a, b, msg) => {
     0,
     "customer name is escaped (no injected <b>)",
   );
-  await page.click('[data-view="products"]');
+  await openView(page, "products");
   await page.fill("#productForm [name=name]", "Rice 1kg");
   await page.fill("#productForm [name=price]", "10");
   await page.fill("#productForm [name=stock]", "3");
@@ -273,7 +269,7 @@ const eq = (a, b, msg) => {
   );
   await page.fill("#productForm [name=reorderLevel]", "");
 
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   await page.fill("#productSearch", "rice-1");
   await page.press("#productSearch", "Enter");
   await page.waitForFunction(
@@ -368,7 +364,7 @@ const eq = (a, b, msg) => {
   );
 
   console.log("Reports and receipts from history");
-  await page.click('[data-view="reports"]');
+  await openView(page, "reports");
   const report = await page.locator("#reportBody").innerText();
   ok(
     /this device/.test(report) &&
@@ -376,7 +372,7 @@ const eq = (a, b, msg) => {
       /Rice 1kg/.test(report),
     "report shows category and top product, labelled device-only",
   );
-  await page.click('[data-view="sales"]');
+  await openView(page, "sales");
   await page.locator(".sale-row").first().click();
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   ok(true, "clicking a sales-history row reopens its receipt");
@@ -405,15 +401,12 @@ const eq = (a, b, msg) => {
   await ctx.setOffline(false);
 
   console.log("Switch back to Counter keeps data");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   await page.click('[data-tier="counter"]');
   await page.waitForSelector('[data-view="reports"].hidden', {
     state: "attached",
   });
-  ok(
-    !(await page.locator('[data-view="customers"]').isVisible()),
-    "Retail tabs hidden again",
-  );
+  ok(!(await navVisible(page, "customers")), "Retail tabs hidden again");
   const after = await page.evaluate(async () => ({
     c: (await POSDB.all("customers")).length,
     s: (await POSDB.all("sales")).length,
@@ -421,7 +414,9 @@ const eq = (a, b, msg) => {
   }));
   eq(after, { c: 1, s: 3, p: 2 }, "customers, sales and products all kept");
   await page.click('[data-tier="retail"]');
-  await page.waitForSelector('[data-view="customers"]:not(.hidden)');
+  await page.waitForSelector('[data-view="customers"]:not(.hidden)', {
+    state: "attached",
+  });
   ok(
     (await page.locator("#customerList").innerText()).includes("Amy"),
     "customer is back after switching to Retail again",

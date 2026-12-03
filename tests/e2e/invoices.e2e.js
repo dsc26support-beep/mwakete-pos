@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { navVisible, openView } = require("./helpers/till.js");
 const { load } = require("../helpers/gas.js");
 
 const root = path.join(__dirname, "../..");
@@ -97,7 +98,7 @@ const eq = (a, b, m) => {
     await page.waitForTimeout(150);
   };
   const sell = async (customerLabel, cards, method) => {
-    await page.click('[data-view="sale"]');
+    await openView(page, "sale");
     await page.selectOption(
       "#saleCustomer",
       customerLabel ? { label: customerLabel } : { value: "" },
@@ -178,6 +179,11 @@ const eq = (a, b, m) => {
             taxRate: 12.5,
             taxNumber: "S-100",
             apiUrl: "https://script.google.com/macros/s/TEST/exec",
+            // The owner has confirmed this address (the app asks once before sending anything to it).
+            apiUrlAck: {
+              url: "https://script.google.com/macros/s/TEST/exec",
+              at: 1,
+            },
           }))
             t.objectStore("settings").put({ key, value });
           t.objectStore("customers").put({
@@ -226,10 +232,10 @@ const eq = (a, b, m) => {
 
   console.log("Accounts screen and warnings");
   ok(
-    await page.locator('[data-view="accounts"]').isVisible(),
+    await navVisible(page, "accounts"),
     "Accounts tab visible in Wholesale",
   );
-  await page.click('[data-view="accounts"]');
+  await openView(page, "accounts");
   ok(
     /not production-ready/.test(
       await page.locator("#view-accounts .notice.warn").innerText(),
@@ -251,7 +257,7 @@ const eq = (a, b, m) => {
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   const inv1 = await page.locator("#receiptBody").innerText();
   ok(
-    /TAX INVOICE INV-[A-Z0-9]{4}-0001/.test(inv1),
+    /TAX INVOICE INV-[A-Z0-9]{6}-0001/.test(inv1),
     "invoice number is INV-<device code>-0001",
   );
   ok(
@@ -359,7 +365,7 @@ const eq = (a, b, m) => {
   );
 
   console.log("Balances before any sync");
-  await page.click('[data-view="accounts"]');
+  await openView(page, "accounts");
   const rowText = await page.locator("#accountList").innerText();
   ok(
     /pending on this device 347\.50/.test(rowText) &&
@@ -395,7 +401,7 @@ const eq = (a, b, m) => {
     /Sync needs attention/.test(await page.textContent("#syncStatus")),
     "sync status says it needs attention",
   );
-  await page.click('[data-view="accounts"]');
+  await openView(page, "accounts");
   ok(
     (await page.locator("#rejectedBox").isVisible()) &&
       (await page.textContent("#rejectedCount")) === "3",
@@ -454,7 +460,7 @@ const eq = (a, b, m) => {
     ["account"],
     "exactly one account invoice is flagged over limit on the server",
   );
-  await page.click('[data-view="accounts"]');
+  await openView(page, "accounts");
   const row2 = await page.locator("#accountList").innerText();
   ok(
     /Confirmed 347\.50 \(as of /.test(row2) &&
@@ -544,7 +550,7 @@ const eq = (a, b, m) => {
   );
 
   console.log("Reopen a confirmed invoice; reports exclude tax");
-  await page.click('[data-view="accounts"]');
+  await openView(page, "accounts");
   await page.locator("#invoiceList .sale-row", { hasText: "-0001" }).click();
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   ok(
@@ -554,14 +560,14 @@ const eq = (a, b, m) => {
     "a confirmed invoice says so",
   );
   await page.keyboard.press("Escape");
-  await page.click('[data-view="reports"]');
+  await openView(page, "reports");
   ok(
     /Totals exclude tax/.test(await page.locator("#reportBody").innerText()),
     "reports say totals exclude tax",
   );
 
   console.log("Retail and Counter after Wholesale");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   await page.click('[data-tier="retail"]');
   await page.waitForSelector('[data-view="accounts"].hidden', {
     state: "attached",
@@ -572,10 +578,10 @@ const eq = (a, b, m) => {
     "the 'On account' option is removed in Retail",
   );
   ok(
-    !(await page.locator('[data-view="accounts"]').isVisible()),
+    !(await navVisible(page, "accounts")),
     "Accounts tab hidden in Retail",
   );
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   await page
     .locator("#productGrid .product-card[data-add]", { hasText: "Salt" })
     .click();
@@ -592,9 +598,9 @@ const eq = (a, b, m) => {
     "a Retail sale has no invoice and no tax",
   );
   eq((await dump()).pay.length, 1, "payments are kept while in Retail");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   await page.click('[data-tier="wholesale"]');
-  await page.waitForSelector('[data-view="accounts"]:not(.hidden)');
+  await page.waitForSelector('[data-view="accounts"]:not(.hidden)', { state: "attached" });
   ok(
     /Moote Trading/.test(await page.locator("#accountList").innerText()),
     "accounts are back after switching to Wholesale",
@@ -605,7 +611,7 @@ const eq = (a, b, m) => {
   await ctx.setOffline(true);
   await page.reload();
   await page.waitForSelector("#productGrid .product-card");
-  await page.click('[data-view="accounts"]');
+  await openView(page, "accounts");
   const off = await dump();
   eq(
     [

@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -84,7 +85,7 @@ const PNG = Buffer.from(
     await refresh();
   });
   const get = (id) => page.evaluate((i) => POSDB.get("products", i), id);
-  await page.click('[data-view="products"]');
+  await openView(page, "products");
 
   console.log("Alerts, badges and filters");
   ok(
@@ -178,13 +179,13 @@ const PNG = Buffer.from(
   await page.click('#productEditForm button[type="submit"]');
   await page.waitForTimeout(300);
   eq((await get("p3")).archived, true, "p3 archived");
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   eq(
     await page.locator('#productGrid [data-add="p3"]').count(),
     0,
     "archived product is not sold at the till",
   );
-  await page.click('[data-view="products"]');
+  await openView(page, "products");
   eq(
     await page.locator('[data-edit="p3"]').count(),
     0,
@@ -237,7 +238,7 @@ const PNG = Buffer.from(
   );
 
   console.log("Quantity cap and stock warning");
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   await page.evaluate(() => {
     cart = [];
   });

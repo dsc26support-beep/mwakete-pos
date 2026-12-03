@@ -8,6 +8,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 const { load } = require("../helpers/gas.js");
 
 const root = path.join(__dirname, "../..");
@@ -216,9 +217,11 @@ const eq = (a, b, m) => {
   console.log("A failed sync retries by itself, then succeeds");
   await page.evaluate(async () => {
     SyncBackoff.delay = () => 300; // the real wait is 30 s or more; shortened so the test can watch it
-    await GoogleBackend.configure(
+    const href = GoogleBackend.normalise(
       "https://script.google.com/macros/s/test/exec",
     );
+    await GoogleBackend.configure(href);
+    await GoogleBackend.acknowledge(href); // as the owner does when saving the address
   });
   failFirst = 1;
   const callsBefore = serverCalls;
@@ -331,7 +334,7 @@ const eq = (a, b, m) => {
     "search still finds a product that is not in the first 150",
   );
   await page.fill("#productSearch", "");
-  await page.click('[data-view="products"]');
+  await openView(page, "products");
   ok(
     (await page.locator("#productTable tbody tr").count()) === 200,
     "the product list draws 200 rows",
@@ -340,14 +343,16 @@ const eq = (a, b, m) => {
     /Showing the first 200 of 50\d\d/.test(await text("#productTable")),
     "with a note about the rest",
   );
-  await page.click('[data-view="sales"]');
+  await openView(page, "sales");
   eq(
     await page.locator("#salesList .sale-row").count(),
     100,
     "the sales history draws the newest 100",
   );
   ok(
-    /Showing the newest 100 of 30\d\d matching sales/.test(await text("#salesList")),
+    /Showing the newest 100 of 30\d\d matching sales/.test(
+      await text("#salesList"),
+    ),
     "with a note about the rest",
   );
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
@@ -357,6 +362,14 @@ const eq = (a, b, m) => {
   server.close();
   console.log("\n" + passed + " browser checks passed");
 })().catch((e) => {
-  console.error("\nFAILED:", e.message, (e.stack || "").split("\n").filter((l) => l.includes("e2e")).slice(0, 2).join(" | "));
+  console.error(
+    "\nFAILED:",
+    e.message,
+    (e.stack || "")
+      .split("\n")
+      .filter((l) => l.includes("e2e"))
+      .slice(0, 2)
+      .join(" | "),
+  );
   process.exit(1);
 });

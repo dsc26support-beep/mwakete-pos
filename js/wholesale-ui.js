@@ -16,6 +16,9 @@ const WholesaleUI = (() => {
   const on = (feature) => T.has(tier, feature);
   const names = () => Object.fromEntries(lists.map((l) => [l.id, l.name]));
   const currentList = () => (on("priceTiers") ? $("salePriceList").value : "");
+  // The chosen customer's own prices ({productId: price}); empty when no trade customer is chosen.
+  let activeSpecial = null;
+  const currentSpecial = () => (on("priceTiers") ? activeSpecial : null);
 
   async function render() {
     tier = await T.getTier(POSDB);
@@ -52,7 +55,7 @@ const WholesaleUI = (() => {
   // Cart line for a base-unit tap.
   function line(p) {
     return on("priceTiers") || on("bulkUnits")
-      ? W.buildLine(p, currentList(), null)
+      ? W.buildLine(p, currentList(), null, currentSpecial())
       : { ...p, qty: 1 };
   }
 
@@ -67,13 +70,19 @@ const WholesaleUI = (() => {
         if (!p) return;
         const span = card.querySelector("span");
         if (span && on("priceTiers"))
-          span.textContent = W.money(W.resolvePrice(p, listId, null).price);
+          span.textContent = W.money(
+            W.resolvePrice(p, listId, null, currentSpecial()).price,
+          );
         if (!on("bulkUnits")) return;
         let anchor = card;
         for (const pack of p.packs || []) {
           anchor.insertAdjacentHTML(
             "afterend",
-            W.packCard(p, pack, W.resolvePrice(p, listId, pack).price),
+            W.packCard(
+              p,
+              pack,
+              W.resolvePrice(p, listId, pack, currentSpecial()).price,
+            ),
           );
           anchor = anchor.nextElementSibling;
         }
@@ -84,7 +93,7 @@ const WholesaleUI = (() => {
     const p = products.find((x) => x.id === productId);
     const pack = p && W.findPack(p, packId);
     if (!pack) return false;
-    const fresh = W.buildLine(p, currentList(), pack);
+    const fresh = W.buildLine(p, currentList(), pack, currentSpecial());
     const existing = cart.find((x) => x.id === fresh.id);
     if (existing) existing.qty++;
     else cart.push(fresh);
@@ -131,6 +140,14 @@ const WholesaleUI = (() => {
   function customerExtras() {
     if (!on("tradeCustomers")) return {};
     const f = $("customerForm").elements;
+    const sp =
+      f.customerType.value === "trade"
+        ? W.parseSpecialPrices(f.specialPrices.value, products)
+        : { ok: true, value: {} };
+    if (!sp.ok) {
+      toast(sp.error);
+      return null;
+    }
     const v = W.validateTradeExtras(
       {
         type: f.customerType.value,
@@ -138,8 +155,10 @@ const WholesaleUI = (() => {
         creditLimit: f.creditLimit.value,
         terms: f.terms.value,
         taxNumber: f.taxNumber.value,
+        specialPrices: sp.value,
       },
       lists.map((l) => l.id),
+      products.map((p) => p.id),
     );
     if (!v.ok) {
       toast(v.error);
@@ -155,12 +174,13 @@ const WholesaleUI = (() => {
   }
   function afterSale() {
     $("salePriceList").value = "";
+    activeSpecial = null;
     if (typeof renderProducts === "function") renderProducts();
   }
 
   /* ----- wiring ----- */
   function reprice() {
-    cart = W.repriceLines(cart, products, currentList());
+    cart = W.repriceLines(cart, products, currentList(), currentSpecial());
     renderCart();
     renderProducts();
   }
@@ -169,12 +189,24 @@ const WholesaleUI = (() => {
     $("salePriceList").addEventListener("change", reprice);
     // Choosing a trade customer switches the till to that customer's price list.
     $("saleCustomer").addEventListener("change", async (e) => {
-      if (!on("priceTiers") || !e.target.value) return;
+      if (!on("priceTiers")) return;
+      if (!e.target.value) {
+        // No customer chosen any more: drop that customer's own prices.
+        if (activeSpecial) {
+          activeSpecial = null;
+          reprice();
+        }
+        return;
+      }
       const c = await POSDB.get("customers", e.target.value);
       if (c && c.type === "trade") {
         $("salePriceList").value = lists.some((l) => l.id === c.priceListId)
           ? c.priceListId
           : "";
+        activeSpecial = c.specialPrices || null;
+        reprice();
+      } else if (activeSpecial) {
+        activeSpecial = null;
         reprice();
       }
     });

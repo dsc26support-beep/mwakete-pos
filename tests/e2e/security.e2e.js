@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -74,14 +75,14 @@ const eq = (a, b, m) => {
   const settle = () => page.waitForTimeout(250);
 
   console.log("A sale carries the device id and a receipt number");
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   await page.click('[data-add="p1"]');
   await page.click("#checkout");
   await settle();
   const sale = (await page.evaluate(() => POSDB.all("sales")))[0];
   ok(
-    /^[A-Z0-9]{4}$/.test(sale.deviceId || ""),
-    "sale has a 4-character device id",
+    /^[A-Z0-9]{6}$/.test(sale.deviceId || ""),
+    "sale has a 6-character device id",
   );
   ok(
     sale.receiptNo.includes(sale.deviceId),
@@ -89,7 +90,7 @@ const eq = (a, b, m) => {
   );
 
   console.log("Device name");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   await page.fill('#deviceForm [name="deviceName"]', "Front till");
   await page.click('#deviceForm button[type="submit"]');
   await settle();
@@ -101,7 +102,7 @@ const eq = (a, b, m) => {
     "device name is saved",
   );
   ok(
-    (await page.innerText("#deviceCodeText")).trim().length === 4,
+    (await page.innerText("#deviceCodeText")).trim().length === 6,
     "device code is shown",
   );
   await page.fill('#deviceForm [name="deviceName"]', "   ");
@@ -202,7 +203,7 @@ const eq = (a, b, m) => {
   ok(await page.isHidden("#lockScreen"), "unlocked again");
 
   console.log("Activity log");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   const entries = await page.evaluate(
     async () => (await POSDB.get("settings", "auditLog")).value,
   );
@@ -230,7 +231,7 @@ const eq = (a, b, m) => {
   await page.fill("#lockPin", "739204");
   await page.click('#lockForm button[type="submit"]');
   await page.waitForTimeout(1200);
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   ok(
     /Warning: the activity log was changed/.test(
       await page.innerText("#auditState"),

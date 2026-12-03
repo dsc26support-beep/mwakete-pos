@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -102,7 +103,7 @@ const eq = (a, b, m) => {
     });
     await refresh();
   });
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
 
   console.log("Quantity discounts");
   await page.click('[data-add="p1"]');
@@ -177,7 +178,7 @@ const eq = (a, b, m) => {
   await page.selectOption("#paymentMethod", "cash");
 
   console.log("Manager approval for big discounts");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   await page.fill('#approvalForm [name="pin"]', "739204");
   await page.fill('#approvalForm [name="discountPct"]', "10");
   await page.fill('#approvalForm [name="refundAmount"]', "50");
@@ -195,7 +196,7 @@ const eq = (a, b, m) => {
     "the approval PIN is stored hashed",
   );
 
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   await page.evaluate(() => {
     cart = [];
     renderCart();

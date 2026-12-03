@@ -461,6 +461,13 @@ test("firestore.rules: verified email, roles, staff stamp and product ownership 
     /match \/products\/\{productId\}[\s\S]*allow create: if canManageCatalogue/,
   );
   assert.match(r, /function canSell\(businessId\)/);
-  assert.match(r, /hasRole\(businessId, \['manager', 'auditor'\]\)/);
+  assert.match(
+    r,
+    /hasRole\(businessId, \['manager', 'auditor', 'administrator'\]\)/,
+  );
+  // An administrator may manage staff, but never create or change an administrator (POS-156).
+  assert.match(r, /function adminMayWriteStaff/);
+  assert.match(r, /request\.resource\.data\.role != 'administrator'/);
+  assert.match(r, /resource\.data\.role != 'administrator'/);
   assert.match(r, /match \/staff\/\{staffId\}[\s\S]*allow delete: if false/);
 });

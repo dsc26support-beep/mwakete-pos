@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -89,7 +90,7 @@ const eq = (a, b, m) => {
   const last = async () =>
     (await sales()).sort((a, b) => b.createdAt - a.createdAt)[0];
   const addTea = async () => {
-    await page.click('[data-view="sale"]');
+    await openView(page, "sale");
     await page.click('[data-add="p1"]');
   };
   const closeReceipt = async () => {
@@ -211,7 +212,7 @@ const eq = (a, b, m) => {
   await page.selectOption("#paymentMethod", "cash");
 
   console.log("Receipt shows payment lines and change");
-  await page.click('[data-view="sales"]');
+  await openView(page, "sales");
   await page.click(".sale-row[data-sale-id]");
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   const rtext = await page.innerText("#receiptBody");
@@ -223,7 +224,7 @@ const eq = (a, b, m) => {
   await page.click("#receiptClose");
 
   console.log("Hold and resume");
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   ok(
     await page.isEnabled("#holdSale"),
     "Hold is enabled while the cart has items",

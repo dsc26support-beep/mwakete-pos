@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -62,7 +63,7 @@ const eq = (a, b, m) => {
   page.on("dialog", (d) => d.accept());
   await page.goto(base + "/");
   await page.waitForSelector("#year");
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   ok(
     /No sync has finished/.test(await page.innerText("#syncHistory")),
     "starts empty with a clear message",
@@ -130,7 +131,7 @@ const eq = (a, b, m) => {
     20,
     "the list is still there after a reload",
   );
-  await page.click('[data-view="setup"]');
+  await openView(page, "setup");
   await page.click("#syncHistoryClear");
   await page.waitForTimeout(200);
   ok(

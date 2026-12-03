@@ -25,6 +25,22 @@ const SecurityUI = (() => {
 
   const setting = async (k) => (await POSDB.get("settings", k))?.value;
   const put = (k, v) => POSDB.put("settings", { key: k, value: v });
+  /* Replace an old-format PIN record with a stronger one, but only after the new record has been read back and
+   * verified; if anything goes wrong the old record stays (or is put back) so the PIN keeps working. Never throws. */
+  async function upgradeStored(key, record, entered) {
+    try {
+      if (!S.needsUpgrade(record)) return record;
+      const fresh = await S.upgradePin(record, entered);
+      if (!fresh) return record;
+      await put(key, fresh);
+      const back = (await POSDB.get("settings", key))?.value;
+      if (back && (await S.checkPin(back, entered))) return back;
+      await put(key, record);
+      return record;
+    } catch (e) {
+      return record;
+    }
+  }
 
   async function deviceId() {
     return (await setting("deviceCode")) || "";
@@ -51,6 +67,7 @@ const SecurityUI = (() => {
       });
       await put("auditLog", log);
       renderLog();
+      renderAuditCloud();
     };
     chain = chain.then(run, run);
     return chain.catch(() => {});
@@ -69,6 +86,23 @@ const SecurityUI = (() => {
           )
           .join("")
       : '<p class="empty">Nothing in the activity log yet.</p>';
+  }
+  // The "Cloud copy" line under the log: signed out / waiting / up to date / refused by the cloud rules.
+  async function renderAuditCloud() {
+    const el = $("auditCloudState");
+    if (!el || typeof AuditSync === "undefined") return;
+    try {
+      const signedIn =
+        typeof FirebaseBackend !== "undefined" && FirebaseBackend.isSignedIn();
+      const hash = (await setting("auditSyncedHash")) || "";
+      const refused = (await setting("auditCloudState")) === "refused";
+      el.textContent = AuditSync.describe(
+        !signedIn ? "off" : refused ? "refused" : "ok",
+        AuditSync.remaining(log, hash),
+      );
+    } catch (e) {
+      el.textContent = "";
+    }
   }
   async function checkLog() {
     const v = await S.verify(log);
@@ -113,6 +147,7 @@ const SecurityUI = (() => {
     if (good) {
       unlockUi();
       logEntry("unlock", "");
+      pin = await upgradeStored("pinRecord", pin, entered);
     } else {
       $("lockError").textContent =
         S.waitSeconds(fail) > 0
@@ -130,7 +165,7 @@ const SecurityUI = (() => {
   const exempt = () =>
     typeof FirebaseBackend !== "undefined" &&
     FirebaseBackend.isSignedIn() &&
-    ["owner", "manager"].includes(FirebaseBackend.staffRole());
+    ["owner", "manager", "administrator"].includes(FirebaseBackend.staffRole());
 
   /* Resolves true when no approval is needed or the right PIN is entered; false if cancelled. */
   function approveIfNeeded(kind, value, reason) {
@@ -163,10 +198,15 @@ const SecurityUI = (() => {
             "Too many wrong PINs. Wait " + wait + " seconds.";
           return;
         }
-        const good = await S.checkPin(apin, $("approvePin").value);
+        const enteredApproval = $("approvePin").value;
+        const good = await S.checkPin(apin, enteredApproval);
         afail = S.afterAttempt(afail, good);
         await put("approvalFail", afail);
-        if (good) return done(true);
+        if (good) {
+          done(true);
+          apin = await upgradeStored("approvalPin", apin, enteredApproval);
+          return;
+        }
         logEntry("approval-failed", reason);
         $("approvePin").value = "";
         $("approveError").textContent =
@@ -178,7 +218,29 @@ const SecurityUI = (() => {
       $("approveCancel").addEventListener("click", onCancel);
     });
   }
+  /* Once an approval PIN exists, changing or removing it or the limits needs the CURRENT approval PIN, unless the person is
+   * a signed-in owner, manager or administrator. Uses the same wrong-PIN lock-out as approvals. Returns true when allowed. */
+  async function mayChangeApproval() {
+    if (!apin || exempt()) return true;
+    const wait = S.waitSeconds(afail);
+    if (wait > 0) {
+      toast("Too many wrong PINs. Wait " + wait + " seconds.");
+      return false;
+    }
+    const f = $("approvalForm").elements;
+    const good = await S.checkPin(apin, f.currentPin.value);
+    afail = S.afterAttempt(afail, good);
+    await put("approvalFail", afail);
+    f.currentPin.value = "";
+    if (!good) {
+      logEntry("approval-failed", "settings change");
+      toast("Enter the current approval PIN to change these settings.");
+      return false;
+    }
+    return true;
+  }
   function renderApprovalState() {
+    $("approvalCurrentRow").classList.toggle("hidden", !apin || exempt());
     const f = $("approvalForm").elements;
     f.discountPct.value = limits.discountPct;
     f.refundAmount.value = limits.refundAmount;
@@ -233,6 +295,7 @@ const SecurityUI = (() => {
     renderPinState();
     await renderDevice();
     await checkLog();
+    renderAuditCloud();
 
     apin = (await setting("approvalPin")) || null;
     limits = (await setting("approvalLimits")) || limits;
@@ -247,6 +310,7 @@ const SecurityUI = (() => {
       });
       if (!lim.ok) return toast(lim.error);
       const entered = f.pin.value;
+      if (!(await mayChangeApproval())) return;
       if (entered) {
         const m = await S.makePin(entered);
         if (!m.ok) return toast(m.error);
@@ -267,6 +331,7 @@ const SecurityUI = (() => {
     });
     $("approvalClear").addEventListener("click", async () => {
       if (!apin) return toast("No approval PIN is set.");
+      if (!(await mayChangeApproval())) return;
       if (
         !confirm(
           "Remove the approval PIN? Discounts and refunds will no longer need approval.",
@@ -354,6 +419,38 @@ const SecurityUI = (() => {
       pin ? lock("manual") : toast("Set a PIN first."),
     );
     $("lockForm").addEventListener("submit", tryUnlock);
+    // Forgotten PIN: the signed-in account's password removes the PIN (never the data). No account, no bypass.
+    $("lockResetForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.currentTarget,
+        msg = $("lockResetMsg");
+      msg.textContent = "";
+      const FB =
+        typeof FirebaseBackend !== "undefined" ? FirebaseBackend : null;
+      if (!FB || !FB.isSignedIn()) {
+        msg.textContent =
+          "This device is not signed in to a cloud account, so the PIN cannot be removed this way. See Troubleshooting.";
+        return;
+      }
+      try {
+        await FB.reauthenticate(form.elements.password.value);
+      } catch (err) {
+        msg.textContent = err.message || "That did not work. Try again.";
+        form.elements.password.value = "";
+        return;
+      }
+      pin = null;
+      idle = 0;
+      await POSDB.remove("settings", "pinRecord");
+      await put("idleMinutes", 0);
+      await put("pinFail", { fails: 0, lockedUntil: 0 });
+      logEntry("pin-clear", "Removed with the account password");
+      form.reset();
+      $("lockForgot").open = false;
+      unlockUi();
+      renderPinState();
+      toast("PIN removed. Set a new one in Settings.");
+    });
 
     for (const ev of ["pointerdown", "keydown", "touchstart"])
       document.addEventListener(
@@ -368,7 +465,7 @@ const SecurityUI = (() => {
     }, 10000);
     if (pin) lock("app opened");
   }
-  window.Audit = { log: logEntry };
+  window.Audit = { log: logEntry, refreshCloud: renderAuditCloud };
   return {
     init,
     lock,

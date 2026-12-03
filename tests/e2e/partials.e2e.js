@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -105,7 +106,7 @@ const eq = (a, b, m) => {
       await page.click("#receiptClose");
   };
   const sellTea = async (qty = 1) => {
-    await page.click('[data-view="sale"]');
+    await openView(page, "sale");
     for (let i = 0; i < qty; i++) await page.click('[data-add="p1"]');
     await page.selectOption("#saleCustomer", "c1");
     await page.click("#checkout");
@@ -113,7 +114,7 @@ const eq = (a, b, m) => {
   };
 
   console.log("Second barcode");
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   await page.fill("#productSearch", "ALT-777");
   await page.press("#productSearch", "Enter");
   await page.waitForTimeout(300);
@@ -130,7 +131,7 @@ const eq = (a, b, m) => {
   console.log("Customer purchase history");
   await sellTea(2);
   await sellTea(1);
-  await page.click('[data-view="customers"]');
+  await openView(page, "customers");
   await page.click('[data-history="c1"]');
   await page.waitForSelector("#txnPanel:not(.hidden)");
   const hist = await page.innerText("#txnBody");
@@ -149,7 +150,7 @@ const eq = (a, b, m) => {
   await page.click("#txnClose");
 
   console.log("Selling below cost needs a second look");
-  await page.click('[data-view="products"]');
+  await openView(page, "products");
   await page.click('[data-edit="p1"]');
   await page.fill('#productEditForm [name="price"]', "1.5");
   answer = false;
@@ -203,7 +204,7 @@ const eq = (a, b, m) => {
   ok(await page.isVisible("#stockReportPrint"), "a print button is there too");
 
   console.log("Cancel a sale (full refund)");
-  await page.click('[data-view="sales"]');
+  await openView(page, "sales");
   await page.click("[data-txn]");
   ok(
     (await page.isVisible("#txnCancelSale")) &&
@@ -239,7 +240,7 @@ const eq = (a, b, m) => {
     cart = [];
     renderCart();
   });
-  await page.click('[data-view="sales"]');
+  await openView(page, "sales");
   await page.locator("[data-txn]").nth(1).click(); // the newest sale is already cancelled; take the one before it
   await page.waitForSelector("#txnPanel:not(.hidden)");
   await page.click("#txnCorrect");
@@ -278,7 +279,7 @@ const eq = (a, b, m) => {
     await CheckoutUI.loadRounding();
     await refresh();
   });
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   await page.click('[data-add="p9"]');
   await page.selectOption("#saleCustomer", "");
   await page.fill("#cashTendered", "20");
@@ -304,7 +305,7 @@ const eq = (a, b, m) => {
     [10.03, 0.02, 10.05, 9.95],
     "the sale keeps its real total, the rounding and the cash taken",
   );
-  await page.click('[data-view="sales"]');
+  await openView(page, "sales");
   await page.locator(`[data-txn="${rs.id}"]`).click();
   ok(
     /Record checks passed/.test(await page.innerText("#txnBody")),
@@ -325,7 +326,7 @@ const eq = (a, b, m) => {
     await POSDB.put("settings", { key: "stockGuard", value: "block" });
     stockGuard = "block";
   });
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   await page.click('[data-add="p2"]');
   await page.evaluate(() => {
     cart[0].qty = 9; // Rice has 5 on this device

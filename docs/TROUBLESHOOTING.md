@@ -6,7 +6,8 @@
 | A sale shows "refused by the cloud" | The rules refused a field. Open the sale details; fix the cause (for example a very old device clock) and Retry. The sale is still safe on the device. |
 | Cashier cannot see Products / Purchasing | By design. Only the owner and managers (and inventory staff for products) can manage them. |
 | "Your staff role cannot make sales" | The owner gave this account the Inventory or Auditor role. Ask the owner to change it in Staff. |
-| Forgot the lock PIN | Remove the site data for the app in the browser, or restore from a backup after clearing it. Sales not yet synced are lost if you clear data without a backup, so make a backup first if the screen can still be used. |
+| Settings says "Cloud copy: not enabled yet" under the activity log | The cloud security rules in your Firebase project do not have the `audit` collection yet. Deploy the current `firestore.rules` (`firebase deploy --only firestore:rules`). Nothing is lost: the log stays on the device and is sent after the rules are updated. Selling and syncing are not affected. |
+| Forgot the lock PIN | On the lock screen open **Forgot the PIN?** and enter the password of the cloud account this device is signed in to (needs internet). That removes the PIN only; sales and products stay. If the device is not signed in to an account, the only way is to clear the app's site data in the browser or restore from a backup, and sales not yet synced are lost if you clear data without a backup. |
 | The app shows an old version | A banner offers "Reload now" when a new version is ready. Or close all tabs of the app and open it again. |
 | Camera scan button missing | The browser has no barcode detector (works on Chrome for Android). Use a barcode scanner or type the code. |
 | "Storage not guaranteed" | Press "Ask the browser to keep my data" in Setup, install the app to the home screen, and make regular backups. |

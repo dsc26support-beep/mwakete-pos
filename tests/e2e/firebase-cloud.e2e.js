@@ -9,6 +9,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { navVisible, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const PROJECT = "mwakete-pos";
@@ -67,13 +68,30 @@ const stamp = Date.now();
   const errors = [];
   const open = async (name) => {
     const ctx = await browser.newContext({ serviceWorkers: "block" });
+    // Optional: serve the Firebase SDK from a local npm copy when the Google CDN is unreachable
+    // (for example a sandbox). FIREBASE_SDK_DIR = node_modules/firebase of the same SDK version.
+    if (process.env.FIREBASE_SDK_DIR) {
+      await ctx.route("https://www.gstatic.com/firebasejs/**", (route) => {
+        const file = require("path").join(
+          process.env.FIREBASE_SDK_DIR,
+          route.request().url().split("/").pop().split("?")[0],
+        );
+        return require("fs").existsSync(file)
+          ? route.fulfill({
+              path: file,
+              contentType: "text/javascript",
+              headers: { "access-control-allow-origin": "*" },
+            })
+          : route.abort();
+      });
+    }
     const page = await ctx.newPage();
     pages.push([name, page]);
     page.on("pageerror", (e) => errors.push(name + ": " + e.message));
     await page.goto(url, { waitUntil: "networkidle" });
     return page;
   };
-  const tab = (p, v) => p.click('[data-view="' + v + '"]');
+  const tab = (p, v) => openView(p, v);
   const status = (p) => p.textContent("#cloudStatus");
   const waitStatus = (p, re) =>
     p.waitForFunction(
@@ -335,12 +353,12 @@ const stamp = Date.now();
     await TierUI.apply();
   });
   assert.equal(
-    await cash.isHidden('[data-view="purchasing"]'),
+    !(await navVisible(cash, "purchasing")),
     true,
     "cashiers do not get the Purchasing screen",
   );
   assert.equal(
-    await owner.isVisible('[data-view="purchasing"]'),
+    await navVisible(owner, "purchasing"),
     true,
     "the owner does",
   );
@@ -507,6 +525,309 @@ const stamp = Date.now();
     "the removal reached the cloud",
   );
   console.log("ok: product removal synced");
+
+  /* ----- administrator [POS-156]: appointed by the owner, then manages other staff ----- */
+  const adm = await open("administrator");
+  const admEmail = "admin" + stamp + "@example.test";
+  await signUp(adm, admEmail);
+  await verifyEmailFor(admEmail);
+  await tab(adm, "setup");
+  await adm.click("#cloudRefresh");
+  await adm.waitForSelector("#cloudStaffJoin:not(.hidden)", { timeout: 30000 });
+  const admCode = await adm.textContent("#cloudMyCode");
+  await tab(owner, "setup");
+  await owner.fill('#staffForm [name="staffCode"]', admCode);
+  await owner.fill('#staffForm [name="staffName"]', "Ada Administrator");
+  await owner.selectOption('#staffForm [name="staffRole"]', "administrator");
+  await owner.click('#staffForm button[type="submit"]');
+  await owner.waitForFunction(
+    () =>
+      // Match the new row's name and role together; the word "Administrator" alone is also in every row's role menu.
+      /Ada Administrator\s*Active/.test(
+        document.getElementById("staffList").textContent,
+      ),
+    null,
+    { timeout: 30000 },
+  );
+  await adm.fill('#joinForm [name="bizCode"]', ownerUid);
+  await adm.click('#joinForm button[type="submit"]');
+  await adm.waitForSelector("#cloudCashier:not(.hidden)", { timeout: 30000 });
+  await adm.waitForSelector("#staffForm", { state: "visible", timeout: 30000 });
+  assert.equal(
+    await adm.evaluate(
+      () =>
+        document.querySelector('#staffForm option[value="administrator"]')
+          .hidden,
+    ),
+    true,
+    "an administrator cannot offer the Administrator role",
+  );
+  const list = () => adm.textContent("#staffList");
+  await adm.waitForFunction(
+    () => /Tina Cashier/.test(document.getElementById("staffList").textContent),
+    null,
+    { timeout: 30000 },
+  );
+  assert.doesNotMatch(
+    await list(),
+    /Ada Administrator/,
+    "an administrator's list leaves out administrators",
+  );
+  await adm.click('#staffList [data-staff][data-name="Tina Cashier"]');
+  await adm.waitForFunction(
+    () =>
+      /Active/.test(
+        [...document.querySelectorAll("#staffList .sale-row")].find((r) =>
+          /Tina Cashier/.test(r.textContent),
+        )?.textContent || "",
+      ),
+    null,
+    { timeout: 30000 },
+  );
+  console.log(
+    "ok: administrator restored a cashier's access; cannot see or appoint administrators",
+  );
+
+  /* ----- role survives a reload; removed access is noticed on the next load ----- */
+  // "load", not "networkidle": a signed-in page keeps its cloud connection open, so the network is never idle.
+  await adm.reload({ waitUntil: "load" });
+  await adm.waitForFunction(
+    () => document.body.classList.contains("role-administrator"),
+    null,
+    { timeout: 30000 },
+  );
+  await tab(adm, "setup");
+  assert.equal(
+    await adm.isVisible("#staffForm"),
+    true,
+    "after a reload the administrator still manages staff",
+  );
+  assert.equal(
+    await adm.evaluate(
+      () =>
+        document.querySelector('#staffForm option[value="administrator"]')
+          .hidden,
+    ),
+    true,
+    "and still cannot offer the Administrator role",
+  );
+  console.log("ok: the administrator's role is kept after a reload");
+  await tab(owner, "setup");
+  await owner.click('#staffList [data-staff][data-name="Ada Administrator"]');
+  await owner.waitForFunction(
+    () =>
+      [...document.querySelectorAll("#staffList .sale-row")].some(
+        (r) =>
+          /Ada Administrator/.test(r.textContent) &&
+          /Removed/.test(r.textContent),
+      ),
+    null,
+    { timeout: 30000 },
+  );
+  await adm.reload({ waitUntil: "load" });
+  await adm.waitForFunction(
+    () => !document.body.classList.contains("role-administrator"),
+    null,
+    { timeout: 30000 },
+  );
+  await tab(adm, "setup");
+  assert.equal(
+    await adm.isVisible("#cloudCashier"),
+    false,
+    "after the owner removes access, the next load no longer uses that business",
+  );
+  console.log("ok: removed access is noticed on the next load");
+
+  /* ----- forgotten lock PIN: the account password removes it, a wrong one does not ----- */
+  await tab(owner, "setup");
+  await owner.fill('#pinForm [name="pin"]', "739204");
+  await owner.click('#pinForm button[type="submit"]');
+  for (let i = 0; i < 60; i++) {
+    if (await owner.evaluate(() => POSDB.get("settings", "pinRecord"))) break;
+    await owner.waitForTimeout(250);
+  }
+  await owner.click("#lockNow");
+  await owner.waitForSelector("#lockScreen:not(.hidden)");
+  await owner.click("#lockForgot summary");
+  await owner.fill('#lockResetForm [name="password"]', "Wrong-password-999");
+  await owner.click('#lockResetForm button[type="submit"]');
+  await owner.waitForFunction(
+    () => document.getElementById("lockResetMsg").textContent.length > 0,
+    null,
+    { timeout: 30000 },
+  );
+  assert.equal(
+    await owner.isVisible("#lockScreen"),
+    true,
+    "a wrong account password does not unlock",
+  );
+  assert.ok(
+    await owner.evaluate(() => POSDB.get("settings", "pinRecord")),
+    "and the PIN is still set",
+  );
+  await owner.fill('#lockResetForm [name="password"]', PW);
+  await owner.click('#lockResetForm button[type="submit"]');
+  await owner
+    .waitForSelector("#lockScreen", { state: "hidden", timeout: 30000 })
+    .catch(async (e) => {
+      throw new Error(
+        "PIN not cleared; message: " +
+          (await owner.textContent("#lockResetMsg")) +
+          " / " +
+          e.message.split("\n")[0],
+      );
+    });
+  assert.equal(
+    await owner.evaluate(() => POSDB.get("settings", "pinRecord")),
+    undefined,
+    "the right account password removes the PIN",
+  );
+  assert.ok(
+    (await owner.evaluate(() => POSDB.all("sales"))).length > 0,
+    "and no sales were touched",
+  );
+  console.log("ok: forgotten PIN is cleared by the account password only");
+
+  /* ----- cloud copy of the activity log [POS-117, POS-158] ----- */
+  // With the current rules the entries arrive, in an unbroken hash chain, stamped with who wrote them. With the
+  // PREVIOUS rules (OLD_RULES=1, no audit collection) nothing arrives, selling and syncing carry on, and the app says so.
+  await tab(owner, "setup");
+  await owner.click("#syncNow");
+  const auditDocs = async () =>
+    (await rest("businesses/" + ownerUid + "/audit")).documents || [];
+  const toEntry = (d) => {
+    const g = (k) => {
+      const f = d.fields[k];
+      if (!f) return undefined;
+      if (f.stringValue !== undefined) return f.stringValue;
+      return Number(f.integerValue ?? f.doubleValue);
+    };
+    return Object.fromEntries(
+      [
+        "id",
+        "at",
+        "action",
+        "detail",
+        "actor",
+        "deviceId",
+        "prev",
+        "hash",
+        "staffUid",
+      ]
+        .map((k) => [k, g(k)])
+        .filter(([, v]) => v !== undefined),
+    );
+  };
+  const SC = require("../../js/security.js");
+  const inOrder = (entries) => {
+    const hashes = new Set(entries.map((e) => e.hash));
+    let cur = entries.find((e) => !hashes.has(e.prev));
+    const out = [];
+    while (cur) {
+      out.push(cur);
+      cur = entries.find((e) => e.prev === cur.hash);
+    }
+    return out;
+  };
+  if (process.env.OLD_RULES === "1") {
+    await owner.waitForFunction(
+      () =>
+        /not enabled yet/.test(
+          document.getElementById("auditCloudState").textContent,
+        ),
+      null,
+      { timeout: 30000 },
+    );
+    assert.equal(
+      (await auditDocs()).length,
+      0,
+      "with the previous rules nothing is stored",
+    );
+    console.log(
+      "ok: previous rules -> sync and sales unaffected, app says the cloud copy is not enabled",
+    );
+  } else {
+    for (let i = 0; i < 40 && (await auditDocs()).length < 3; i++)
+      await owner.waitForTimeout(500);
+    const entries = (await auditDocs()).map(toEntry);
+    assert.ok(entries.length >= 3, "activity entries reached the cloud");
+    const mine = inOrder(entries.filter((e) => e.staffUid === ownerUid));
+    assert.ok(mine.length >= 3, "the owner's entries are there");
+    assert.equal(
+      mine.length,
+      entries.filter((e) => e.staffUid === ownerUid).length,
+      "and form one unbroken chain",
+    );
+    assert.deepEqual(await SC.verify(mine), { ok: true }, "the chain verifies");
+    assert.ok(
+      entries.some((e) => e.staffUid === cashUid),
+      "the cashier's entries are stamped with the cashier",
+    );
+    await owner.waitForFunction(
+      () =>
+        /up to date/.test(
+          document.getElementById("auditCloudState").textContent,
+        ),
+      null,
+      { timeout: 30000 },
+    );
+    console.log(
+      "ok: activity log copied to the cloud in an unbroken chain, stamped with the writer",
+    );
+  }
+
+  /* ----- sign out returns the device to the sign-in form [POS-150] ----- */
+  await tab(owner, "setup");
+  await owner.click("#cloudSignOut");
+  await owner.waitForFunction(
+    () => !document.getElementById("cloudForm").classList.contains("hidden"),
+    null,
+    { timeout: 30000 },
+  );
+  assert.equal(
+    await owner.evaluate(() =>
+      document.getElementById("cloudSignOut").classList.contains("hidden"),
+    ),
+    true,
+    "the sign-out button is hidden once signed out",
+  );
+  console.log("ok: sign out shows the sign-in form again");
+
+  /* ----- a different account on the same device must not receive the first account's data ----- */
+  const ownerSalesBefore = (
+    (await rest("businesses/" + ownerUid + "/sales")).documents || []
+  ).length;
+  const otherEmail = "other" + stamp + "@example.test";
+  await signUp(owner, otherEmail);
+  await verifyEmailFor(otherEmail);
+  await tab(owner, "setup");
+  await owner.click("#cloudRefresh");
+  await owner.waitForFunction(
+    () => document.getElementById("cloudBizCode").textContent.length >= 20,
+    null,
+    { timeout: 30000 },
+  );
+  const otherUid = await owner.textContent("#cloudBizCode");
+  assert.notEqual(otherUid, ownerUid, "a different account");
+  await owner.click("#syncNow").catch(() => {});
+  await owner.waitForTimeout(4000);
+  const leaked = async (kind) =>
+    ((await rest("businesses/" + otherUid + "/" + kind)).documents || [])
+      .length;
+  assert.equal(
+    await leaked("sales"),
+    0,
+    "the first account's sales were not sent into the second account's business",
+  );
+  assert.equal(await leaked("products"), 0, "nor its products");
+  assert.equal(
+    ((await rest("businesses/" + ownerUid + "/sales")).documents || []).length,
+    ownerSalesBefore,
+    "and the first account's business is unchanged",
+  );
+  console.log(
+    "ok: a second account on the same device receives nothing of the first",
+  );
 
   assert.deepEqual(errors, [], "no page errors: " + errors.join(" | "));
   await browser.close();

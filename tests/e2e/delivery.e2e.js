@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -88,7 +89,7 @@ const eq = (a, b, m) => {
     });
     await refresh();
   });
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   await page.click('[data-add="p1"]');
   await page.selectOption("#saleCustomer", "c1");
   await page.click("#checkout");
@@ -97,7 +98,7 @@ const eq = (a, b, m) => {
     await page.click("#receiptClose");
 
   console.log("Open the send dialog from sale details");
-  await page.click('[data-view="sales"]');
+  await openView(page, "sales");
   await page.click("[data-txn]");
   await page.click("#txnSend");
   await page.waitForSelector("#deliveryPanel:not(.hidden)");
@@ -208,7 +209,7 @@ const eq = (a, b, m) => {
   );
   await page.reload();
   await page.waitForSelector("#year");
-  await page.click('[data-view="sales"]');
+  await openView(page, "sales");
   await page
     .waitForFunction(
       () =>
@@ -237,7 +238,7 @@ const eq = (a, b, m) => {
   );
 
   console.log("Customer details");
-  await page.click('[data-view="customers"]');
+  await openView(page, "customers");
   await page.fill('#customerForm [name="name"]', "Maria");
   await page.fill('#customerForm [name="email"]', "not-an-email");
   await page.fill('#customerForm [name="category"]', "Staff");

@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -102,7 +103,7 @@ const eq = (a, b, m) => {
     await mk("c", 40, "t", "Tea", 5, 10);
     await refresh();
   });
-  await page.click('[data-view="reports"]');
+  await openView(page, "reports");
 
   console.log("Presets");
   await page.selectOption("#repPeriod", "today");

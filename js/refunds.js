@@ -208,7 +208,20 @@ const RefundCore = (() => {
     "CN-" + code + "-" + String(seq).padStart(4, "0");
   const isValidNumber = (n) => /^CN-[A-Z0-9]{3,8}-\d{1,9}$/.test(String(n));
   const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  function randomCode(len = 4, rand = Math.random) {
+  // Secure random in [0,1) (2^32 is a multiple of 32, so no bias); Math.random only if there is no generator at all.
+  function secureRand() {
+    const c =
+      typeof crypto !== "undefined" && crypto.getRandomValues
+        ? crypto
+        : typeof require !== "undefined"
+          ? require("node:crypto").webcrypto
+          : null;
+    if (!c) return Math.random();
+    const a = new Uint32Array(1);
+    c.getRandomValues(a);
+    return a[0] / 4294967296;
+  }
+  function randomCode(len = 6, rand = secureRand) {
     let out = "";
     for (let i = 0; i < len; i++)
       out += CODE_CHARS[Math.floor(rand() * CODE_CHARS.length)];
@@ -216,11 +229,11 @@ const RefundCore = (() => {
   }
   let chain = Promise.resolve(); // serialise number allocation within this page
   // store needs get/put on "settings". Shares the device code with invoice numbers.
-  function nextCreditNumber(store, rand = Math.random) {
+  function nextCreditNumber(store, rand = secureRand) {
     const run = async () => {
       let code = (await store.get("settings", "deviceCode"))?.value;
       if (!CODE_RE.test(String(code))) {
-        code = randomCode(4, rand);
+        code = randomCode(6, rand);
         await store.put("settings", { key: "deviceCode", value: code });
       }
       const seq =

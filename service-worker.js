@@ -1,9 +1,12 @@
-const CACHE = "mwakete-pos-shell-v34";
+const CACHE = "mwakete-pos-shell-v44";
 const FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./css/app.css",
+  "./css/till.css",
+  "./js/till.js",
+  "./js/till-ui.js",
   "./js/db.js",
   "./js/app.js",
   "./js/sync.js",
@@ -18,6 +21,7 @@ const FILES = [
   "./js/analytics.js",
   "./js/analytics-ui.js",
   "./js/security.js",
+  "./js/auditsync.js",
   "./js/scan.js",
   "./js/scan-ui.js",
   "./js/pwa.js",

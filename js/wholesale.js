@@ -157,7 +157,8 @@ const WholesaleCore = (() => {
   /* ---------- price resolution ---------- */
   // Base unit: the customer's price-list price, else the base price.
   // Pack: the pack's own fixed price if set (same for every list), else unit price (list or base) x units.
-  function resolvePrice(product, listId, pack) {
+  // A customer's own price for this product (special) wins over the price list, which wins over the base price.
+  function resolvePrice(product, listId, pack, special) {
     const base = Number(product.price) || 0;
     const listPrice =
       listId &&
@@ -165,8 +166,13 @@ const WholesaleCore = (() => {
       Object.prototype.hasOwnProperty.call(product.prices, listId)
         ? Number(product.prices[listId])
         : null;
-    const unitMinor = toMinor(listPrice ?? base);
-    const unitSource = listPrice !== null ? "list" : "base";
+    const ownPrice =
+      special && Object.prototype.hasOwnProperty.call(special, product.id)
+        ? Number(special[product.id])
+        : null;
+    const unitMinor = toMinor(ownPrice ?? listPrice ?? base);
+    const unitSource =
+      ownPrice !== null ? "customer" : listPrice !== null ? "list" : "base";
     if (!pack)
       return {
         price: fromMinor(unitMinor),
@@ -206,8 +212,8 @@ const WholesaleCore = (() => {
   };
 
   // Cart line for the till. line.id is unique per product+pack; productId always points at the product.
-  function buildLine(product, listId, pack) {
-    const r = resolvePrice(product, listId, pack);
+  function buildLine(product, listId, pack, special) {
+    const r = resolvePrice(product, listId, pack, special);
     return {
       ...product,
       id: pack ? product.id + ":" + pack.id : product.id,
@@ -222,7 +228,7 @@ const WholesaleCore = (() => {
     };
   }
   // Re-price existing cart lines after the price list changes. Returns new lines; unknown products keep their price.
-  function repriceLines(cart, products, listId) {
+  function repriceLines(cart, products, listId, special) {
     return cart.map((line) => {
       const product = products.find(
         (p) => p.id === (line.productId || line.id),
@@ -232,10 +238,97 @@ const WholesaleCore = (() => {
       if (line.packId && !pack) return line;
       return {
         ...line,
-        price: resolvePrice(product, listId, pack).price,
+        price: resolvePrice(product, listId, pack, special).price,
         listId: listId || "",
       };
     });
+  }
+
+  /* ---------- customer-specific prices (kept on this device with the customer) ---------- */
+  const MAX_SPECIAL = 200;
+  // map {productId: raw} -> {productId: number}; unknown products and bad prices are refused.
+  function validateSpecialPrices(map, productIds = []) {
+    const out = {};
+    const entries = Object.entries(map || {});
+    if (entries.length > MAX_SPECIAL)
+      return {
+        ok: false,
+        error: "At most " + MAX_SPECIAL + " special prices per customer.",
+      };
+    for (const [pid, raw] of entries) {
+      if (!productIds.includes(pid))
+        return {
+          ok: false,
+          error: "A special price names an unknown product.",
+        };
+      const p = parsePrice(raw);
+      if (!p.ok)
+        return {
+          ok: false,
+          error:
+            "Check the special prices: use a number with at most 2 decimals.",
+        };
+      if (!p.empty) out[pid] = p.value;
+    }
+    return { ok: true, value: out };
+  }
+  // Text, one per line: "SKU or product name = price". Returns {ok, value:{productId: price}} or {ok:false, error}.
+  function parseSpecialPrices(text, products) {
+    const map = {};
+    const lines = String(text ?? "")
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    for (const [i, ln] of lines.entries()) {
+      const at = ln.lastIndexOf("=");
+      if (at < 1)
+        return {
+          ok: false,
+          error:
+            "Special price line " + (i + 1) + ': write "SKU or name = price".',
+        };
+      const key = ln.slice(0, at).trim().toLowerCase();
+      const hits = products.filter(
+        (p) =>
+          !p.archived &&
+          (String(p.sku ?? "")
+            .trim()
+            .toLowerCase() === key ||
+            String(p.name ?? "")
+              .trim()
+              .toLowerCase() === key),
+      );
+      if (hits.length !== 1)
+        return {
+          ok: false,
+          error:
+            "Special price line " +
+            (i + 1) +
+            (hits.length
+              ? ": more than one product matches."
+              : ": no product matches."),
+        };
+      if (Object.prototype.hasOwnProperty.call(map, hits[0].id))
+        return {
+          ok: false,
+          error:
+            "Special price line " + (i + 1) + ": that product is listed twice.",
+        };
+      map[hits[0].id] = ln.slice(at + 1).trim();
+    }
+    return validateSpecialPrices(
+      map,
+      products.map((p) => p.id),
+    );
+  }
+  function formatSpecialPrices(special, products) {
+    return Object.entries(special || {})
+      .map(([pid, price]) => {
+        const p = products.find((x) => x.id === pid);
+        return p ? (p.sku || p.name) + " = " + Number(price).toFixed(2) : "";
+      })
+      .filter(Boolean)
+      .join("\n");
   }
 
   /* ---------- tax (used by invoices/quotes from PR 2) ---------- */
@@ -273,7 +366,7 @@ const WholesaleCore = (() => {
 
   /* ---------- trade customers ---------- */
   // extras only; name/phone/notes are validated by RetailCore.validateCustomer.
-  function validateTradeExtras(input, listIds = []) {
+  function validateTradeExtras(input, listIds = [], productIds = []) {
     if (!input || input.type !== "trade") return { ok: true, value: {} };
     const out = { type: "trade" };
     const lid = String(input.priceListId ?? "");
@@ -304,6 +397,11 @@ const WholesaleCore = (() => {
     if (tax.length > LIMITS.taxNumber)
       return { ok: false, error: "Tax number is too long." };
     if (tax) out.taxNumber = tax;
+    if (input.specialPrices) {
+      const sp = validateSpecialPrices(input.specialPrices, productIds);
+      if (!sp.ok) return sp;
+      if (Object.keys(sp.value).length) out.specialPrices = sp.value;
+    }
     return { ok: true, value: out };
   }
 
@@ -347,6 +445,9 @@ const WholesaleCore = (() => {
     validateTaxRate,
     computeTaxTotals,
     validateTradeExtras,
+    validateSpecialPrices,
+    parseSpecialPrices,
+    formatSpecialPrices,
     priceListRow,
     packCard,
     tradeBadge,

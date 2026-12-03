@@ -7,6 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -75,7 +76,7 @@ const eq = (a, b, m) => {
     await refresh();
   });
   const sell = async (method, extra) => {
-    await page.click('[data-view="sale"]');
+    await openView(page, "sale");
     await page.click('[data-add="p1"]');
     await page.selectOption("#paymentMethod", method);
     if (extra) await extra();
@@ -90,13 +91,13 @@ const eq = (a, b, m) => {
   const all = await page.evaluate(() => POSDB.all("sales"));
   const nos = all.map((s) => s.receiptNo).sort();
   ok(
-    nos.every((n) => /^R-[A-Z0-9]{4}-000[1-3]$/.test(n)),
+    nos.every((n) => /^R-[A-Z0-9]{6}-000[1-3]$/.test(n)),
     "every sale has R-<device>-000n",
   );
   eq(new Set(nos).size, 3, "receipt numbers are unique");
 
   console.log("History list, search and filters");
-  await page.click('[data-view="sales"]');
+  await openView(page, "sales");
   eq(
     await page.locator("#salesList .sale-row").count(),
     3,

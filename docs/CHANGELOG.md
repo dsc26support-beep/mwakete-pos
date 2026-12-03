@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-11-30 (remaining-list work)
+- Activity log copy in the cloud: each device's tamper-evident log is now copied, oldest first, to `businesses/{id}/audit` (create-only, stamped with the writer's uid; readable by the owner, managers, administrators and auditors; auditors write nothing). The app remembers the last confirmed entry and sends the rest in batches of 50. If the cloud rules do not have the collection yet, selling and syncing carry on and Settings says "Cloud copy: not enabled yet". **Deploy `firestore.rules` to turn it on.** Tests: 5 rules tests (61 in all), unit audit-sync, cloud flow against both the new and the previous rules.
+- Google Apps Script backend: the owner must confirm each web-app address once (a notice says the script cannot check who is calling it) before anything is sent to it. An address saved earlier, or never confirmed, now **pauses** that sync with a clear message; sales stay safe on the device and the cloud-account path is unaffected. **Existing users of the Apps Script backend must save their address once in Settings to confirm it.** Tests: unit google-backend, e2e backend-confirm.
+- Docs: `docs/SECURITY_REVIEW.md` now records why the CSP is not narrowed and the vendored scanner is not precached, and states the administrator rule (56 rules tests).
+- Fixed: after a reload, a staff account kept its business but fell back to the Cashier role, so a manager or administrator lost their screens and their product and customer edits stopped syncing. The role is now remembered with the business (works offline) and re-checked against the cloud; if the owner removed the account's access, the device stops using that business and says so. Tests: cloud flow (administrator reload, removed access). Also checked and unchanged: a second account on the same device receives none of the first account's data.
+- Backup restore: restored sales, payments and other synced records are always set to pending (old "synced"/"rejected" state and error dropped), so nothing looks confirmed that this account's cloud has not confirmed. Tests: unit backup-pending, e2e backup.
+- Screen-lock and approval PINs now use PBKDF2-SHA-256 with an iteration count measured on the device. Old PINs still unlock and are upgraded only after the new record is saved, read back and verified; if saving fails the old record stays. Tests: unit pin-hash, e2e pin-upgrade.
+
+- Approval PIN and limits: once an approval PIN exists, changing or removing the PIN or the limits needs the current approval PIN (signed-in owners, managers and administrators are exempt). Shares the wrong-PIN lock-out. Test: e2e approval-guard (fails if the guard is switched off).
+- Lock screen: "Forgot the PIN?" removes the PIN after the signed-in account password is re-entered (tested against the auth emulator); without an account there is no bypass.
+
+- Device code (in invoice, credit note, receipt, purchase-order and quote numbers): a new device now gets 6 characters from the browser's secure random generator instead of 4 from `Math.random` (32^6 is about a billion, so two devices are very unlikely to share a code). Codes already in use are kept, so old numbers stay valid; the server accepts 3 to 8 characters. Tests: unit device-code (all four numberings, old code kept, no `Math.random`).
+
+## 2026-11-29 (verification pass)
+- Re-ran everything: 386/386 unit, 26 browser suites, 50/50 rules (emulator), cloud flow (emulator), accessibility scan.
+- New `tests/capability.test.js`: a Verified capability must cite a test that exists. 55 rows had empty or vague evidence; each now cites a checked test file, and 3 (POS-003 cart remove, POS-010 clear cart, POS-150 sign-out) were first downgraded to Partial, then re-verified by new tests (`e2e/cart`, a sign-out step in `e2e/firebase-cloud`).
+- `docs/ACCEPTANCE.md`: honest production-acceptance table (section 20). Not production-ready.
+- POS-069: a trade customer can have their own price per product (text field "SKU = price" on the customer form); it beats the price list at the till. Kept on the device with the customer; not synced.
+- POS-156: new `administrator` role (manager-level work plus managing staff of the other roles). Cannot appoint or change administrators, itself, or the business record. **Deploy `firestore.rules` to use it.** 6 new rules tests, a cloud-flow step and a unit check.
+- Cloud-flow test can serve the Firebase SDK locally (`FIREBASE_SDK_DIR`) when the CDN is blocked.
+
 ## 2026-11-25 (capability work)
 - Checkout: cash change due, EFTPOS / internet banking / M-PAiSA recording (never "verified"), split payments, hold and resume sales, payment methods the shop accepts.
 - Products: edit, archive, description, cost price (device only), unit, picture (device only), bulk edits, filters, stock value, price history, out-of-stock alerts, quantity cap, stock warning.

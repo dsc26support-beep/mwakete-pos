@@ -8,34 +8,21 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./css/app.css">
+  <link rel="stylesheet" href="./css/till.css">
   <title>Mwakete POS</title>
 </head>
 <body>
   <header class="topbar">
+    <button id="menuButton" class="icon-btn" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="drawer" aria-expanded="false">&#9776;</button>
+    <span id="topBusiness" class="top-business"></span>
     <a class="brand" href="#"><span class="brand-mark">M</span><span>Mwakete <small>POS</small></span></a>
-    <div class="connection"><span id="onlineDot"></span><span id="connectionText">Checking connection…</span></div>
+    <div class="top-actions">
+      <button id="syncNow" class="top-btn" type="button" aria-label="Sync now"><span aria-hidden="true">&#8635;</span><span class="top-sync-text">Sync</span></button>
+      <div class="connection"><span id="onlineDot"></span><span id="connectionText">Checking connection…</span></div>
+    </div>
   </header>
   <div id="updateBar" class="update-bar hidden" role="status">A new version of the app is ready. <button id="updateReload" class="button secondary" type="button">Reload now</button> <button id="updateLater" class="text-button" type="button">Later</button></div>
   <main class="shell">
-    <section class="welcome">
-      <div><p class="eyebrow">YOUR BUSINESS, YOUR CONTROL</p><h1>Simple sales. Even offline.</h1><p>Run your counter, track stock and keep selling when the internet drops.</p></div>
-      <div class="sync-card"><span class="sync-icon">↻</span><div><strong id="syncStatus">Ready to work</strong><small id="syncDetail">Your sales are saved on this device.</small><small id="pendingCount" role="status"></small></div><button id="syncNow" class="button secondary">Sync now</button></div>
-    </section>
-    <nav class="tabs" aria-label="Main navigation">
-      <button class="tab active" data-view="sale">Quick sale</button>
-      <button class="tab" data-view="products">Products</button>
-      <button class="tab" data-view="sales">Sales history</button>
-      <button class="tab hidden" data-view="customers" data-feature="customers">Customers</button>
-      <button class="tab hidden" data-view="pricelists" data-feature="priceTiers">Price lists</button>
-      <button class="tab hidden" data-view="accounts" data-feature="invoices">Accounts</button>
-      <button class="tab hidden" data-view="reports" data-feature="reports">Reports</button>
-      <button class="tab hidden" data-view="register" data-feature="register">Register</button>
-      <button class="tab hidden" data-view="quotes" data-feature="quotes">Quotes</button>
-      <button class="tab hidden" data-view="stock" data-feature="stock">Stock</button>
-      <button class="tab hidden" data-view="purchasing" data-feature="purchaseOrders" data-owner-only>Purchasing</button>
-      <button class="tab" data-view="setup">Business setup</button>
-      <button class="tab" data-view="help">Help &amp; guides</button>
-    </nav>
     <section id="view-sale" class="view">
       <div id="setupCard" class="panel hidden">
         <p class="eyebrow">WELCOME</p><h2>Set up your shop in a minute</h2>
@@ -285,6 +272,7 @@
           <label data-feature="tradeCustomers" class="hidden">Credit limit (trade, optional)<input name="creditLimit" type="number" min="0" step="0.01" placeholder="0.00"></label>
           <label data-feature="tradeCustomers" class="hidden">Payment terms (trade, optional)<input name="terms" maxlength="40" placeholder="e.g. 30 days"></label>
           <label data-feature="tradeCustomers" class="hidden">Customer tax number (trade, optional)<input name="taxNumber" maxlength="30" placeholder="Optional"></label>
+          <label data-feature="tradeCustomers" class="hidden">Special prices (trade, optional)<textarea name="specialPrices" rows="3" maxlength="6000" placeholder="One per line, e.g. R1 = 7.50 (SKU or product name = price)"></textarea></label>
           <button class="button primary" type="submit">Save customer</button>
         </form>
         <div id="customerList"></div>
@@ -396,6 +384,7 @@
         <h3>Manager approval</h3>
         <p class="muted">Ask for a manager's PIN when a discount or a refund is bigger than a limit you set. Leave a limit at 0 for no limit. Signed-in owners and managers are not asked.</p>
         <form id="approvalForm" class="settings-form">
+          <label id="approvalCurrentRow" class="hidden">Current approval PIN (needed to change or remove anything)<input name="currentPin" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></label>
           <label>Approval PIN (4 to 8 digits)<input name="pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>
           <label>Ask above this discount (%)<input name="discountPct" type="number" min="0" max="100" step="0.1" value="0"></label>
           <label>Ask above this refund amount<input name="refundAmount" type="number" min="0" step="0.01" value="0"></label>
@@ -405,6 +394,7 @@
         <h3>Activity log</h3>
         <div class="filter-row" role="search"><input id="auditText" type="search" placeholder="Search the log" aria-label="Search the activity log"><select id="auditAction" aria-label="Type"><option value="">All activity</option></select></div>
         <p id="auditState" class="hint" role="status"></p>
+        <p id="auditCloudState" class="hint" role="status"></p>
         <div class="row-actions"><button id="auditExport" class="button secondary" type="button">Export log (CSV)</button></div>
         <div id="auditList"></div>
       </div>
@@ -480,12 +470,14 @@
             <h4>Your business code</h4>
             <p class="muted">Staff need this code to join your business. It is not a password, but share it only with people you trust.</p>
             <p><code id="cloudBizCode"></code> <button class="text-button" type="button" id="cloudCopyBiz">Copy</button></p>
+          </div>
+          <div id="cloudStaffManage" class="hidden">
             <h4>Staff</h4>
-            <p class="muted">A staff member creates their own account, verifies their email, and sends you their <b>staff code</b>. <b>Cashier</b>: sells and refunds, sees only their own sales. <b>Manager</b>: also manages products, customers, stock and orders, and sees every sale. <b>Inventory staff</b>: manages products, stock and orders, cannot sell. <b>Auditor</b>: can read everything, changes nothing. Only you manage staff and the business.</p>
+            <p class="muted">An <b>Administrator</b> (only the owner can appoint one) does everything a manager does and can also add, change or remove other staff, but not other administrators. A staff member creates their own account, verifies their email, and sends you their <b>staff code</b>. <b>Cashier</b>: sells and refunds, sees only their own sales. <b>Manager</b>: also manages products, customers, stock and orders, and sees every sale. <b>Inventory staff</b>: manages products, stock and orders, cannot sell. <b>Auditor</b>: can read everything, changes nothing. Only you manage staff and the business.</p>
             <form id="staffForm" class="settings-form">
               <label>Staff code<input name="staffCode" maxlength="128" autocomplete="off" required></label>
               <label>Name<input name="staffName" maxlength="100" required></label>
-              <label>Role<select name="staffRole"><option value="cashier">Cashier</option><option value="manager">Manager</option><option value="inventory">Inventory staff</option><option value="auditor">Auditor (read only)</option></select></label>
+              <label>Role<select name="staffRole"><option value="cashier">Cashier</option><option value="manager">Manager</option><option value="inventory">Inventory staff</option><option value="auditor">Auditor (read only)</option><option value="administrator" data-owner-option>Administrator</option></select></label>
               <button class="button primary" type="submit">Add staff member</button>
             </form>
             <div id="staffList"></div>
@@ -622,6 +614,27 @@
       </form>
     </div>
   </div>
+  <div id="drawer" class="modal drawer hidden" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="drawer-card">
+      <div class="drawer-head"><strong id="drawerTitle">Menu</strong><button id="drawerClose" class="icon-btn" type="button" aria-label="Close menu">&#10005;</button></div>
+      <nav class="tabs" aria-label="Main navigation">
+        <button class="tab active" data-view="sale">Quick sale</button>
+        <button class="tab" data-view="products">Products</button>
+        <button class="tab" data-view="sales">Sales history</button>
+        <button class="tab hidden" data-view="customers" data-feature="customers">Customers</button>
+        <button class="tab hidden" data-view="pricelists" data-feature="priceTiers">Price lists</button>
+        <button class="tab hidden" data-view="accounts" data-feature="invoices">Accounts</button>
+        <button class="tab hidden" data-view="reports" data-feature="reports">Reports</button>
+        <button class="tab hidden" data-view="register" data-feature="register">Register</button>
+        <button class="tab hidden" data-view="quotes" data-feature="quotes">Quotes</button>
+        <button class="tab hidden" data-view="stock" data-feature="stock">Stock</button>
+        <button class="tab hidden" data-view="purchasing" data-feature="purchaseOrders" data-owner-only>Purchasing</button>
+        <button class="tab" data-view="setup">Business setup</button>
+        <button class="tab" data-view="help">Help &amp; guides</button>
+      </nav>
+      <div class="sync-card"><span class="sync-icon">↻</span><div><strong id="syncStatus">Ready to work</strong><small id="syncDetail">Your sales are saved on this device.</small><small id="pendingCount" role="status"></small></div></div>
+    </div>
+  </div>
   <div id="lockScreen" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
     <div class="modal-card">
       <h3 id="lockTitle">Locked</h3>
@@ -631,6 +644,15 @@
         <p id="lockError" class="low" role="alert"></p>
         <button class="button primary" type="submit">Unlock</button>
       </form>
+      <details id="lockForgot">
+        <summary>Forgot the PIN?</summary>
+        <p class="muted">If this device is signed in to your cloud account, enter that account's password to remove the PIN. Your sales and products are not touched. This needs an internet connection.</p>
+        <form id="lockResetForm" class="settings-form">
+          <label>Account password<input name="password" type="password" autocomplete="current-password" required></label>
+          <p id="lockResetMsg" class="low" role="alert"></p>
+          <button class="button secondary" type="submit">Remove the PIN</button>
+        </form>
+      </details>
     </div>
   </div>
   <div id="txnPanel" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="txnTitle">
@@ -685,6 +707,7 @@
   <script src="./js/receiptshare.js"></script>
   <script src="./js/analytics.js"></script>
   <script src="./js/security.js"></script>
+  <script src="./js/auditsync.js"></script>
   <script src="./js/scan.js"></script>
   <script src="./js/pwa.js"></script>
   <script src="./js/onboarding.js"></script>
@@ -724,6 +747,8 @@
   <script src="./js/retail-ui.js"></script>
   <script src="./js/guides.js"></script>
   <script src="./js/help.js"></script>
+  <script src="./js/till.js"></script>
+  <script src="./js/till-ui.js"></script>
   <script src="./js/a11y.js"></script>
   <script src="./js/app.js"></script>
 </body>

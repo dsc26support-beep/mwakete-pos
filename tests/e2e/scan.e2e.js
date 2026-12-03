@@ -8,6 +8,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -117,7 +118,7 @@ const eq = (a, b, m) => {
   });
 
   console.log("Counter keeps the original behaviour");
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   ok(await page.isHidden("#scanCamera"), "no camera button in Counter");
   await page.keyboard.type("9310000000012");
   await page.keyboard.press("Enter");
@@ -126,7 +127,7 @@ const eq = (a, b, m) => {
 
   console.log("Retail: hardware scanner anywhere on the till");
   await setTier("retail");
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   await page.locator("body").click({ position: { x: 5, y: 5 } });
   await page.keyboard.type("9310000000012");
   await page.keyboard.press("Enter");
@@ -188,7 +189,7 @@ const eq = (a, b, m) => {
   );
 
   console.log("Camera scanning");
-  await page.click('[data-view="sale"]');
+  await openView(page, "sale");
   ok(
     await page.isVisible("#scanCamera"),
     "camera button shows when the browser supports it",

@@ -1,31 +1,24 @@
-# handoff: mwakete-pos-live
-project: mwakete-pos
-type: code
-generated: 2026-11-26
-goal: Camera scan on all phones + receipt share (WhatsApp/email) + user recs 2-5 done autonomously. Free only, all tests green before each deploy.
+# handoff: live
+branch: claude/beautiful-fermi-vdsx4j (head after steps 1-3 + handoff file) -> draft PR #2 (base claude/pensive-curie-l1iir1 = PR #1). Subscribed to PR #2.
+Full detail: .handoff/20261130-0805-mwakete-pos-steps-4-16.md (read it first).
+
+## goal
+User: "Continue with full remaining list in priority order" (finish/verify POS vs Master Capability PDF). Plan: /root/.claude/plans/i-want-a-3-shimmering-parrot.md. Never claim production-ready without evidence.
 
 ## state
-- DEPLOYED (hosting, SW cache v34; rules deployed earlier today). Branch claude/pensive-curie-l1iir1 pushed; draft PR #1. Firebase CLI logged in.
-- Regression green before deploy (unit 382, browser 25 suites, a11y 0, rules 50, cloud e2e). Live: scan-bundled 11/11, CSP 0 violations, sign-in answers.
-- App Check: reCAPTCHA v3 SITE key set in firebase-config.js (public). Not enforced. Secret key NOT with me: user must register site in Firebase console > App Check > Apps > Web.
-- WHY preflight: with reCAPTCHA unreachable, Firebase Auth fails sign-in with network error once App Check is initialised; firebase.js recaptchaReachable() skips App Check for that visit. Reachable-path (real Google) cannot be tested from this sandbox (proxy blocks google.com/recaptcha).
-- docs/DEPLOYMENT.md updated (App Check note) but uncommitted at handoff time unless later commit exists.
+- Done+pushed: capability register test, ACCEPTANCE.md, POS-069 special prices, POS-156 administrator role, step 1 PBKDF2 PIN (+safe upgrade, Forgot-PIN via account password), step 2 approval PIN guard, step 3 6-char secure device code.
+- Why steps were ordered this way: security findings first (lock-out/forgery risks), then data safety, then UX; risky local encryption (step 11) deliberately gated behind user approval.
+- Tests at last full run: unit 409, 28 browser suites, rules 56, cloud flow, a11y all pass.
+- User chose "Write a handoff" (session context too long); fresh session should continue at step 4.
 
-## next-steps  <!-- resume here -->
-1. User: register reCAPTCHA v3 in Firebase console App Check (secret key there only), test on a real phone (sign in, sync), watch App Check metrics; enforce Firestore only after clean period. Rollback: untick enforcement or empty site key + redeploy.
-2. Open review findings: PIN to change approval limits; restore staffRole/clear business data on reload; refund duplicate/cumulative guard; customers updatedAt guard; backup restore force pending; stronger device code; PBKDF2 PIN; firebase.json ignore *.log/*.md; narrow CSP script-src; precache vendor/* in SW; SHA-256 in vendor/README; Code.gs auth.
-3. Update README counts, CHANGELOG, TESTING, register, PR #1 body.
-4. User: real-phone pilot (camera, share sheet, printer); Kiribati tax check; Mwakete API contract.
+## next-steps
+4 backup restore -> records pending (js/backup.js parse). 5 role/data on reload e2e. 6 CSP not narrowed (App Check recaptcha untestable), vendor not precached (0.9MB): document. 7 Code.gs unauthenticated: label only. 8 cloud audit trail (rules+tests, degrade on old rules). 9 restore from cloud. 10 central stock view. 12-14 error log, device list/desktop layout, profit coverage. 15-16 docs, full re-run, recount ACCEPTANCE, PR body, final report.
 
 ## decisions
-- Camera: bundle MIT reader. Mwakete: closed adapter only. Free only: reCAPTCHA Enterprise API not enabled (needs billing); classic v3 used.
-- Review is self-run, not independent / not legal advice.
+Firebase adapter; link messaging; Mwakete boundary only; free only; tax 12.5%. Local special prices not synced. Step 11 needs separate user OK.
 
 ## gotchas
-- Bash hook: <=10 statements, <=500 chars, no heredocs; use Write for scripts. Scratchpad regress.sh runs everything; csp-check.js / appcheck-diag.js for live checks.
-- Firebase login: use `firebase login <code>` (state persists); fifo/background dies.
-- scan-bundled dup-frame test must wait < 1.5s window.
-- Top-level const not on window; new synced fields need rules + productToCloud/CATALOGUE.
+Bash hook limits (<=500 chars, <=10 statements, no heredoc/inline python): use Write + scripts, `git commit -F`. Push via scratchpad push.sh only to my branch. Cloud e2e needs FIREBASE_SDK_DIR (sandbox blocks gstatic). Bump service-worker CACHE (now v39). Device-code tests expect 6 chars. Untracked .handoff/*auto-snapshot.md: don't commit.
 
 ## open-questions
-- Real-phone App Check result; pilot results; Mwakete API contract.
+User must deploy firestore.rules then hosting. Blocked on user/hardware: real phones, printer, App Check enforcement, Cloud Functions, monitoring, Mwakete API contract, message providers, tax review, production deploy check.

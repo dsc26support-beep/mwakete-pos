@@ -5,7 +5,14 @@
 | barcode-detector.iife.js | barcode-detector (BarcodeDetector ponyfill) | 3.2.5 | MIT |
 | zxing_reader.wasm | zxing-wasm / zxing-cpp (barcode decoder) | 3.1.8 | MIT (zxing-wasm), Apache-2.0 (zxing-cpp) |
 
-Used only for camera barcode scanning when the browser has no built-in barcode reader. Loaded on demand; cached by the service worker so it works offline.
+SHA-256 of the files as shipped (check with `sha256sum`; update this when a file changes):
+
+| File | SHA-256 |
+|---|---|
+| barcode-detector.iife.js | `0df035ef68b362e79ff2dba2f70834df075eb91e38b0f4f5c962df7a57aeaa6c` |
+| zxing_reader.wasm | `8451d7fe72f3d8e9ced56c7b6805e8bab88a0c218bfcd25c47c0a999e8188f3d` |
+
+Used only for camera barcode scanning when the browser has no built-in barcode reader. It is **not** precached on install (the decoder is about 0.9 MB, too much to force on every low-bandwidth device); it is cached the first time scanning needs it, so a first-ever scan while offline will not work. Loaded on demand; cached by the service worker so it works offline.
 
 ## Licence texts
 

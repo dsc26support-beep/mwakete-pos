@@ -8,6 +8,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
+const { navVisible, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -81,7 +82,7 @@ const eq = (a, b, m) => {
 
   console.log("Quotes need Wholesale");
   await setTier("retail");
-  ok(await page.isHidden('[data-view="quotes"]'), "no Quotes tab on Retail");
+  ok(!(await navVisible(page, "quotes")), "no Quotes tab on Retail");
   await setTier("wholesale");
   await page.evaluate(async () => {
     await POSDB.put("customers", {
@@ -110,12 +111,12 @@ const eq = (a, b, m) => {
     await refresh();
   });
   ok(
-    await page.isVisible('[data-view="quotes"]'),
+    await navVisible(page, "quotes"),
     "Quotes tab shows on Wholesale",
   );
 
   console.log("Write a quote");
-  await page.click('[data-view="quotes"]');
+  await openView(page, "quotes");
   await page.selectOption("#quoteCustomer", "c1");
   await page.selectOption("#quoteProduct", "a");
   eq(
@@ -158,7 +159,7 @@ const eq = (a, b, m) => {
     [1, "open", 111.25, "c1", "pending"],
     "an open pending quote was saved",
   );
-  ok(/^QT-[A-Z0-9]{4}-0001$/.test(quotes[0].number), "with a number");
+  ok(/^QT-[A-Z0-9]{6}-0001$/.test(quotes[0].number), "with a number");
   await page.click('[data-quote-act="view"]');
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   ok(
@@ -220,7 +221,7 @@ const eq = (a, b, m) => {
     ["converted", sales[0].id, "pending"],
     "the quote is now converted and linked to that invoice",
   );
-  await page.click('[data-view="quotes"]');
+  await openView(page, "quotes");
   ok(
     /Made into an invoice/.test(await text("#quoteList")) &&
       (await page.locator('[data-quote-act="invoice"]').count()) === 0,
@@ -251,7 +252,7 @@ const eq = (a, b, m) => {
     });
     await InvoiceUI.render();
   });
-  await page.click('[data-view="accounts"]');
+  await openView(page, "accounts");
   await page.click('[data-statement="c1"]');
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   const st = await text("#receiptBody");
@@ -296,7 +297,7 @@ const eq = (a, b, m) => {
     });
     await QuotesUI.render();
   });
-  await page.click('[data-view="quotes"]');
+  await openView(page, "quotes");
   const oldRow = page.locator('[data-quote-id="old"]');
   ok(
     /Expired/.test(await oldRow.innerText()) &&
@@ -327,7 +328,7 @@ const eq = (a, b, m) => {
     "a second matching sale converts the second quote",
   );
 
-  await page.click('[data-view="quotes"]');
+  await openView(page, "quotes");
   await page.selectOption("#quoteCustomer", "c1");
   await page.selectOption("#quoteProduct", "b");
   await page.fill("#quoteQty", "4");
@@ -356,7 +357,7 @@ const eq = (a, b, m) => {
   );
   ok(stillOpen.length === 1, "exactly one open quote remains");
 
-  await page.click('[data-view="quotes"]');
+  await openView(page, "quotes");
   await page
     .locator(
       '#quoteList [data-quote-id]:has-text("Open") [data-quote-act="decline"]',
@@ -378,7 +379,7 @@ const eq = (a, b, m) => {
 
   console.log("Back to Retail: paperwork hidden, data kept");
   await setTier("retail");
-  ok(await page.isHidden('[data-view="quotes"]'), "Quotes tab hidden again");
+  ok(!(await navVisible(page, "quotes")), "Quotes tab hidden again");
   eq((await all("quotes")).length, 4, "all quotes are kept");
 
   eq(errors, [], "no page errors");

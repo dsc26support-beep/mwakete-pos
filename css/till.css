@@ -1,0 +1,168 @@
+/* Compact till shell: slim top bar and the ☰ menu drawer. Loaded after app.css, so these rules win. */
+
+/* ---- top bar ---- */
+.topbar {
+  height: 52px;
+  padding: 0 10px;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  justify-content: flex-start;
+}
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  font: 700 20px "DM Sans", sans-serif;
+  cursor: pointer;
+  flex: none;
+}
+.icon-btn:hover,
+.icon-btn:focus-visible {
+  background: #ffffff24;
+}
+.top-business {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 14px "DM Sans", sans-serif;
+  color: #e8e2ff;
+}
+.topbar .brand {
+  font-size: 16px;
+  flex: none;
+}
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  font-size: 17px;
+  border-radius: 9px;
+}
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex: none;
+}
+.top-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #ffffff4d;
+  border-radius: 9px;
+  background: transparent;
+  color: #fff;
+  font: 700 13px "DM Sans", sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.top-btn:hover,
+.top-btn:focus-visible {
+  background: #ffffff24;
+}
+.top-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.top-btn .count {
+  background: #fff;
+  color: var(--deep);
+  padding: 2px 7px;
+}
+
+/* ---- page ---- */
+.shell {
+  padding: 14px 18px;
+}
+
+/* ---- ☰ drawer (a .modal, so the shared dialog focus handling applies) ---- */
+.drawer {
+  place-items: stretch start;
+  background: #0008;
+}
+.drawer-card {
+  width: min(320px, 88vw);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: #fff;
+  box-shadow: 8px 0 30px #0004;
+  animation: drawer-in 0.18s ease-out;
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(-24px);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer-card {
+    animation: none;
+  }
+}
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 6px 18px;
+  background: var(--deep);
+  color: #fff;
+  min-height: 52px;
+}
+.drawer .tabs {
+  flex-direction: column;
+  gap: 0;
+  border: 0;
+  margin: 0;
+  padding: 6px 0;
+  overflow: visible;
+}
+.drawer .tab {
+  text-align: left;
+  border: 0;
+  border-left: 3px solid transparent;
+  padding: 13px 18px;
+  font-size: 14px;
+  white-space: normal;
+}
+.drawer .tab:hover {
+  background: #faf8ff;
+}
+.drawer .tab.active {
+  background: #f4f1ff;
+  border-left-color: var(--purple);
+}
+.drawer .sync-card {
+  margin: auto 12px 12px;
+  min-width: 0;
+  box-shadow: none;
+}
+
+@media (max-width: 520px) {
+  .top-business {
+    display: none;
+  }
+  .topbar .brand {
+    margin-right: auto;
+  }
+  .top-sync-text,
+  .connection span:last-child {
+    display: none;
+  }
+}
