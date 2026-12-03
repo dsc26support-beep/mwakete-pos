@@ -1,32 +1,31 @@
-# Handoff — Mwakete POS Wholesale tier
-Branch: claude/beautiful-fermi-vdsx4j | Draft PR: dsc26support-beep/Mwakete-POS#4 (Wholesale PR 2 of 4). PR #1-#3 merged.
+# handoff: mwakete-pos-live
+project: mwakete-pos
+type: code
+generated: 2026-12-03
+goal: Camera scan on all phones + receipt share (WhatsApp/email) + user recs 2-5 done autonomously. Free only, all tests green before each deploy.
 
-## Goal
-3 tiers in one app (Counter/Retail/Wholesale). Wholesale in 4 PRs: 1 trade selling (merged), 2 invoices + credit ledger (PR #4, draft), 3 purchase orders, 4 quotes + delivery notes.
+## state
+- Branch claude/pensive-curie-l1iir1 pushed (draft PR #1, body refreshed 2026-12-03). Register: 173 Verified / 15 Partial / 0 Missing.
+- LIVE = hosting cache v34 + current rules. COMMITTED NOT DEPLOYED: security batch 2 + SW cache v35 (approval-PIN to change limits, refund re-check, restore keeps newer, verifyStaff on start, firebase.json ignore md/log, vendor/LICENSES.txt hashes, held sale repriced).
+- Docs done: CHANGELOG, SECURITY_REVIEW (second pass + accepted list), TESTING, README counts, PR body.
+- Tests green twice (unit 385, browser 25 suites, a11y 0, rules 50, cloud e2e).
+- DEPLOY BLOCKED: Firebase CLI creds lapse within hours. Pending sign-in session ID 265C7 (link given to user); needs user's one-time code -> `npx -y firebase-tools@latest login <code>` -> deploy hosting.
+- App Check: public site key set, not enforced; owner registers secret key in console.
 
-## Next steps
-1. User: merge PR #4 (not yet asked/answered).
-2. On go-ahead: plan PR 3 purchase orders / stock-in (suppliers, PO draft->ordered->received, goods-received idempotent by receipt id, append-only StockMovements sync). Then PR 4 quotes + delivery notes (quote->invoice conversion idempotent by quote id).
-3. USER must re-deploy google-apps-script/Code.gs (new app does NOT work with old server) and, only if accepting the risk, set script property LEDGER_ENABLED=true.
-4. Open: Messenger handle moote.nakau? Marketplace URL? Accountant review of tax treatment.
+## next-steps  <!-- resume here -->
+1. Deploy when user sends code (or new link via login-start.sh in scratchpad): deploy --only hosting, then csp-check.js + scan-bundled e2e with BASE_URL live.
+2. User: register reCAPTCHA v3 secret in Firebase console App Check, test on phone, enforce later; real-phone pilot (camera, share, printer); Kiribati tax check; send Mwakete API contract.
+3. Optional later: 15 Partial rows (hardware/paid items), cloud sync of activity log (DB v6), screen-reader test.
 
-## State
-- PR #4 pushed (cb64bf5): js/invoices.js (pure), js/invoices-ui.js, Code.gs schema v2, sync.js rewritten (per-record), IndexedDB v4 (+payments), Accounts tab, guides g-invoices/g-ledger, docs. SW cache v8.
-- Tests: npm test 135/135; test:e2e tiers 41 + wholesale 54 + invoices 59 (real Code.gs via vm behind page.route). Not tested: deployed Apps Script, Android, printers.
+## decisions
+- Not changed on purpose (documented in SECURITY_REVIEW): device code label; PIN hash stays SHA-256 10k; restore does not force pending; rules do not check payment customer exists / customers updatedAt; CSP script-src not narrowed; vendor not precached.
+- Free only: no billing APIs (reCAPTCHA Enterprise not enabled).
 
-## Decisions (user chose)
-- Tax 12.5%, prices before tax, per-product exempt, Wholesale invoices only; discount reduces taxable base pro-rata; tax once per invoice, half-up, cents (BigInt).
-- Ledger NOT production-ready (Apps Script has no verified sign-in); off until owner sets LEDGER_ENABLED=true; credit limit owned by owner's Sheet (client only seeds); balances server-computed.
-- Over limit: warn + confirm, never block (offline). Payments against account balance, not per invoice.
-- Invoice stored ON the sale (atomic); sale.total = gross; reports subtract sale.tax.
-- Server answers per record; synced only when id returned; rejected kept with reason + Retry.
+## gotchas
+- Bash hook: <=10 statements, <=500 chars, no heredocs/inline scripts; use Write/Edit. regress.sh in scratchpad runs everything (grep FAILED).
+- Firebase login: code via `firebase login <code>` after login-start.sh printed the link; background fifo fails.
+- reCAPTCHA reachable path untestable in sandbox (proxy blocks google.com/recaptcha).
+- GitHub: no MCP github tools; use `gh api` REST (PATCH body via -F body=@file).
 
-## Gotchas
-- PostToolUse formatter reformats on Edit/Write: patch minified app.js/db.js/service-worker.js via exact-match python script in scratchpad (ruff clean); check git diff --stat.
-- Bash hook: max 500 chars/10 statements; `git push` blocked by sixth-sense, user authorised override -> run scratchpad push.sh.
-- Browser native min/max blocks submit before app validation: e2e sets form.noValidate. e2e needs NODE_PATH=$(npm root -g) for playwright.
-- `const X` in classic scripts is NOT window.X (expose explicitly). Bump SW CACHE + help.js appVersion on JS changes.
-- Stop hooks demand a push each time.
-
-## Open questions
-- Merge PR #4? Plan PR 3? Messenger handle? Marketplace URL?
+## open-questions
+- Real-phone results; Mwakete API contract; App Check enforcement timing.
