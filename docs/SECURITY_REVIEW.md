@@ -24,10 +24,21 @@ No way was found for a person to read another business's data, give themselves a
 | 4 | Minor | No Content-Security-Policy, frame, or Permissions-Policy headers. | **Fixed:** added to `firebase.json` (script, style, font, connect and frame sources limited to this site, Firebase and Google Fonts; `frame-ancestors 'none'`; camera only for this site). Tested on the hosting emulator and on the live site: no violations, sign-in works. |
 | 5 | Minor | Web API key had no referrer restriction. | **Fixed:** limited to the two Hosting origins; foreign origins now get HTTP 403. Rollback in TROUBLESHOOTING.md. |
 | 6 | Minor | A throwaway test account and its data existed. | **Fixed:** deleted and verified. |
-| 7 | Minor | App Check is off. | Wired but off until a reCAPTCHA v3 site key is supplied; turning on enforcement is the owner's choice after testing. |
+| 7 | Minor | App Check is off. | Site key (public) is set and the app skips App Check when the reCAPTCHA script is unreachable; **not enforced**. The owner registers the secret key in the Firebase console and turns on enforcement after a clean test on real phones. |
 | 8 | Info | A manager can change prices and customers; this is by design. All product edits are written to the device's activity log; price changes are kept as price history. | By design. |
 | 9 | Info | The screen-lock PIN, approval PIN and activity log live in the browser. Someone with control of the device (developer tools, clearing site data) can bypass or erase them. | Documented; they stop casual misuse and make log edits detectable. |
 | 10 | Info | Local data (customers, sales, pictures, cost prices) is not encrypted at rest. | Documented blocker; use a device lock. |
+
+## Second pass (2026-12-03, run by me with two reviewer agents; NOT independent)
+Fixed: unescaped ids/stock in till markup; backup files could carry odd settings, ids, statuses or control characters (checked now); rules reject unsafe product ids, rolled-back or far-future `updatedAt`, and bad `rounding`/`deviceId`/`barcode` values; only the owner can send product deletions; cloud product ids that are not safe are ignored; mail subjects cannot carry line breaks; a second tap on Charge cannot make a second sale; a second tap on Refund cannot make a second refund, and a refund is re-checked after the approval prompt; changing or removing approval limits/PIN needs the current approval PIN; a held sale resumes at the current shelf price; restoring an old backup keeps newer products/customers; removed staff lose their saved business on the next start and a changed role is picked up; `*.md` and `*.log` files are not published; vendored reader files have recorded SHA-256 hashes and a test.
+Accepted / not changed (with reasons):
+- The device code (used in invoice, credit-note and stock numbers) is a label, not a secret; collisions are unlikely for a small shop.
+- PINs use a salted 10,000-round SHA-256 stored on the device; stronger hashing would need a migration of stored PINs and does not stop someone who controls the device.
+- A restore does not force records back to "pending": re-sending records the cloud already has would be refused by the append-only rules.
+- Rules do not check that a payment's customer exists, and customers carry no `updatedAt` (cashiers can create customers locally that cannot sync); changing this needs client changes and would refuse some offline records.
+- CSP `script-src` still allows `www.gstatic.com` (Firebase and reCAPTCHA scripts) rather than only two paths; the narrower form could not be tested against reCAPTCHA from the build environment.
+- The reader in `vendor/` is cached on first use, not at install, to avoid adding megabytes to every install on slow links.
+- Real-device behaviour (camera, share sheet, App Check with reCAPTCHA reachable) is untested here and is on the pilot list.
 
 ## Code and configuration pass
 - Cross-site scripting: every value drawn into a page from stored data goes through an HTML-escape helper (checked in all new screens); picture sources must be a short `data:image/(jpeg|png|webp)` URL; the CSP blocks inline and third-party scripts.

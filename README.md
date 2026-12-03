@@ -56,7 +56,7 @@ No build step or dependencies. Requires Node 20+:
 npm test
 ```
 
-`npm test` runs the unit tests in `tests/*.test.js`: guides/reports/support contacts, tier rules, discount/receipt/report/customer logic, and the real `Code.gs` loaded with stubbed Google services (validation, idempotency, header upgrade).
+`npm test` runs the unit tests in `tests/*.test.js` (385 at the last run): guides/reports/support contacts, tier rules, discount/receipt/report/customer logic, sync and roles, backups, scanning, receipt sharing, App Check wiring, vendored-file hashes, and the real `Code.gs` loaded with stubbed Google services (validation, idempotency, header upgrade). Besides these there are 25 browser suites (`npm run test:e2e`), an accessibility scan (`tests/a11y`), 50 Firestore rules tests (`tests/rules`, emulator) and a cloud emulator flow (`tests/e2e/firebase-cloud.e2e.js`).
 
 Browser test (optional, needs Playwright + Chromium; not part of `npm test`):
 

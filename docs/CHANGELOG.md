@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-03
+- Camera scanning now works on every phone with a camera (bundled MIT reader in `vendor/`, torch button); receipts can be shared as a picture or PDF through the phone's share sheet (WhatsApp, email) and sent from the receipt pop-up.
+- Stock take, stock history, cash rounding, per-customer purchase history, cancel/correct a sale, stock report CSV, second barcode, sync history, conflict notes, quantity-break prices.
+- Held sales resume at the current shelf price and say what changed.
+- Security: changing or removing approval limits/PIN needs the current approval PIN; refunds are re-checked after approval and cannot be double-submitted; backup restore keeps newer products/customers; removed staff lose their saved business on the next start; markup escaping, backup file checks, product id / updatedAt guards in the rules; mail subjects cannot carry line breaks; `*.md` / `*.log` no longer published; vendored files have recorded SHA-256 hashes.
+- App Check: public reCAPTCHA v3 site key set, skipped automatically when Google's script cannot be reached; not enforced (owner registers the secret in the Firebase console).
+- Mwakete adapter: draft `create()` with fake-server tests; still never called by the app.
+- Tests: unit 385, 25 browser suites, accessibility scan, 50 rules tests, cloud emulator flow.
+
 ## 2026-11-25 (capability work)
 - Checkout: cash change due, EFTPOS / internet banking / M-PAiSA recording (never "verified"), split payments, hold and resume sales, payment methods the shop accepts.
 - Products: edit, archive, description, cost price (device only), unit, picture (device only), bulk edits, filters, stock value, price history, out-of-stock alerts, quantity cap, stock warning.

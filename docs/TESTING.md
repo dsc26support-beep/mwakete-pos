@@ -16,7 +16,9 @@ All five groups must pass. Then: `npx -y firebase-tools@latest deploy --only fir
 ## Known gaps (not covered by automation)
 - Real phones, real barcode scanners and printers (a supervised pilot is needed).
 - A screen reader (automated checks only).
-- Camera scanning is tested with a faked camera and detector.
+- Camera scanning is tested with a faked camera and detector (both the phone's own reader and the bundled one); the share sheet is tested with a stubbed `navigator.share`.
+- App Check with Google's reCAPTCHA reachable: the build environment cannot reach it, so only the "unreachable, so skipped, sign-in still works" path is tested live.
+- Live checks after a deploy: `scan-bundled.e2e.js` with `BASE_URL=https://mwakete-pos.web.app`, and a CSP/sign-in script (0 violations expected).
 - Load beyond about 5,000 products or 3,000 sales per device.
 
 ## Writing a test
