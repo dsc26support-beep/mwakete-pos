@@ -626,6 +626,29 @@ const FirebaseBackend = (() => {
       businessId = null;
       staffRole = "cashier";
     },
+    /* After a reload the remembered business must be checked again: the owner may have removed this person or changed
+     * their role. Offline: nothing changes (the cloud rules still enforce access). -> {checked, removed, role} */
+    async verifyStaff() {
+      if (!sdk || !user || role() !== "cashier" || !businessId)
+        return { checked: false };
+      try {
+        const { doc, getDoc } = sdk.fsMod;
+        const snap = await getDoc(
+          doc(db, "businesses", businessId, "staff", user.uid),
+        );
+        if (!snap.exists() || snap.data().active !== true) {
+          businessId = null;
+          staffRole = "cashier";
+          return { checked: true, removed: true, role: "cashier" };
+        }
+        staffRole = ROLES.includes(snap.data().role)
+          ? snap.data().role
+          : "cashier";
+        return { checked: true, removed: false, role: staffRole };
+      } catch (_) {
+        return { checked: false };
+      }
+    },
     staffRole: () => (role() === "owner" ? "owner" : staffRole),
     ROLES,
     // Owner: staff management.

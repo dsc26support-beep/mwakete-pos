@@ -28,7 +28,8 @@
       "tests/**",
       "docs/**",
       "google-apps-script/**",
-      "*.md"
+      "**/*.md",
+      "**/*.log"
     ],
     "headers": [
       {

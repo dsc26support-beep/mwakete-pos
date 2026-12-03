@@ -70,13 +70,31 @@ const BackupUI = (() => {
       )
     )
       return;
-    let n = 0;
+    let n = 0,
+      kept = 0;
     for (const [store, recs] of Object.entries(pending.stores))
-      for (const r of recs) (await POSDB.put(store, r), n++);
+      for (const r of recs) {
+        const key = r[B.STORES[store]];
+        const existing = key === undefined ? null : await POSDB.get(store, key);
+        if (B.keepExisting(store, existing, r)) {
+          kept++;
+          continue;
+        }
+        await POSDB.put(store, r);
+        n++;
+      }
     pending = null;
     if (window.Audit)
-      await Audit.log("backup-restore", n + " records restored");
-    toast(n + " records restored. Reloading…");
+      await Audit.log(
+        "backup-restore",
+        n + " records restored" + (kept ? ", " + kept + " newer kept" : ""),
+      );
+    toast(
+      n +
+        " records restored" +
+        (kept ? " (" + kept + " newer ones on this device were kept)" : "") +
+        ". Reloading…",
+    );
     setTimeout(() => location.reload(), 900); // the simplest way to redraw every screen from the restored data
   }
 

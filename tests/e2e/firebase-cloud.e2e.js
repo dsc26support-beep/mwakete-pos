@@ -491,6 +491,24 @@ const stamp = Date.now();
   );
   console.log("ok: deactivated cashier is refused");
 
+  /* ----- after a reload the removed cashier no longer keeps the business on this device ----- */
+  await cash.reload();
+  await cash.waitForSelector("#year");
+  await tab(cash, "setup");
+  let remembered = true;
+  for (let i = 0; i < 40 && remembered; i++) {
+    await cash.waitForTimeout(500);
+    remembered = await cash.evaluate(
+      async () => !!(await POSDB.get("settings", "cloudBusiness")),
+    );
+  }
+  assert.equal(
+    remembered,
+    false,
+    "the removed cashier's saved business is cleared on the next start",
+  );
+  console.log("ok: removed staff lose the remembered business after reload");
+
   /* ----- owner removes a product -> deleted in the cloud ----- */
   await tab(owner, "products");
   await owner.click("[data-delete]");

@@ -300,6 +300,49 @@ const eq = (a, b, m) => {
     "the refund and its approval are in the activity log",
   );
 
+  console.log("Lifting the limits needs the current approval PIN");
+  await page.click('[data-view="setup"]');
+  await page.fill('#approvalForm [name="discountPct"]', "90");
+  await page.click('#approvalForm button[type="submit"]');
+  await page.waitForSelector("#approvePanel:not(.hidden)");
+  ok(
+    /current approval PIN/.test(await page.innerText("#approveReason")),
+    "changing the limits asks for the current PIN",
+  );
+  await page.click("#approveCancel");
+  await settle();
+  eq(
+    await page.evaluate(
+      async () =>
+        (await POSDB.get("settings", "approvalLimits")).value.discountPct,
+    ),
+    10,
+    "cancelling leaves the limit at 10%",
+  );
+  await page.click('#approvalForm button[type="submit"]');
+  await page.waitForSelector("#approvePanel:not(.hidden)");
+  await page.fill("#approvePin", "739204");
+  await page.click('#approveForm button[type="submit"]');
+  await settle(1500);
+  eq(
+    await page.evaluate(
+      async () =>
+        (await POSDB.get("settings", "approvalLimits")).value.discountPct,
+    ),
+    90,
+    "the right PIN lets the limit change",
+  );
+  await page.click("#approvalClear");
+  await page.waitForSelector("#approvePanel:not(.hidden)");
+  await page.click("#approveCancel");
+  await settle();
+  ok(
+    await page.evaluate(
+      async () => !!(await POSDB.get("settings", "approvalPin")),
+    ),
+    "removing the approval PIN also needs the PIN (cancelled: still set)",
+  );
+
   eq(errors, [], "no page errors");
   await browser.close();
   server.close();

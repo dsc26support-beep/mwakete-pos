@@ -136,9 +136,25 @@ const SecurityUI = (() => {
   function approveIfNeeded(kind, value, reason) {
     if (!apin || exempt() || !S.needsApproval(kind, value, limits))
       return Promise.resolve(true);
+    return askApprovalPin(
+      reason + " is above the limit. A manager must approve it.",
+      reason,
+      kind === "discount" ? "discount-override" : "refund-override",
+    );
+  }
+  /* Changing or removing the approval PIN / limits needs the current approval PIN (unless a signed-in owner or manager),
+   * otherwise anyone at the till could simply lift the limits. */
+  function approveSettingsChange(reason) {
+    if (!apin || exempt()) return Promise.resolve(true);
+    return askApprovalPin(
+      reason + " needs the current approval PIN.",
+      reason,
+      "",
+    );
+  }
+  function askApprovalPin(message, reason, auditKind) {
     return new Promise((resolve) => {
-      $("approveReason").textContent =
-        reason + " is above the limit. A manager must approve it.";
+      $("approveReason").textContent = message;
       $("approveError").textContent = "";
       $("approvePin").value = "";
       $("approvePanel").classList.remove("hidden");
@@ -147,11 +163,7 @@ const SecurityUI = (() => {
         $("approvePanel").classList.add("hidden");
         $("approveForm").removeEventListener("submit", onSubmit);
         $("approveCancel").removeEventListener("click", onCancel);
-        if (ok)
-          logEntry(
-            kind === "discount" ? "discount-override" : "refund-override",
-            reason,
-          );
+        if (ok && auditKind) logEntry(auditKind, reason);
         resolve(ok);
       };
       const onCancel = () => done(false);
@@ -247,6 +259,8 @@ const SecurityUI = (() => {
       });
       if (!lim.ok) return toast(lim.error);
       const entered = f.pin.value;
+      if (!(await approveSettingsChange("Changing the approval settings")))
+        return toast("Not saved. The approval PIN was not entered.");
       if (entered) {
         const m = await S.makePin(entered);
         if (!m.ok) return toast(m.error);
@@ -273,6 +287,8 @@ const SecurityUI = (() => {
         )
       )
         return;
+      if (!(await approveSettingsChange("Removing the approval PIN")))
+        return toast("Not removed. The approval PIN was not entered.");
       apin = null;
       await POSDB.remove("settings", "approvalPin");
       logEntry("approval-set", "removed");

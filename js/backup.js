@@ -227,7 +227,18 @@ const BackupCore = (() => {
       .map(([s, n]) => n + " " + (LABELS[s] || s))
       .join(", ");
 
+  /* Restoring an old file must not turn today's price or stock back into last month's: a product or customer that is
+   * already on this device with a LATER updatedAt is kept as it is. */
+  const NEWER_WINS = new Set(["products", "customers"]);
+  function keepExisting(store, existing, incoming) {
+    if (!NEWER_WINS.has(store) || !existing || !incoming) return false;
+    const a = Number(existing.updatedAt),
+      b = Number(incoming.updatedAt);
+    return Number.isFinite(a) && a > (Number.isFinite(b) ? b : 0);
+  }
+
   return {
+    keepExisting,
     FORMAT,
     STORES,
     SKIP_SETTINGS,

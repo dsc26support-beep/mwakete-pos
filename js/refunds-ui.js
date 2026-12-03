@@ -81,15 +81,18 @@ const RefundsUI = (() => {
   }
   const close = () => $("refundPanel").classList.add("hidden");
 
+  let submitting = false; // a second tap or Enter while a refund is being saved must not make a second refund
   async function submit(e) {
     e.preventDefault();
+    if (submitting) return;
+    submitting = true;
     const btn = $("refundConfirm");
     btn.disabled = true;
     try {
       const f = $("refundForm").elements;
       refunds = await POSDB.all("refunds"); // re-read: another tab or a sync may have changed it
       const number = await R.nextCreditNumber(POSDB);
-      const r = R.buildRefund(sale, picks(), {
+      let r = R.buildRefund(sale, picks(), {
         id: uid(),
         number,
         method: f.method.value,
@@ -108,6 +111,18 @@ const RefundsUI = (() => {
         ))
       )
         return;
+      // The approval prompt can stay open for a while: check once more that nothing else was refunded meanwhile.
+      refunds = await POSDB.all("refunds");
+      const still = R.buildRefund(sale, picks(), {
+        id: r.value.id,
+        number,
+        method: f.method.value,
+        reason: f.reason.value,
+        restock: f.restock.checked,
+        refunds,
+      });
+      if (!still.ok) return toast(still.error);
+      r = still;
       // Saved before anything else, so a refund is never lost; stock follows.
       await POSDB.put("refunds", r.value);
       if (window.Audit)
@@ -140,6 +155,7 @@ const RefundsUI = (() => {
       if (typeof POSSynchroniser !== "undefined" && navigator.onLine)
         POSSynchroniser.run().catch(() => {});
     } finally {
+      submitting = false;
       btn.disabled = false;
     }
   }

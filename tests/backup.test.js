@@ -257,3 +257,15 @@ test("the list of skipped records is capped so a huge bad file cannot flood the 
   assert.equal(r.skipped.skipped, 480);
   assert.equal(r.stores.products.length, 1);
 });
+
+test("restoring an old file keeps a newer product or customer already on the device", () => {
+  const now = { id: "p1", price: 3, updatedAt: 2000 };
+  const old = { id: "p1", price: 2, updatedAt: 1000 };
+  assert.equal(B.keepExisting("products", now, old), true);
+  assert.equal(B.keepExisting("customers", now, old), true);
+  assert.equal(B.keepExisting("products", old, now), false);
+  assert.equal(B.keepExisting("products", null, old), false);
+  assert.equal(B.keepExisting("products", now, { id: "p1" }), true);
+  assert.equal(B.keepExisting("sales", now, old), false);
+  assert.equal(B.keepExisting("settings", now, old), false);
+});

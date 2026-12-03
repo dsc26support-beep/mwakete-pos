@@ -22,6 +22,13 @@ const CloudUI = (() => {
   async function restoreBusiness() {
     const s = (await POSDB.get("settings", "cloudBusiness"))?.value;
     FB().setBusiness(s && s.uid === FB().uid() ? s.businessId : null);
+    // Re-check with the cloud (when online) that this person is still active staff, and pick up a changed role.
+    const v = await FB().verifyStaff();
+    if (v.removed) {
+      await POSDB.remove("settings", "cloudBusiness");
+      if (typeof toast === "function")
+        toast("The business owner has removed your access to that business.");
+    }
   }
   async function rememberBusiness(id) {
     if (id)
