@@ -7,7 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const { openView } = require("./helpers/till.js");
+const { completeSale, openPay, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -109,7 +109,7 @@ const eq = (a, b, m) => {
     await openView(page, "sale");
     for (let i = 0; i < qty; i++) await page.click('[data-add="p1"]');
     await page.selectOption("#saleCustomer", "c1");
-    await page.click("#checkout");
+    await completeSale(page);
     await settle();
   };
 
@@ -282,11 +282,13 @@ const eq = (a, b, m) => {
   await openView(page, "sale");
   await page.click('[data-add="p9"]');
   await page.selectOption("#saleCustomer", "");
+  await openPay(page);
   await page.fill("#cashTendered", "20");
   ok(
     /Change due: 9\.95/.test(await page.innerText("#changeDue")),
     "the change is worked out from the rounded amount (20.00 - 10.05)",
   );
+  await openPay(page);
   await page.fill("#cashTendered", "");
   ok(
     /Cash due 10\.05 \(rounded from 10\.03\)/.test(
@@ -294,8 +296,9 @@ const eq = (a, b, m) => {
     ),
     "exact cash shows the rounded amount",
   );
+  await openPay(page);
   await page.fill("#cashTendered", "20");
-  await page.click("#checkout");
+  await completeSale(page);
   await settle(500);
   const rs = (await page.evaluate(() => POSDB.all("sales"))).find((s) =>
     s.items.some((i) => i.productId === "p9"),
@@ -333,7 +336,7 @@ const eq = (a, b, m) => {
     renderCart();
   });
   const countBefore = (await page.evaluate(() => POSDB.all("sales"))).length;
-  await page.click("#checkout");
+  await completeSale(page);
   await settle(300);
   ok(
     /Only 5 of Rice in stock/.test(await page.innerText("#toast")),
@@ -348,7 +351,7 @@ const eq = (a, b, m) => {
     cart[0].qty = 5;
     renderCart();
   });
-  await page.click("#checkout");
+  await completeSale(page);
   await settle(500);
   eq(
     (await page.evaluate(() => POSDB.all("sales"))).length,

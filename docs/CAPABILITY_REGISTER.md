@@ -228,7 +228,7 @@ This file is updated whenever a capability changes. Last full audit: 2026-11-25 
 ## M. Device, installability and interface
 | Capability | Status | Evidence / gap |
 |---|---|---|
-| Responsive mobile / tablet / desktop | Partial | one responsive layout, axe-clean at all editions; no separate desktop sidebar layout |
+| Responsive mobile / tablet / desktop | Partial | till layouts for desktop (category rail, product grid, cart), tablet (category chips, cart on the right) and phone (bottom bar opening the cart as a sheet); no page scroll on the sale screen at 1280x720, 800x1280 and 390x844 (e2e till-layout); axe-clean in every edition including the open menu and payment sheet (a11y). Tested in a headless browser only, not on real devices |
 | Installable PWA, icon, manifest | Verified | PNG 192/512 + maskable icons, id/scope, install button (tests/pwa.test.js, e2e/pwa). Not yet tried on a real phone |
 | Offline shell, service worker lifecycle | Verified | every script and icon cached (unit test checks the list); offline reload (e2e/pwa, resilience) |
 | Local storage persistence | Verified | asks the browser for persistent storage; status shown in Setup (best effort; browsers may refuse) |
@@ -240,7 +240,7 @@ This file is updated whenever a capability changes. Last full audit: 2026-11-25 
 | Data migration | Verified | IndexedDB upgrade tests (tiers, wholesale, invoices e2e) |
 | Device recovery | Partial | backup file restore; no cloud restore |
 | Accessibility, keyboard support | Verified | axe scan of every screen, edition and dialog; dialog focus trap (tests/a11y). Screen reader not tested |
-| Touch-friendly controls, adaptive navigation | Partial | tab bar and large buttons; the Micro (Counter) edition is the simplified workspace; no per-edition layouts |
+| Touch-friendly controls, adaptive navigation | Partial | menu drawer for the screens, category rail or chips, large Save and Pay buttons, payment sheet and phone bottom bar (e2e till-layout, a11y); the Micro (Counter) edition is the simplified workspace; no per-edition layouts; not tried on real touch devices |
 | First-run onboarding | Verified | set-up card: name, currency, edition, accepted payments, device name (e2e/onboarding) |
 
 ## N. Optional Mwakete integration

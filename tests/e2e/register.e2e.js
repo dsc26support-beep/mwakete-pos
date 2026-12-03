@@ -7,7 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const { navVisible, openView } = require("./helpers/till.js");
+const { completeSale, navVisible, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -74,7 +74,7 @@ const eq = (a, b, m) => {
   const sell = async () => {
     await openView(page, "sale");
     await page.click("[data-add]");
-    await page.click("#checkout");
+    await completeSale(page);
     await page.waitForTimeout(200);
     if (await page.locator("#receiptPanel:not(.hidden)").count())
       await page.click("#receiptClose");

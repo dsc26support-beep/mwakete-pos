@@ -50,7 +50,7 @@ const server = http.createServer((req, res) => {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("dialog", (d) => d.accept());
   await page.goto(base + "/");
-  await page.waitForSelector("#year");
+  await page.waitForSelector("#year", { state: "attached" });
   await page.addScriptTag({ content: axeSource });
 
   // Realistic data so lists, tables and rows are on screen.
@@ -258,6 +258,27 @@ const server = http.createServer((req, res) => {
   await page.waitForSelector("#heldPanel:not(.hidden)");
   await scan("held sales dialog");
   await page.click("#heldClose");
+  // The compact till: the menu drawer and the payment sheet.
+  await page.click("#menuButton");
+  await page.waitForSelector("#drawer:not(.hidden)");
+  await page.waitForTimeout(500); // let the 0.18 s slide-in finish: axe would measure a half-transparent panel
+  await scan("menu drawer");
+  await page.keyboard.press("Escape");
+  await page.waitForSelector("#drawer.hidden", { state: "attached" });
+  await openView(page, "sale");
+  await page.click("#productGrid [data-add]");
+  // On a phone the cart is a bottom sheet opened from the bar.
+  if (await page.isVisible("#cartBarOpen")) {
+    await page.click("#cartBarOpen");
+    await page.waitForSelector("#payOpen", { state: "visible" });
+  }
+  await page.click("#payOpen");
+  await page.waitForSelector("#paySheet:not(.hidden)");
+  await scan("payment sheet");
+  await page.click("#payClose");
+  await page.waitForSelector("#paySheet.hidden", { state: "attached" });
+  if ((await page.locator("#cartPanel.open").count()) > 0)
+    await page.click("#cartClose");
   await openView(page, "products");
   await page.evaluate(async () => {
     await POSDB.put("products", {

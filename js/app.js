@@ -61,32 +61,16 @@ function stockWarn(p, line) {
     toast("Only " + p.stock + " of " + p.name + " in stock on this device.");
 }
 function renderProducts() {
-  const q = $("productSearch").value.toLowerCase().trim(),
-    // Archived products are hidden from the till (they stay in the list and in old sales).
-    items = products.filter(
-      (p) =>
-        !p.archived &&
-        (
-          p.name +
-          " " +
-          (p.sku || "") +
-          " " +
-          (p.barcode || "") +
-          " " +
-          (p.description || "")
-        )
-          .toLowerCase()
-          .includes(q),
-    );
+  // Archived products are hidden from the till (they stay in the list and in old sales).
+  TillUI.renderCategories(products);
+  const items = TillCore.filter(products, {
+    q: $("productSearch").value,
+    category: TillUI.category(),
+  });
   // A long product list is drawn in part (the search still looks through ALL of them), so a low-cost phone stays quick.
   const shown = items.slice(0, MAX_GRID);
   $("productGrid").innerHTML =
-    shown
-      .map(
-        (p) =>
-          `<button class="product-card" data-add="${esc(p.id)}"><strong>${esc(p.name)}</strong><span>${money(p.price)}</span><small>${p.stock > 0 ? esc(p.stock) + " in stock" : '<span class="badge out">Out of stock</span>'}</small></button>`,
-      )
-      .join("") +
+    shown.map((p) => TillCore.cardHtml(p, { esc, money })).join("") +
     (items.length > shown.length
       ? `<p class="hint" style="grid-column:1/-1">Showing ${shown.length} of ${items.length}. Type in the search box to find the rest.</p>`
       : "");
@@ -108,6 +92,12 @@ function renderCart() {
   $("subtotal").textContent = money(total);
   $("total").textContent = money(total);
   $("checkout").disabled = !cart.length;
+  $("payOpen").disabled = !cart.length;
+  $("payTotal").textContent = money(total);
+  TillUI.renderCartBar(
+    cart.reduce((n, x) => n + x.qty, 0),
+    money(total),
+  );
   if (window.RetailUI) RetailUI.afterCart(cart);
   if (window.CheckoutUI) CheckoutUI.afterCart(cart);
   $("checkout").textContent =
@@ -382,6 +372,8 @@ async function doCheckout() {
   cart = [];
   await refresh();
   toast("Sale saved. Receipt: " + (sale.receiptNo || sale.id));
+  TillUI.closePay(); // the sale is done: the payment sheet goes away and the receipt takes over
+  TillUI.closeCart();
   if (window.CheckoutUI) CheckoutUI.afterSale(sale);
   if (window.RetailUI) RetailUI.afterSale(sale);
   if (window.QuotesUI) await QuotesUI.afterSale(sale);

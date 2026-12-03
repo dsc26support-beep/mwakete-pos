@@ -110,7 +110,7 @@ test("a card with a valid picture shows it; without one it shows a tile with the
   assert.match(withPic, /loading="lazy"/);
   const tile = T.cardHtml(P("1", "Cola"), { esc, money });
   assert.match(tile, /pc-tile/);
-  assert.match(tile, />C<\/div>/);
+  assert.match(tile, /<b class="pc-initial">C<\/b>/);
   assert.doesNotMatch(tile, /<img/);
 });
 

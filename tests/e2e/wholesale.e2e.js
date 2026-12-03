@@ -6,7 +6,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const { navVisible, openView } = require("./helpers/till.js");
+const { completeSale, navVisible, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -391,7 +391,7 @@ const eq = (a, b, m) => {
   ok(true, "switching back re-prices again");
 
   console.log("Checkout");
-  await page.click("#checkout");
+  await completeSale(page);
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   const receipt = await page.locator("#receiptBody").innerText();
   ok(
@@ -450,7 +450,7 @@ const eq = (a, b, m) => {
       hasText: "Retail biscuit",
     })
     .click();
-  await page.click("#checkout");
+  await completeSale(page);
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   await page.click("#receiptClose");
   d = await dump();
@@ -492,7 +492,7 @@ const eq = (a, b, m) => {
   await page
     .locator("#productGrid .product-card[data-add]", { hasText: "Rice 1kg" })
     .click();
-  await page.click("#checkout");
+  await completeSale(page);
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   await page.click("#receiptClose");
   d = await dump();

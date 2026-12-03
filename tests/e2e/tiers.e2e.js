@@ -7,7 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const { navVisible, openView } = require("./helpers/till.js");
+const { completeSale, navVisible, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -176,7 +176,7 @@ const eq = (a, b, msg) => {
       "hidden in Counter: " + sel,
     );
   await page.click(".product-card");
-  await page.click("#checkout");
+  await completeSale(page);
   // poll from Node: an async predicate passed to waitForFunction is always truthy
   for (let i = 0; i < 50; i++) {
     if ((await page.evaluate(() => POSDB.all("sales"))).length === 2) break;
@@ -313,7 +313,7 @@ const eq = (a, b, msg) => {
     "10.00",
     "invalid discount does not change the total",
   );
-  await page.click("#checkout");
+  await completeSale(page);
   await page.waitForTimeout(300);
   eq(
     (await dump()).s.length,
@@ -322,7 +322,7 @@ const eq = (a, b, msg) => {
   );
   await page.fill("#discountValue", "10");
   await page.selectOption("#saleCustomer", { label: "Amy <b>Tui</b>" });
-  await page.click("#checkout");
+  await completeSale(page);
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   const receipt = await page.locator("#receiptBody").innerText();
   ok(

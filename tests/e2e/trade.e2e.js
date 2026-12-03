@@ -8,7 +8,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const { navVisible, openView } = require("./helpers/till.js");
+const { completeSale, navVisible, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -185,7 +185,7 @@ const eq = (a, b, m) => {
     /30\.00 × 3/.test(await text("#cartItems")),
     "the cart has the quoted price, not the shelf price of 40.00",
   );
-  await page.click("#checkout");
+  await completeSale(page);
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   const sales = await all("sales");
   eq(
@@ -319,7 +319,7 @@ const eq = (a, b, m) => {
     .first();
   await newest.locator('[data-quote-act="invoice"]').click();
   await page.waitForSelector("#view-sale:not(.hidden)");
-  await page.click("#checkout"); // sells exactly the quoted goods? No: first change the cart so it no longer matches.
+  await completeSale(page); // sells exactly the quoted goods? No: first change the cart so it no longer matches.
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   await closeModal();
   eq(
@@ -345,7 +345,7 @@ const eq = (a, b, m) => {
     .click();
   await page.waitForSelector("#view-sale:not(.hidden)");
   await page.click("#productGrid [data-add]"); // the person adds something else to the till
-  await page.click("#checkout");
+  await completeSale(page);
   await toastIs(/does not match the quote/);
   ok(true, "a sale that does not match the quote leaves the quote open");
   await closeModal();

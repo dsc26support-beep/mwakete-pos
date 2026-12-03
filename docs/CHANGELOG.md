@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-03 (compact till and launch preparation)
+- **New till layout** (from the picture you sent): a slim top bar (☰ menu, business name, Held sales, Sync, connection), a category rail, photo-first product cards (picture, or a coloured tile with the first letter) with price and stock on one line, and a short cart (items, total, Save, Pay). Each pane scrolls on its own, so the sale screen no longer scrolls as a page at 1280×720, 800×1280 or 390×844. Payment method, cash received, split payment and reference moved into a **payment sheet** opened by Pay. On phones the cart is a bottom sheet opened from a bar ("2 items · 45.00 · View cart"). All element ids are unchanged; the money logic is untouched.
+- The 13 screens open from the ☰ menu (a dialog with focus handling); the welcome banner and the footer on phones are gone.
+- Keyboard focus now follows the topmost open dialog (manager approval can open over the payment sheet).
+- Tests: shared helpers for the menu and payment sheet; every browser suite updated; new `till-layout` suite (57 checks); the accessibility scan now also covers the open menu and the payment sheet. Unit `till` tests.
+- Backup reminder after a week (was a month). App version 2026.12.03.
+- Docs: `docs/LAUNCH_CHECKLIST.md` (go/no-go, deploy order, capacity, pilot script, recovery), `docs/PRIVACY_AND_TERMS_DRAFT.md` (draft for review), `docs/MWAKETE_API_SPEC.md` (the contract a Mwakete link needs; a proposal, not Mwakete's API). The Mwakete connection is **not** built: mwakete.com could not be read and no API documentation was supplied.
+
 ## 2026-11-30 (remaining-list work)
 - Activity log copy in the cloud: each device's tamper-evident log is now copied, oldest first, to `businesses/{id}/audit` (create-only, stamped with the writer's uid; readable by the owner, managers, administrators and auditors; auditors write nothing). The app remembers the last confirmed entry and sends the rest in batches of 50. If the cloud rules do not have the collection yet, selling and syncing carry on and Settings says "Cloud copy: not enabled yet". **Deploy `firestore.rules` to turn it on.** Tests: 5 rules tests (61 in all), unit audit-sync, cloud flow against both the new and the previous rules.
 - Google Apps Script backend: the owner must confirm each web-app address once (a notice says the script cannot check who is calling it) before anything is sent to it. An address saved earlier, or never confirmed, now **pauses** that sync with a clear message; sales stay safe on the device and the cloud-account path is unaffected. **Existing users of the Apps Script backend must save their address once in Settings to confirm it.** Tests: unit google-backend, e2e backend-confirm.

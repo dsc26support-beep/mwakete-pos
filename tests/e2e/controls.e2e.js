@@ -7,7 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const { openView } = require("./helpers/till.js");
+const { completeSale, openPay, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -159,9 +159,10 @@ const eq = (a, b, m) => {
     renderCart();
   });
   await page.selectOption("#saleCustomer", "c1");
+  await openPay(page);
   await page.selectOption("#paymentMethod", "account");
   const before = (await sales()).length;
-  await page.click("#checkout");
+  await completeSale(page);
   await settle();
   ok(
     /at least 12/.test(await page.innerText("#toast")),
@@ -172,10 +173,16 @@ const eq = (a, b, m) => {
     cart[0].qty = 12;
     renderCart();
   });
-  await page.click("#checkout");
+  await completeSale(page);
   await settle(500);
   eq((await sales()).length, before + 1, "12 units goes through");
-  await page.selectOption("#paymentMethod", "cash");
+  // The cart is empty now, so the payment sheet cannot be opened; put the method back the way a person would
+  // on the next sale (the choice is made inside the sheet).
+  await page.evaluate(() => {
+    const s = document.getElementById("paymentMethod");
+    s.value = "cash";
+    s.dispatchEvent(new Event("change", { bubbles: true }));
+  });
 
   console.log("Manager approval for big discounts");
   await openView(page, "setup");
@@ -205,7 +212,7 @@ const eq = (a, b, m) => {
   await page.selectOption("#discountType", "percent");
   await page.fill("#discountValue", "5");
   const s0 = (await sales()).length;
-  await page.click("#checkout");
+  await completeSale(page);
   await settle(500);
   eq(
     (await sales()).length,
@@ -215,7 +222,7 @@ const eq = (a, b, m) => {
   await page.click('[data-add="p2"]');
   await page.selectOption("#discountType", "percent");
   await page.fill("#discountValue", "20");
-  await page.click("#checkout");
+  await completeSale(page);
   await page.waitForSelector("#approvePanel:not(.hidden)");
   ok(
     /Discount of 20%/.test(await page.innerText("#approveReason")),
@@ -244,7 +251,7 @@ const eq = (a, b, m) => {
   await page.click('[data-add="p2"]');
   await page.selectOption("#discountType", "percent");
   await page.fill("#discountValue", "30");
-  await page.click("#checkout");
+  await completeSale(page);
   await page.waitForSelector("#approvePanel:not(.hidden)");
   await page.click("#approveCancel");
   await settle();

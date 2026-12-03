@@ -7,7 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const { openView } = require("./helpers/till.js");
+const { completeSale, openPay, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -78,9 +78,10 @@ const eq = (a, b, m) => {
   const sell = async (method, extra) => {
     await openView(page, "sale");
     await page.click('[data-add="p1"]');
+    await openPay(page);
     await page.selectOption("#paymentMethod", method);
     if (extra) await extra();
-    await page.click("#checkout");
+    await completeSale(page);
     await page.waitForTimeout(250);
   };
   await sell("cash");

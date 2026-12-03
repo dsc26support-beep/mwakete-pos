@@ -7,7 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const { openView } = require("./helpers/till.js");
+const { completeSale, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -153,7 +153,7 @@ async function until(fn, label, ms = 8000) {
     async () => (await cartPrice("p1")) === 7.5,
     "reprice to customer",
   );
-  await page.click("#checkout");
+  await completeSale(page);
   await until(
     async () => (await page.evaluate(() => POSDB.all("sales"))).length === 1,
     "sale saved",

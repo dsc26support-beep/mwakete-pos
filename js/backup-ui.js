@@ -7,12 +7,12 @@ const BackupUI = (() => {
 
   async function showLast() {
     const at = (await POSDB.get("settings", "lastBackupAt"))?.value;
-    const old = at && Date.now() - at > 30 * 86400000;
+    const old = at && Date.now() - at > 7 * 86400000;
     $("backupLast").textContent = at
       ? "Last backup file: " +
         new Date(at).toLocaleDateString() +
         (old
-          ? ". That was over a month ago: it is a good time to download a new one."
+          ? ". That was over a week ago: download a new one once a week."
           : ".")
       : "You have not downloaded a backup file yet.";
   }

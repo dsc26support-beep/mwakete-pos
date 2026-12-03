@@ -7,7 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const { openView } = require("./helpers/till.js");
+const { completeSale, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -77,7 +77,7 @@ const eq = (a, b, m) => {
   console.log("A sale carries the device id and a receipt number");
   await openView(page, "sale");
   await page.click('[data-add="p1"]');
-  await page.click("#checkout");
+  await completeSale(page);
   await settle();
   const sale = (await page.evaluate(() => POSDB.all("sales")))[0];
   ok(

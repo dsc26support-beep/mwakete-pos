@@ -89,7 +89,8 @@ const TillCore = (() => {
       ? `<div class="pc-media"><img src="${p.image}" alt="" loading="lazy" decoding="async"></div>`
       : (() => {
           const c = tileColours(p.name);
-          return `<div class="pc-media pc-tile" style="background:${c.bg};color:${c.fg}" aria-hidden="true">${esc(initial(p.name))}</div>`;
+          // <b>, not <span>: the price must stay the first <span> of the card (see above).
+          return `<div class="pc-media pc-tile" style="background:${c.bg};color:${c.fg}" aria-hidden="true"><b class="pc-initial">${esc(initial(p.name))}</b></div>`;
         })();
     const stock = out
       ? '<span class="badge out">Out of stock</span>'

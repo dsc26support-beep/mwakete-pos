@@ -7,7 +7,13 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const { navVisible, openView } = require("./helpers/till.js");
+const {
+  closePay,
+  completeSale,
+  navVisible,
+  openPay,
+  openView,
+} = require("./helpers/till.js");
 const { load } = require("../helpers/gas.js");
 
 const root = path.join(__dirname, "../..");
@@ -107,8 +113,9 @@ const eq = (a, b, m) => {
       await page
         .locator("#productGrid .product-card[data-add]", { hasText: c })
         .click();
+    await openPay(page);
     await page.selectOption("#paymentMethod", method);
-    await page.click("#checkout");
+    await completeSale(page);
   };
 
   console.log("Migration: existing v3 (Wholesale part 1) install -> v4");
@@ -231,10 +238,7 @@ const eq = (a, b, m) => {
   );
 
   console.log("Accounts screen and warnings");
-  ok(
-    await navVisible(page, "accounts"),
-    "Accounts tab visible in Wholesale",
-  );
+  ok(await navVisible(page, "accounts"), "Accounts tab visible in Wholesale");
   await openView(page, "accounts");
   ok(
     /not production-ready/.test(
@@ -332,6 +336,7 @@ const eq = (a, b, m) => {
   eq(d.st.invoiceSeq, 2, "no invoice number was consumed");
   ok(!(await page.locator("#receiptPanel").isVisible()), "no invoice shown");
   acceptDialogs = true;
+  await closePay(page); // the refused sale left the payment sheet open; a person presses Cancel first
   await page.click("#clearCart");
 
   console.log("On account without a trade customer is refused");
@@ -342,6 +347,7 @@ const eq = (a, b, m) => {
     "asks for a trade customer",
   );
   eq((await dump()).s.length, before, "no sale created");
+  await closePay(page); // the refused sale left the payment sheet open; a person presses Cancel first
   await page.click("#clearCart");
 
   console.log("Walk-in cash sale becomes a paid tax invoice");
@@ -577,15 +583,12 @@ const eq = (a, b, m) => {
     0,
     "the 'On account' option is removed in Retail",
   );
-  ok(
-    !(await navVisible(page, "accounts")),
-    "Accounts tab hidden in Retail",
-  );
+  ok(!(await navVisible(page, "accounts")), "Accounts tab hidden in Retail");
   await openView(page, "sale");
   await page
     .locator("#productGrid .product-card[data-add]", { hasText: "Salt" })
     .click();
-  await page.click("#checkout");
+  await completeSale(page);
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   await page.click("#receiptClose");
   d = await dump();
@@ -600,7 +603,9 @@ const eq = (a, b, m) => {
   eq((await dump()).pay.length, 1, "payments are kept while in Retail");
   await openView(page, "setup");
   await page.click('[data-tier="wholesale"]');
-  await page.waitForSelector('[data-view="accounts"]:not(.hidden)', { state: "attached" });
+  await page.waitForSelector('[data-view="accounts"]:not(.hidden)', {
+    state: "attached",
+  });
   ok(
     /Moote Trading/.test(await page.locator("#accountList").innerText()),
     "accounts are back after switching to Wholesale",

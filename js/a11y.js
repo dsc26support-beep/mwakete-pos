@@ -11,10 +11,23 @@ const A11y = (() => {
     !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
   const focusables = (modal) =>
     [...modal.querySelectorAll(FOCUSABLE)].filter(visible);
-  const openModal = () =>
-    [...document.querySelectorAll(".modal")].find(
+  // The dialog on top: the open one with the highest z-index (the last one in the page when they are equal), so a
+  // dialog that opens over another (manager approval over the payment sheet) is the one that keeps the focus.
+  const openModal = () => {
+    const open = [...document.querySelectorAll(".modal")].filter(
       (m) => !m.classList.contains("hidden"),
     );
+    let top;
+    let topZ = -Infinity;
+    for (const m of open) {
+      const z = Number.parseInt(getComputedStyle(m).zIndex, 10) || 0;
+      if (z >= topZ) {
+        top = m;
+        topZ = z;
+      }
+    }
+    return top;
+  };
 
   function watch(modal) {
     let wasOpen = !modal.classList.contains("hidden");

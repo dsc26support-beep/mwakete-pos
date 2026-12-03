@@ -8,7 +8,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const { openView } = require("./helpers/till.js");
+const { completeSale, openView } = require("./helpers/till.js");
 const { load } = require("../helpers/gas.js");
 
 const root = path.join(__dirname, "../..");
@@ -145,7 +145,7 @@ const eq = (a, b, m) => {
     /11\.00/.test(await text("#total")),
     "and the right total (2 x 3.00 + 5.00)",
   );
-  await page.click("#checkout");
+  await completeSale(page);
   await settle();
   eq(
     await page.textContent("#cartCount"),
@@ -184,7 +184,7 @@ const eq = (a, b, m) => {
   await ctx.setOffline(true);
   await page.evaluate(() => window.dispatchEvent(new Event("offline")));
   await page.click('[data-add="p1"]');
-  await page.click("#checkout");
+  await completeSale(page);
   await settle();
   ok(
     /offline/i.test(await text("#connectionText")),

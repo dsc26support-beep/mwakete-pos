@@ -2,7 +2,7 @@
  * Nothing is sent anywhere automatically. The summary has versions, counts and error messages only: no sales, product names,
  * customer names, amounts or email addresses. */
 const Diagnostics = (() => {
-  const APP_VERSION = "2026.11.25"; // change with each release (and the service worker cache number)
+  const APP_VERSION = "2026.12.03"; // change with each release (and the service worker cache number)
   const MAX_ERRORS = 30;
   const KEY = "errorLog";
   const clean = (s, n = 300) =>

@@ -9,7 +9,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const { navVisible, openView } = require("./helpers/till.js");
+const { completeSale, navVisible, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const PROJECT = "mwakete-pos";
@@ -122,7 +122,7 @@ const stamp = Date.now();
   async function sell(p) {
     await tab(p, "sale");
     await p.click("[data-add]");
-    await p.click("#checkout");
+    await completeSale(p);
     await p.waitForTimeout(250);
     // Retail and Wholesale open a receipt after each sale; close it so the page is usable.
     if (await p.locator("#receiptPanel:not(.hidden)").count())
@@ -408,7 +408,7 @@ const stamp = Date.now();
   assert.equal(quoteDocs[0].fields.status.stringValue, "open");
   await owner.click('[data-quote-act="invoice"]');
   await owner.waitForSelector("#view-sale:not(.hidden)");
-  await owner.click("#checkout");
+  await completeSale(owner);
   await owner.waitForSelector("#receiptPanel:not(.hidden)");
   await owner.click("#receiptClose");
   await tab(owner, "quotes");

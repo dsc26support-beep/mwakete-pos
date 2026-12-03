@@ -70,7 +70,8 @@ const GuidesCore = (() => {
       popular: true,
       title: "How to add products and prices",
       subtitle: "Create your catalogue and opening stock",
-      description: "Products tab: name, price, opening stock, barcode or SKU.",
+      description:
+        "Menu (☰) → Products: name, price, opening stock, barcode or SKU.",
       steps: [
         "Open Products.",
         "Enter the product name, price and opening stock. Barcode / SKU is optional.",
@@ -200,7 +201,7 @@ const GuidesCore = (() => {
       title: "Customers and reports",
       subtitle: "Retail: keep a customer list and see your sales",
       description:
-        "Customers tab, sales by day, category, top products, stock value.",
+        "Menu (☰) → Customers, sales by day, category, top products, stock value.",
       steps: [
         "Open Customers and add a name. Phone and note are optional.",
         "Customers are saved on this device only. Names and phone numbers are not synchronised. Only an anonymous ID is attached to a sale.",
@@ -213,7 +214,7 @@ const GuidesCore = (() => {
       category: "start",
       title: "Set up your business",
       subtitle: "Business name and currency",
-      description: "Business setup tab: business name, currency code.",
+      description: "Menu (☰) → Business setup: business name, currency code.",
       steps: [
         "Open Business setup.",
         "Enter your business name and your currency code (for example AUD).",

@@ -17,6 +17,7 @@
     <span id="topBusiness" class="top-business"></span>
     <a class="brand" href="#"><span class="brand-mark">M</span><span>Mwakete <small>POS</small></span></a>
     <div class="top-actions">
+      <button id="resumeSale" class="top-btn" type="button"><span>Held <span class="wide-only">sales </span>(<span id="heldCount">0</span>)</span></button>
       <button id="syncNow" class="top-btn" type="button" aria-label="Sync now"><span aria-hidden="true">&#8635;</span><span class="top-sync-text">Sync</span></button>
       <div class="connection"><span id="onlineDot"></span><span id="connectionText">Checking connection…</span></div>
     </div>
@@ -29,59 +30,34 @@
         <p class="muted">Name your business, choose the edition and the payments you accept. You can change all of it later.</p>
         <div class="row-actions"><button id="setupStart" class="button primary" type="button">Start set-up</button><button id="setupSkip" class="button secondary" type="button">Not now</button></div>
       </div>
-      <div class="workspace">
-        <div class="panel catalog">
-          <div class="section-heading"><div><p class="eyebrow">CATALOGUE</p><h2>Choose products</h2></div><input id="productSearch" class="search" placeholder="Search or scan barcode…" autocomplete="off"><button id="scanCamera" class="button secondary hidden" data-feature="barcode" type="button">Scan with camera</button></div>
+      <div class="till-grid">
+        <nav class="till-rail" aria-label="Product categories">
+          <div id="catList" class="cat-list"></div>
+        </nav>
+        <div class="till-products">
+          <div class="till-search"><input id="productSearch" class="search" placeholder="Search or scan barcode…" autocomplete="off" aria-label="Search products or scan a barcode"><button id="scanCamera" class="button secondary hidden" data-feature="barcode" type="button">Scan with camera</button></div>
           <div id="productGrid" class="product-grid"></div>
           <p id="emptyProducts" class="empty hidden">No products yet. Add your first product in Products.</p>
         </div>
-        <aside class="panel cart">
-          <div class="section-heading"><div><p class="eyebrow">CURRENT SALE</p><h2>Cart <span id="cartCount" class="count">0</span></h2></div><button id="clearCart" class="text-button">Clear</button></div>
+        <aside id="cartPanel" class="panel cart till-cart" aria-label="Current sale">
+          <div class="cart-head"><h2>Cart <span id="cartCount" class="count">0</span></h2><button id="cartClose" class="text-button cart-close" type="button">Close</button><button id="clearCart" class="text-button" type="button">Clear</button></div>
+          <div class="cart-opts">
+            <div data-feature="customers" class="hidden"><label class="sr-only" for="saleCustomer">Customer (optional)</label><select id="saleCustomer"><option value="">Walk-in</option></select></div>
+            <div data-feature="priceTiers" class="hidden"><label class="sr-only" for="salePriceList">Price list</label><select id="salePriceList"><option value="">Base price</option></select></div>
+          </div>
           <div id="cartItems" class="cart-items"><p class="empty">Your cart is empty.</p></div>
-          <div class="totals"><div><span>Subtotal</span><strong id="subtotal">0.00</strong></div><div id="discountRow" class="hidden"><span>Discount</span><strong id="discountAmount">-0.00</strong></div><div class="grand"><span>Total</span><strong id="total">0.00</strong></div></div>
-          <div data-feature="discounts" class="retail-box hidden">
+          <div data-feature="discounts" class="cart-discount hidden">
             <label class="field-label" for="discountType">Discount</label>
             <div class="inline"><select id="discountType"><option value="none">None</option><option value="percent">Percent (%)</option><option value="fixed">Fixed amount</option></select><input id="discountValue" type="number" min="0" step="0.01" placeholder="0" aria-label="Discount value"></div>
             <p id="discountNote" class="hint hidden"></p>
           </div>
-          <div data-feature="customers" class="retail-box hidden">
-            <label class="field-label" for="saleCustomer">Customer (optional)</label>
-            <select id="saleCustomer"><option value="">Walk-in</option></select>
-          </div>
-          <div data-feature="priceTiers" class="retail-box hidden">
-            <label class="field-label" for="salePriceList">Price list</label>
-            <select id="salePriceList"><option value="">Base price</option></select>
-          </div>
-          <label class="field-label" for="paymentMethod">Payment method</label>
-          <select id="paymentMethod"><option value="cash">Cash</option><option value="eftpos">EFTPOS / card (record only)</option><option value="internet_banking">Internet banking (record only)</option><option value="mpaisa">M-PAiSA (record only)</option><option value="other">Other (record only)</option></select>
-          <div id="tenderRow" class="retail-box">
-            <label class="field-label" for="cashTendered">Cash received</label>
-            <input id="cashTendered" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Leave empty if exact">
-            <p id="changeDue" class="hint" role="status" aria-live="polite"></p>
-          </div>
-          <div id="refRow" class="retail-box hidden">
-            <label class="field-label" for="payRef">Payment reference (optional)</label>
-            <input id="payRef" maxlength="40" placeholder="Transaction / receipt number from the payer">
-          </div>
-          <div class="retail-box">
-            <label class="check"><input id="splitOn" type="checkbox"> Split payment</label>
-            <div id="splitBox" class="hidden">
-              <label class="field-label" for="splitMethod">Also paid by</label>
-              <select id="splitMethod"><option value="eftpos">EFTPOS / card</option><option value="internet_banking">Internet banking</option><option value="mpaisa">M-PAiSA</option><option value="other">Other</option></select>
-              <label class="field-label" for="splitAmount">Amount paid this way</label>
-              <input id="splitAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
-              <input id="splitRef" maxlength="40" placeholder="Reference (optional)" aria-label="Reference for the second payment">
-            </div>
-          </div>
-          <button id="checkout" class="button primary full" disabled>Complete cash sale</button>
+          <div class="totals"><div><span>Subtotal</span><strong id="subtotal">0.00</strong></div><div id="discountRow" class="hidden"><span>Discount</span><strong id="discountAmount">-0.00</strong></div><div class="grand"><span>Total</span><strong id="total">0.00</strong></div></div>
+          <div class="cart-actions"><button id="holdSale" class="button secondary" type="button" disabled>Save</button><button id="payOpen" class="button primary" type="button" disabled>Pay</button></div>
           <button id="sendLast" class="button secondary full hidden" type="button">Send the last receipt (WhatsApp, email, SMS)…</button>
-          <div class="inline">
-            <button id="holdSale" class="button" type="button" disabled>Hold sale</button>
-            <button id="resumeSale" class="button" type="button">Held sales (<span id="heldCount">0</span>)</button>
-          </div>
-          <p class="hint">Offline sales are saved on this device and queued for sync. EFTPOS, banking and M-PAiSA payments are only recorded: this app cannot verify them.</p>
         </aside>
       </div>
+      <div id="cartBackdrop" class="cart-backdrop hidden"></div>
+      <div class="cart-bar"><button id="cartBarOpen" class="cart-bar-btn" type="button" aria-controls="cartPanel"><span id="cartBarCount">0 items</span><strong id="cartBarTotal">0.00</strong><span>View cart</span></button></div>
     </section>
     <section id="view-products" class="view hidden">
       <div class="panel">
@@ -633,6 +609,35 @@
         <button class="tab" data-view="help">Help &amp; guides</button>
       </nav>
       <div class="sync-card"><span class="sync-icon">↻</span><div><strong id="syncStatus">Ready to work</strong><small id="syncDetail">Your sales are saved on this device.</small><small id="pendingCount" role="status"></small></div></div>
+    </div>
+  </div>
+  <div id="paySheet" class="modal pay-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+    <div class="modal-card pay-card">
+      <div class="pay-head"><h3 id="payTitle">Payment</h3><button id="payClose" class="text-button" type="button">Cancel</button></div>
+      <p class="pay-total"><span>Total to pay</span><strong id="payTotal">0.00</strong></p>
+      <label class="field-label" for="paymentMethod">Payment method</label>
+      <select id="paymentMethod"><option value="cash">Cash</option><option value="eftpos">EFTPOS / card (record only)</option><option value="internet_banking">Internet banking (record only)</option><option value="mpaisa">M-PAiSA (record only)</option><option value="other">Other (record only)</option></select>
+      <div id="tenderRow" class="retail-box">
+        <label class="field-label" for="cashTendered">Cash received</label>
+        <input id="cashTendered" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Leave empty if exact">
+        <p id="changeDue" class="hint" role="status" aria-live="polite"></p>
+      </div>
+      <div id="refRow" class="retail-box hidden">
+        <label class="field-label" for="payRef">Payment reference (optional)</label>
+        <input id="payRef" maxlength="40" placeholder="Transaction / receipt number from the payer">
+      </div>
+      <div class="retail-box">
+        <label class="check"><input id="splitOn" type="checkbox"> Split payment</label>
+        <div id="splitBox" class="hidden">
+          <label class="field-label" for="splitMethod">Also paid by</label>
+          <select id="splitMethod"><option value="eftpos">EFTPOS / card</option><option value="internet_banking">Internet banking</option><option value="mpaisa">M-PAiSA</option><option value="other">Other</option></select>
+          <label class="field-label" for="splitAmount">Amount paid this way</label>
+          <input id="splitAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+          <input id="splitRef" maxlength="40" placeholder="Reference (optional)" aria-label="Reference for the second payment">
+        </div>
+      </div>
+      <button id="checkout" class="button primary full" disabled>Complete cash sale</button>
+      <p class="hint">Offline sales are saved on this device and queued for sync. EFTPOS, banking and M-PAiSA payments are only recorded: this app cannot verify them.</p>
     </div>
   </div>
   <div id="lockScreen" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="lockTitle">

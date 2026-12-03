@@ -7,7 +7,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("playwright");
-const { openView } = require("./helpers/till.js");
+const { completeSale, openPay, openView } = require("./helpers/till.js");
 
 const root = path.join(__dirname, "../..");
 const types = {
@@ -101,13 +101,15 @@ const eq = (a, b, m) => {
 
   console.log("Cash with change");
   await addTea();
+  await openPay(page);
   ok(await page.isVisible("#tenderRow"), "cash received box is shown for cash");
+  await openPay(page);
   await page.fill("#cashTendered", "20");
   ok(
     /Change due: 7\.50/.test(await page.innerText("#changeDue")),
     "change due is shown live (20.00 for 12.50 = 7.50)",
   );
-  await page.click("#checkout");
+  await completeSale(page);
   await closeReceipt();
   let s = await last();
   eq(
@@ -124,12 +126,13 @@ const eq = (a, b, m) => {
   console.log("Short cash is refused, nothing saved");
   const before = (await sales()).length;
   await addTea();
+  await openPay(page);
   await page.fill("#cashTendered", "10");
   ok(
     /Short by 2\.50/.test(await page.innerText("#changeDue")),
     "shortfall is shown",
   );
-  await page.click("#checkout");
+  await completeSale(page);
   await page.waitForTimeout(200);
   eq((await sales()).length, before, "no sale was saved for short cash");
   ok(
@@ -138,8 +141,9 @@ const eq = (a, b, m) => {
   );
 
   console.log("Exact cash when the box is empty");
+  await openPay(page);
   await page.fill("#cashTendered", "");
-  await page.click("#checkout");
+  await completeSale(page);
   await closeReceipt();
   s = await last();
   eq(
@@ -150,12 +154,14 @@ const eq = (a, b, m) => {
 
   console.log("M-PAiSA with a reference is never verified");
   await addTea();
+  await openPay(page);
   await page.selectOption("#paymentMethod", "mpaisa");
   ok(await page.isVisible("#refRow"), "reference box shows for digital");
   ok(await page.isHidden("#tenderRow"), "cash box hidden for digital");
+  await openPay(page);
   await page.fill("#payRef", "MP-12345");
   const dlg = dialogs.length;
-  await page.click("#checkout");
+  await completeSale(page);
   await closeReceipt();
   s = await last();
   eq(
@@ -175,14 +181,15 @@ const eq = (a, b, m) => {
   );
 
   console.log("Split: EFTPOS 5.00 + cash for the rest with change");
-  await page.selectOption("#paymentMethod", "cash");
   await addTea();
+  await openPay(page);
+  await page.selectOption("#paymentMethod", "cash");
   await page.check("#splitOn");
   await page.selectOption("#splitMethod", "eftpos");
   await page.fill("#splitAmount", "5");
   await page.fill("#splitRef", "EF-9");
   await page.fill("#cashTendered", "10");
-  await page.click("#checkout");
+  await completeSale(page);
   await closeReceipt();
   s = await last();
   eq(s.paymentMethod, "split", "method is split");
@@ -201,13 +208,15 @@ const eq = (a, b, m) => {
   console.log("Split that does not add up is refused");
   const n = (await sales()).length;
   await addTea();
+  await openPay(page);
   await page.selectOption("#paymentMethod", "mpaisa");
   await page.check("#splitOn");
   await page.selectOption("#splitMethod", "eftpos");
   await page.fill("#splitAmount", "99");
-  await page.click("#checkout");
+  await completeSale(page);
   await page.waitForTimeout(200);
   eq((await sales()).length, n, "overpaying a split saves nothing");
+  await openPay(page);
   await page.uncheck("#splitOn");
   await page.selectOption("#paymentMethod", "cash");
 

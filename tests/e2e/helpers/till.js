@@ -16,6 +16,13 @@ async function menuIsOpen(page) {
 
 async function openMenu(page) {
   if (await menuIsOpen(page)) return;
+  // A refused sale leaves the payment sheet open so it can be fixed; a person would press Cancel before going elsewhere.
+  await closePay(page);
+  // On a phone the cart is a bottom sheet that covers the top bar; close it first, as a person would.
+  if ((await page.locator("#cartPanel.open").count()) > 0) {
+    await page.click("#cartClose");
+    await page.waitForSelector("#cartBackdrop.hidden", { state: "attached" });
+  }
   await page.click(MENU);
   await page.waitForSelector(DRAWER + ":not(.hidden)");
 }
@@ -59,6 +66,12 @@ async function openPay(page) {
   await page.click("#payOpen");
   await page.waitForSelector(SHEET + ":not(.hidden)");
 }
+// Cancel in the sheet (does nothing when it is not open).
+async function closePay(page) {
+  if (!(await payIsOpen(page))) return;
+  await page.click("#payClose");
+  await page.waitForSelector(SHEET + ".hidden", { state: "attached" });
+}
 // Presses "Complete sale" inside the sheet, opening it first when needed.
 async function completeSale(page) {
   await openPay(page);
@@ -71,5 +84,6 @@ module.exports = {
   openView,
   navVisible,
   openPay,
+  closePay,
   completeSale,
 };

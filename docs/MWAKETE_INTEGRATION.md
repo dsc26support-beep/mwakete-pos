@@ -1,5 +1,7 @@
 # Mwakete Marketplace integration (optional, NOT connected)
 
+**Status (2026-12-03): still not connected.** An attempt to read mwakete.com for its API documentation was not possible (the build environment had no network access to it and access was not granted), and no documentation was supplied. `docs/MWAKETE_API_SPEC.md` is a *proposal* of the contract the POS needs, for Mwakete's developers; it is not Mwakete's real API. The launch does not depend on this connection.
+
 The POS works fully on its own. `js/integrations/mwakete.js` is a closed door: it reports "not connected", refuses every action with a clear message, and makes no network call (checked by `tests/mwakete.test.js`). No Mwakete API was invented.
 
 ## What the Mwakete team must supply before it can be built
