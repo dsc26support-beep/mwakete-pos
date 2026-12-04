@@ -243,7 +243,7 @@ const eq = (a, b, msg) => {
   await page.fill("#productForm [name=price]", "10");
   await page.fill("#productForm [name=stock]", "3");
   await page.fill("#productForm [name=sku]", "RICE-1");
-  await page.fill("#productForm [name=category]", "Food");
+  await page.selectOption("#productForm [name=category]", "Food & Groceries");
   await page.fill("#productForm [name=reorderLevel]", "5");
   await page.click("#productForm button[type=submit]");
   await page.waitForSelector("#lowStockList .resource-row");
@@ -254,7 +254,7 @@ const eq = (a, b, msg) => {
   d = await dump();
   const rice = d.p.find((x) => x.name === "Rice 1kg");
   ok(
-    rice.category === "Food" && rice.reorderLevel === 5,
+    rice.category === "Food & Groceries" && rice.reorderLevel === 5,
     "category and reorder level saved on the product",
   );
   await page.fill("#productForm [name=name]", "Bad");

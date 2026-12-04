@@ -79,6 +79,9 @@ Hosting sends a Content-Security-Policy (scripts only from this site and Google'
 - **Web API key** is limited to the two Hosting origins; **App Check** is optional and off.
 - **Mwakete adapter** is closed: it makes no network call and holds no secret (tested).
 
+## Product categories
+The category list is fixed (Mwakete's 16). The category suggestion and the one-time move of old typed categories run entirely on the device with a fixed keyword list: no product name or category is sent anywhere, and no AI or online service is used. The move changes only the `category` text of products (never price, stock or sales), is written through the normal product edit so it syncs like any edit, and keeps the old text on the device only so it can be undone.
+
 ## Production blockers (the honest list)
 Do not rely on this app for real money without supervision until these are closed:
 1. **The server does not check totals.** Firestore rules cannot recompute a sale from its lines. Doing so needs Cloud Functions, which needs Firebase's paid plan; this project deliberately does not use it. A tampered device or a hostile cashier can store a wrong total or price.

@@ -53,7 +53,7 @@ This file is updated whenever a capability changes. Last full audit: 2026-11-25 
 | POS-035 | Product description | Verified | description, synced (js/catalogue.js; tests/catalogue.test.js; e2e/catalogue) |
 | POS-036 | Product SKU | Verified | one field serves SKU and barcode; unit catalogue |
 | POS-037 | Product barcode | Verified | optional second barcode, searchable and scannable; syncs; rules limit it (e2e/partials) |
-| POS-038 | Product category | Verified | Retail+ |
+| POS-038 | Product category | Verified | Retail+; the 16 Mwakete Marketplace categories (select, no free text), a keyword suggestion from the product name, a one-time move of old typed categories with undo (js/categories.js, js/categories-ui.js; tests/categories.test.js; e2e/categories) |
 | POS-039 | Product image | Verified | small picture, stored on this device only (js/catalogue.js; tests/catalogue.test.js; e2e/catalogue) |
 | POS-040 | Product cost price | Verified | cost price, stored on this device only so cashiers cannot see margins (js/catalogue.js; tests/catalogue.test.js; e2e/catalogue) |
 | POS-041 | Product retail price | Verified | unit catalogue (price validation) |

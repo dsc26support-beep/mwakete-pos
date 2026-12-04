@@ -134,7 +134,7 @@ const eq = (a, b, m) => {
       p.Jam.price,
       p.Jam.stock,
     ],
-    [2.5, 10, "T1", "Drinks", 1200, 4],
+    [2.5, 10, "T1", "Food & Groceries", 1200, 4], // "Drinks" is matched onto Mwakete's list
     "with the right values",
   );
   ok(
@@ -243,7 +243,8 @@ const eq = (a, b, m) => {
     "it has the headings (and a BOM so Excel reads it right)",
   );
   ok(
-    /Tea,T1,9\.00,77,Drinks,/.test(body) && /Jam,J1,1200\.00,4/.test(body),
+    /Tea,T1,9\.00,77,Food & Groceries,/.test(body) &&
+      /Jam,J1,1200\.00,4/.test(body),
     "it lists the products",
   );
   ok(

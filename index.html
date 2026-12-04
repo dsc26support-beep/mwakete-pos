@@ -70,9 +70,8 @@
           <label>Price<input name="price" type="number" min="0" step="0.01" required placeholder="0.00"></label>
           <label>Opening stock<input name="stock" type="number" min="0" step="1" value="0" required></label>
           <label>Barcode / SKU<input name="sku" maxlength="80" placeholder="Optional"></label>
-          <label data-feature="categories" class="hidden">Category<input name="category" maxlength="40" list="categoryList" placeholder="Optional"></label>
+          <label data-feature="categories" class="hidden">Category<select name="category" data-category></select></label>
           <label data-feature="lowStock" class="hidden">Reorder level<input name="reorderLevel" type="number" min="0" step="1" placeholder="Optional"></label>
-          <datalist id="categoryList"></datalist>
           <div id="productPrices" data-feature="priceTiers" class="hidden prices-grid"></div>
           <fieldset data-feature="bulkUnits" class="hidden packs-box">
             <legend>Pack sizes (optional)</legend>
@@ -91,11 +90,11 @@
         </div>
         <p id="stockAlerts" class="hint" role="status"></p>
         <p id="stockValue" class="hint"></p>
-        <div class="row-actions"><button id="stockReportCsv" class="button secondary" type="button">Stock report (CSV)</button><button id="stockReportPrint" class="button secondary" type="button">Print stock report</button></div>
+        <div class="row-actions"><button id="stockReportCsv" class="button secondary" type="button">Stock report (CSV)</button><button id="stockReportPrint" class="button secondary" type="button">Print stock report</button><button id="categoryUndo" class="button secondary hidden" type="button" data-owner-only>Undo category move</button></div>
         <div class="bulk-bar" data-owner-only>
           <label class="check"><input id="prodSelectAll" type="checkbox"> Select all shown</label>
           <select id="bulkType" aria-label="Bulk change"><option value="percent">Change price by %</option><option value="category">Set category</option><option value="unit">Set unit</option><option value="archive">Archive</option><option value="restore">Restore</option></select>
-          <input id="bulkValue" maxlength="40" placeholder="Value" aria-label="Bulk change value">
+          <input id="bulkValue" maxlength="40" placeholder="Value" aria-label="Bulk change value"><select id="bulkCategory" class="hidden" aria-label="Category to set" data-category></select>
           <button id="bulkApply" class="button secondary" type="button">Apply to selected</button>
         </div>
         <div id="productTable" class="table-wrap"></div>
@@ -536,7 +535,7 @@
         <label>Cost price (stays on this device)<input name="costPrice" type="number" min="0" step="0.01" placeholder="Optional"></label>
         <label>Barcode / SKU<input name="sku" maxlength="80"></label>
         <label>Second barcode (optional)<input name="barcode" maxlength="80"></label>
-        <label>Category<input name="category" maxlength="40" list="categoryList"></label>
+        <label>Category<select name="category" data-category></select></label>
         <label>Reorder level<input name="reorderLevel" type="number" min="0" step="1" placeholder="Optional"></label>
         <label>Unit<select name="unit"></select></label>
         <label>Description<textarea name="description" maxlength="300" rows="2"></textarea></label>
@@ -708,6 +707,7 @@
   <script src="./js/integrations/firebase.js"></script>
   <script src="./js/cloud-ui.js"></script>
   <script src="./js/checkout.js"></script>
+  <script src="./js/categories.js"></script>
   <script src="./js/catalogue.js"></script>
   <script src="./js/txn.js"></script>
   <script src="./js/delivery.js"></script>
@@ -735,6 +735,7 @@
   <script src="./js/invoices-ui.js"></script>
   <script src="./js/checkout-ui.js"></script>
   <script src="./js/catalogue-ui.js"></script>
+  <script src="./js/categories-ui.js"></script>
   <script src="./js/txn-ui.js"></script>
   <script src="./js/delivery-ui.js"></script>
   <script src="./js/analytics-ui.js"></script>

@@ -194,6 +194,17 @@ const CsvCore = (() => {
     return { ok: true, value: n };
   }
 
+  // Mwakete's category list (loaded before this file in the page; required in Node).
+  function categoryCore() {
+    try {
+      if (typeof CategoryCore !== "undefined") return CategoryCore;
+      if (typeof require === "function") return require("./categories.js");
+    } catch {
+      /* no category list: leave categories as typed */
+    }
+    return null;
+  }
+
   /* ---------- building the preview ---------- */
   // rows: from parse(). mapping: field -> column index (-1 = none). existing: current products.
   // opts: {onDuplicate: "skip"|"update", updateStock: false, now, newId}
@@ -219,6 +230,7 @@ const CsvCore = (() => {
     }
     const items = [],
       errors = [];
+    let unmatchedCategories = 0;
     const seenSku = new Map(),
       seenName = new Map();
     rows.forEach((r, k) => {
@@ -233,9 +245,20 @@ const CsvCore = (() => {
       const sku = cell(r, "sku");
       if (sku.length > LIMITS.sku)
         return bad("barcode is too long (max " + LIMITS.sku + ")");
-      const category = cell(r, "category");
-      if (category.length > LIMITS.category)
+      // The category column is matched to Mwakete's list (exact, alias, or a clear keyword match on the name);
+      // a value that matches nothing is left blank and counted, never stored as free text.
+      const rawCategory = cell(r, "category");
+      if (rawCategory.length > LIMITS.category)
         return bad("category is too long (max " + LIMITS.category + ")");
+      const CC = categoryCore();
+      let category = rawCategory;
+      if (CC && rawCategory) {
+        category =
+          CC.match(rawCategory) ||
+          (CC.suggest(rawCategory + " " + name) || {}).label ||
+          "";
+        if (!category) unmatchedCategories++;
+      }
       let stock = 0,
         stockGiven = false;
       if (cell(r, "stock") !== "") {
@@ -301,7 +324,7 @@ const CsvCore = (() => {
     });
     const counts = { add: 0, update: 0, skip: 0, error: errors.length };
     for (const it of items) counts[it.action]++;
-    return { ok: true, items, errors, counts };
+    return { ok: true, items, errors, counts, unmatchedCategories };
   }
 
   /* ---------- export ---------- */

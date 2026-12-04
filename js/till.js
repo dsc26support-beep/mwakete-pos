@@ -16,6 +16,19 @@ const TillCore = (() => {
     String(c == null ? "" : c)
       .trim()
       .toLowerCase();
+  const rank = (label) => {
+    try {
+      const C =
+        typeof CategoryCore !== "undefined"
+          ? CategoryCore
+          : typeof require === "function"
+            ? require("./categories.js")
+            : null;
+      return C ? C.rank(label) : 1000;
+    } catch {
+      return 1000;
+    }
+  };
   const visible = (products) =>
     (Array.isArray(products) ? products : []).filter((p) => p && !p.archived);
 
@@ -31,8 +44,11 @@ const TillCore = (() => {
       else if (seen.has(k)) seen.get(k).count++;
       else seen.set(k, { key: k, label: String(p.category).trim(), count: 1 });
     }
-    const named = [...seen.values()].sort((a, b) =>
-      a.label.localeCompare(b.label, undefined, { sensitivity: "base" }),
+    // Mwakete's own categories keep Mwakete's order; anything typed earlier follows, A to Z.
+    const named = [...seen.values()].sort(
+      (a, b) =>
+        rank(a.label) - rank(b.label) ||
+        a.label.localeCompare(b.label, undefined, { sensitivity: "base" }),
     );
     const out = [
       { key: ALL, label: "All products", count: list.length },

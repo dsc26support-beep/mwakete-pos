@@ -130,7 +130,7 @@ const CatalogueUI = (() => {
     f.price.value = p.price;
     f.costPrice.value = p.costPrice ?? "";
     f.sku.value = p.sku || "";
-    f.category.value = p.category || "";
+    CategoryCore.fillSelect(f.category, p.category || "", p.category || "");
     f.reorderLevel.value = p.reorderLevel ?? "";
     f.unit.innerHTML = K.UNITS.map(
       (u) => `<option value="${u}">${u}</option>`,
@@ -222,7 +222,8 @@ const CatalogueUI = (() => {
     const raw = $("bulkValue").value;
     const change = { type };
     if (type === "percent") change.value = Number(raw);
-    else if (type === "category" || type === "unit") change.value = raw.trim();
+    else if (type === "category") change.value = $("bulkCategory").value;
+    else if (type === "unit") change.value = raw.trim();
     const r = K.bulk(all, [...selected], change);
     if (!r.ok) return toast(r.error);
     if (!r.changed.length) return toast("Nothing changed.");
@@ -292,8 +293,9 @@ const CatalogueUI = (() => {
       const t = $("bulkType").value;
       $("bulkValue").classList.toggle(
         "hidden",
-        t === "archive" || t === "restore",
+        t === "archive" || t === "restore" || t === "category",
       );
+      $("bulkCategory").classList.toggle("hidden", t !== "category");
       $("bulkValue").placeholder =
         t === "percent"
           ? "e.g. 10 or -5"

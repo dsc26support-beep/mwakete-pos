@@ -478,6 +478,7 @@ window.addEventListener("offline", connection);
     render: renderCart,
   });
   await CatalogueUI.init();
+  await CategoryUI.init();
   await TxnUI.init();
   await DeliveryUI.init();
   await AnalyticsUI.init();

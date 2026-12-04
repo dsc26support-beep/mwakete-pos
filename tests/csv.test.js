@@ -91,7 +91,7 @@ test("a good file previews every product as an add, with checked values", () => 
     stock: 10,
     sku: "T1",
     updatedAt: NOW,
-    category: "Drinks",
+    category: "Food & Groceries", // "Drinks" is moved onto Mwakete's list
     reorderLevel: 3,
   });
   assert.deepEqual(
@@ -175,7 +175,7 @@ test("updating changes price and details but keeps the stock count, unless asked
       u.product.category,
       u.product.updatedAt,
     ],
-    ["e1", "Tea Premium", 9, 7, "Drinks", NOW],
+    ["e1", "Tea Premium", 9, 7, "Food & Groceries", NOW],
   );
   assert.equal(u.before.price, 2);
   assert.equal(
@@ -244,7 +244,7 @@ test("an exported file imports back to the same products (formula apostrophe rem
       sku: "X1",
       price: 2,
       stock: 4,
-      category: "C",
+      category: "Services",
       reorderLevel: 1,
     },
     { id: "b", name: 'Tea, "black"', sku: "", price: 3.5, stock: 0 },
@@ -257,7 +257,7 @@ test("an exported file imports back to the same products (formula apostrophe rem
   const f = byName["=SUM(A1)"];
   assert.deepEqual(
     [f.sku, f.price, f.stock, f.category, f.reorderLevel],
-    ["X1", 2, 4, "C", 1],
+    ["X1", 2, 4, "Services", 1],
   );
   assert.equal(byName['Tea, "black"'].price, 3.5);
 });

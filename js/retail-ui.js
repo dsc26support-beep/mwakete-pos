@@ -33,12 +33,6 @@ const RetailUI = (() => {
       POSDB.get("settings", "currency"),
     ]);
     $("lowStockList").innerHTML = R.lowStockPanel(R.lowStock(products));
-    const cats = [
-      ...new Set(products.map((p) => p.category).filter(Boolean)),
-    ].sort();
-    $("categoryList").innerHTML = cats
-      .map((c) => `<option value="${R.esc(c)}"></option>`)
-      .join("");
     $("customerList").innerHTML = customers.length
       ? customers
           .map((c) =>

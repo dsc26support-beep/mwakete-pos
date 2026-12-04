@@ -64,6 +64,9 @@ const CsvUI = (() => {
       (sample
         ? `<div class="table-wrap"><table><thead><tr><th></th><th>Product</th><th>Price</th><th>Stock</th></tr></thead><tbody>${sample}</tbody></table></div>`
         : "") +
+      (r.unmatchedCategories
+        ? `<p class="muted">${r.unmatchedCategories} row(s) have a category that is not on the Mwakete list; they will be added with no category.</p>`
+        : "") +
       (probs
         ? `<p class="muted">These rows will be left out:</p><ul>${probs}${r.errors.length > 10 ? `<li>…and ${r.errors.length - 10} more</li>` : ""}</ul>`
         : "");

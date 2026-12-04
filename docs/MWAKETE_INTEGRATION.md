@@ -32,6 +32,9 @@ Not built: stock *from* Mwakete into POS stock, writing to Mwakete products or o
 | Off by default | Script Property `POS_HUB` must be `on`; the seller creates a connection in `owner/integrations.html` (ID and secret shown once). | `docs/pos-integration-setup.md` |
 | Limits | Payload 60,000 characters, 200 lines per sale, whole quantities only (a pack is sent as whole units at the per-unit price). | `IntegrationHub.gs` |
 
+## Categories
+The POS product categories are Mwakete's own 16 seller categories (`CATEGORIES` in `simple-kiri-shop/assets/js/helpers.js`, `docs/categories.md`): ids `food, fashion, electronics, home, building, vehicles, fishing, agriculture, handicrafts, property, services, education, events, solar, hire, rental`. `product.category` holds the label (for example "Food & Groceries"); `CategoryCore.idOf(label)` gives Mwakete's id. Not copied: `featured` (a view), `other` (no longer offered to sellers) and the subcategory register. Sales events still match products by exact SKU/barcode, never by category, so categories are not needed for the sale link; they are kept aligned for a later product push. Assumption: Mwakete's list does not change without notice; `js/categories.js` is a fixed copy and `tests/categories.test.js` pins it.
+
 ## Security notes
 - **The secret is on the device.** Anyone who can use that device can read the Connection secret from the browser's storage and forge sales that reduce that seller's marketplace stock. The seller's other data is not exposed by it. A small relay that signs on a server would remove this; it is a later step. Keep the till PIN-locked; whether Mwakete lets a seller revoke or replace a connection secret has not been checked here.
 - The password is sent only to the fixed Mwakete script address; the adapter refuses any other address (pattern check) and the page's content-security policy allows only `script.google.com` and `script.googleusercontent.com` besides Firebase.
