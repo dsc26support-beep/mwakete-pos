@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-04 (phone home screen and scan screen)
+- **Phones (screens up to 699 px wide) now open on a home screen of big buttons** under the unchanged header: Scan, Quick sale, Held sales, Products, Sales history, Customers, Reports, Stock, Set up shop, Settings, Help. A button appears only when its screen is available for the edition and role (Scan needs the barcode feature and a browser that can scan). Quick sale opens the same till as before, with a Home button to go back. Tablets and desktops are unchanged. No new features: each button clicks an existing menu screen, Held sales, set-up or the camera.
+- **Scan screen (phones):** the Scan button opens the camera as a full-width strip at the top, the cart list underneath (the camera stays on for the next scan), and a bottom bar with the total and **Next** (opens the existing payment sheet). Done closes the camera and returns to the home screen.
+- On phones the welcome card is replaced by the "Set up shop" button. The out-of-stock product card no longer fades its text (it failed the contrast check); only the picture fades.
+- New: `js/phone-home-ui.js`, browser suite `tests/e2e/phone-home.e2e.js` (42 checks); `till-layout` and the accessibility scan updated (home buttons and scan screen are scanned). Service-worker cache v48.
+- Tests: unit 471/471; all browser suites in the package list pass; accessibility scan passes. Camera is faked; **not tried on a real phone camera**. The live site shows this only after hosting is deployed.
+
 ## 2026-12-04 (Mwakete link, version 1: tested against a fake only)
 - **Added** the optional Mwakete Marketplace link, written from Mwakete's own backend (`docs/MWAKETE_INTEGRATION.md`): sign in with the Mwakete account (`customerPasswordLogin` then `ownerFromCustomer`, 2FA supported; the retired `loginOwner` is not used), Connection ID and Secret checked with a signed ping, sales and credit notes made after connecting sent as signed `posPush` events with the record id as event id, read-only matching of Mwakete products by exact SKU/barcode, read-only marketplace orders without customer details.
 - A record is marked sent only when Mwakete answers `applied` / `duplicate` / `echo`; anything else stays visible with Mwakete's reason and a Retry button; busy/offline answers retry with backoff using the same event id.

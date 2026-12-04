@@ -330,6 +330,45 @@ const server = http.createServer((req, res) => {
   await openView(page, "setup");
   await scan("signed-out cloud account panel");
 
+  console.log("Phone home buttons and the scan screen");
+  await page.evaluate(async () => {
+    await TierCore.setTier(POSDB, "retail");
+    await TierUI.apply();
+    const c = document.createElement("canvas");
+    c.width = c.height = 16;
+    const g = c.getContext("2d");
+    setInterval(() => {
+      g.fillStyle =
+        "#" +
+        Math.floor(Math.random() * 0xffffff)
+          .toString(16)
+          .padStart(6, "0");
+      g.fillRect(0, 0, 16, 16); // a moving picture, so the video can start
+    }, 50);
+    navigator.mediaDevices.getUserMedia = async () => c.captureStream(10);
+    window.BarcodeDetector = class {
+      async detect() {
+        return [];
+      }
+    };
+    PhoneHomeUI.render();
+    PhoneHomeUI.setMode("home");
+  });
+  await openView(page, "sale");
+  await page.evaluate(() => PhoneHomeUI.setMode("home"));
+  await page.waitForSelector("#phoneHome [data-go]", { state: "visible" });
+  await scan("phone home buttons");
+  await page.click('[data-go="scan"]');
+  await page.waitForSelector("#scanPanel:not(.hidden)");
+  await page.click("#scanClose");
+  await page.click('[data-go="sale"]');
+  await page.click("#productGrid [data-add]");
+  await page.click("#scanCamera");
+  await page.waitForSelector("#scanPanel:not(.hidden)");
+  await scan("scan screen with camera strip, cart list and Next bar");
+  await page.click("#scanClose");
+  await page.evaluate(() => PhoneHomeUI.setMode("till"));
+
   console.log("Keyboard: a dialog traps focus and gives it back");
   await openView(page, "sales");
   await page.focus(".sale-row[data-sale-id]");

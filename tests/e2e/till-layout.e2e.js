@@ -108,7 +108,10 @@ async function until(fn, label, ms = 10000) {
     });
     await page.reload();
     await page.waitForSelector("#year", { state: "attached" });
-    await page.waitForSelector("#productGrid .product-card");
+    // On a phone the home buttons show first, so the cards are in the page but not yet visible.
+    await page.waitForSelector("#productGrid .product-card", {
+      state: "attached",
+    });
     return page;
   };
   const noPageScroll = (page) =>
@@ -324,6 +327,8 @@ async function until(fn, label, ms = 10000) {
 
   console.log("Phone size");
   const phone = await open(390, 844);
+  // On a phone the home screen (big buttons) comes first; Quick sale opens this till (see phone-home.e2e.js).
+  await phone.click('[data-go="sale"]');
   ok(await noPageScroll(phone), "the page fits the window at 390 x 844");
   ok(
     await phone.isVisible("#cartBarOpen"),

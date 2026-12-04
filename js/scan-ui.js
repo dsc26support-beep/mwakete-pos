@@ -45,6 +45,8 @@ const ScanUI = (() => {
     const v = $("scanVideo");
     v.srcObject = null;
     $("scanPanel").classList.add("hidden");
+    document.body.classList.remove("phone-scan");
+    document.dispatchEvent(new Event("scan:closed"));
   }
   const support = () =>
     S.cameraSupport({
@@ -145,6 +147,7 @@ const ScanUI = (() => {
     await v.play().catch(() => {});
     setupTorch();
     $("scanPanel").classList.remove("hidden");
+    document.body.classList.add("phone-scan"); // on phones the camera becomes a strip above the cart (css/till.css)
     $("scanStatus").textContent = "Point the camera at a barcode.";
     $("scanClose").focus();
     timer = setInterval(async () => {

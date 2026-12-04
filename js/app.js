@@ -465,6 +465,7 @@ window.addEventListener("offline", connection);
   // The edition is read first, so the right screens show from the first moment (also after an offline reload).
   await TierUI.init();
   await TillUI.init();
+  await PhoneHomeUI.init();
   await refresh();
   await RetailUI.init();
   await WholesaleUI.init();

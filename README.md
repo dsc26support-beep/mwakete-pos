@@ -83,6 +83,7 @@ Automated accessibility checks catch only part of what matters. A person using a
 | Area | What is built | Where |
 | --- | --- | --- |
 | Selling | Counter, Retail and Wholesale tills; discounts; barcode Enter-to-add; receipts; pack sizes; price lists | Quick sale |
+| Phone home | On phones (up to 699 px wide) the app opens on big buttons (Scan, Quick sale, Held sales, Products, …) under the normal header; Scan opens the camera as a strip with the cart list under it and a total + Next bar. Wider screens are unchanged. Tested with a fake camera only | `js/phone-home-ui.js`, `tests/e2e/phone-home.e2e.js` |
 | Refunds | Partial or full refund of any sale as an append-only **credit note**; the sale is never changed; refunds can never add up to more than the sale; stock can be put back; an invoice on account is credited to the customer's account | Sales history → open a sale → Refund… |
 | Register | Open with a float, close with a count; expected cash = float + cash sales + cash payments − cash refunds; shift report; short/over shown | Register |
 | Stock | Every hand change (receive, damage, count, correction) recorded with a reason; stock never below 0 | Stock |

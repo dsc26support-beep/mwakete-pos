@@ -24,7 +24,9 @@
   </header>
   <div id="updateBar" class="update-bar hidden" role="status">A new version of the app is ready. <button id="updateReload" class="button secondary" type="button">Reload now</button> <button id="updateLater" class="text-button" type="button">Later</button></div>
   <main class="shell">
-    <section id="view-sale" class="view">
+    <section id="view-sale" class="view" data-phone="home">
+      <nav id="phoneHome" class="phone-home" aria-label="Home"><h2 class="sr-only">Home</h2><div id="phoneTiles" class="tile-grid"></div></nav>
+      <button id="phoneBack" class="button secondary phone-back" type="button">&#8592; Home</button>
       <div id="setupCard" class="panel hidden">
         <p class="eyebrow">WELCOME</p><h2>Set up your shop in a minute</h2>
         <p class="muted">Name your business, choose the edition and the payments you accept. You can change all of it later.</p>
@@ -58,6 +60,7 @@
       </div>
       <div id="cartBackdrop" class="cart-backdrop hidden"></div>
       <div class="cart-bar"><button id="cartBarOpen" class="cart-bar-btn" type="button" aria-controls="cartPanel"><span id="cartBarCount">0 items</span><strong id="cartBarTotal">0.00</strong><span>View cart</span></button></div>
+      <div id="scanBar" class="scan-bar"><div><span>Total</span><strong id="scanBarTotal">0.00</strong></div><button id="scanNext" class="button primary" type="button" disabled>Next</button></div>
     </section>
     <section id="view-products" class="view hidden">
       <div class="panel">
@@ -753,6 +756,7 @@
   <script src="./js/help.js"></script>
   <script src="./js/till.js"></script>
   <script src="./js/till-ui.js"></script>
+  <script src="./js/phone-home-ui.js"></script>
   <script src="./js/a11y.js"></script>
   <script src="./js/app.js"></script>
 </body>

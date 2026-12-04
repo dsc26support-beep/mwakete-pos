@@ -353,8 +353,13 @@ footer {
   font-size: 11px;
   text-align: right;
 }
-.product-card.is-out {
-  opacity: 0.7;
+/* Out of stock: the picture fades but the words stay readable (fading the whole card failed the contrast check). */
+.product-card.is-out img,
+.product-card.is-out .pc-initial {
+  opacity: 0.5;
+}
+.product-card.is-out .pc-price {
+  color: #5a4a9c;
 }
 .product-card.pack {
   display: block;
@@ -627,6 +632,202 @@ footer {
     width: 100%;
     max-height: 92vh;
     border-radius: 16px 16px 0 0;
+  }
+}
+
+/* phone home screen (js/phone-home-ui.js) and the scan screen: camera strip on top, cart list under it, total + Next */
+.phone-home,
+.phone-back,
+.scan-bar {
+  display: none;
+}
+@media (max-width: 699px) {
+  #view-sale[data-phone="home"] .till-grid,
+  #view-sale[data-phone="home"] .cart-bar,
+  #view-sale[data-phone] #setupCard {
+    display: none !important; /* on phones the "Set up shop" button on the home screen replaces this card */
+  }
+  #view-sale[data-phone="home"] .phone-home {
+    display: block;
+    max-height: calc(100vh - 76px);
+    max-height: calc(100dvh - 76px);
+    overflow-y: auto;
+  }
+  #view-sale[data-phone="till"] .phone-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    margin-bottom: 8px;
+  }
+  #view-sale[data-phone="till"] .till-grid,
+  #view-sale[data-phone="till"] .till-grid.no-cats {
+    height: calc(100vh - 164px);
+    height: calc(100dvh - 164px);
+  }
+  .tile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 2px 0 8px;
+  }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 112px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+    color: var(--ink, #1c1633);
+    box-shadow: 0 2px 10px #33215b0f;
+    font: 700 15px "DM Sans", sans-serif;
+    cursor: pointer;
+  }
+  .tile:active {
+    transform: scale(0.98);
+  }
+  .tile-icon {
+    font-size: 32px;
+    line-height: 1;
+  }
+  .tile-wide {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 12px;
+    min-height: 96px;
+    border-color: var(--purple);
+    background: var(--purple);
+    color: #fff;
+    font-size: 18px;
+  }
+
+  /* scan screen: only while the camera is open */
+  body.phone-scan #scanPanel {
+    position: fixed;
+    inset: 52px 0 auto 0;
+    z-index: 34;
+    display: block;
+    padding: 0;
+    background: #000;
+  }
+  body.phone-scan #scanPanel .modal-card {
+    position: relative;
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  body.phone-scan #scanPanel .modal-card::after {
+    content: "";
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    top: 18%;
+    bottom: 18%;
+    border: 2px solid #fffa;
+    border-radius: 12px;
+    pointer-events: none;
+  }
+  body.phone-scan #scanTitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  body.phone-scan .scan-video {
+    display: block;
+    width: 100%;
+    max-height: none;
+    height: 30vh;
+    height: 30dvh;
+    object-fit: cover;
+  }
+  body.phone-scan #scanStatus {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    margin: 0;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: #000a;
+    color: #fff;
+    font-size: 12px;
+  }
+  body.phone-scan #scanPanel .hint:not(#scanStatus) {
+    display: none;
+  }
+  body.phone-scan #scanPanel .modal-actions {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    margin: 0;
+    gap: 6px;
+  }
+  body.phone-scan .till-products,
+  body.phone-scan .till-rail {
+    visibility: hidden; /* covered by the scan screen: not reachable by touch or screen reader while it is open */
+  }
+  body.phone-scan .cart-bar,
+  body.phone-scan .cart-backdrop {
+    display: none !important;
+  }
+  body.phone-scan .till-cart,
+  body.phone-scan .till-cart.open {
+    display: flex;
+    flex-direction: column;
+    top: calc(52px + 30vh);
+    top: calc(52px + 30dvh);
+    bottom: 68px;
+    max-height: none;
+    border-radius: 0;
+    transform: none;
+    visibility: visible;
+    z-index: 33;
+    transition: none;
+  }
+  body.phone-scan .till-cart .cart-items {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  body.phone-scan .till-cart .cart-close,
+  body.phone-scan .till-cart .cart-opts,
+  body.phone-scan .till-cart .cart-discount,
+  body.phone-scan .till-cart .totals,
+  body.phone-scan .till-cart .cart-actions,
+  body.phone-scan #sendLast {
+    display: none !important;
+  }
+  body.phone-scan .scan-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    padding: 10px 12px;
+    background: #fff;
+    border-top: 1px solid var(--line);
+  }
+  .scan-bar div {
+    display: flex;
+    flex-direction: column;
+  }
+  .scan-bar strong {
+    font: 800 20px Manrope, sans-serif;
+  }
+  .scan-bar .button {
+    min-height: 48px;
+    min-width: 140px;
   }
 }
 
