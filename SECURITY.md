@@ -86,7 +86,7 @@ Do not rely on this app for real money without supervision until these are close
 5. **App Check is not on.** The wiring exists and is off until a reCAPTCHA v3 **site** key is set in `firebase-config.js`; enforcement must be turned on in the console only after testing. The web API key **is now restricted** to `https://mwakete-pos.web.app/*` and `https://mwakete-pos.firebaseapp.com/*` (tested live; rollback in `docs/TROUBLESHOOTING.md`). A key restriction is not authentication: Firestore rules remain the real control.
 6. **Stock is not shared between devices.**
 7. **Digital payments are not verified.** A recorded card or mobile payment is only a record.
-8. **No Mwakete Marketplace integration.** The existing API contract was not available.
+8. **No Mwakete Marketplace integration.** The existing API contract was not available. (A plain link to `https://mwakete.com` now exists in `OFFICIAL_LINKS`, and the marketplace links back to this POS as its official till — but the backends stay separate: no shared sign-in, accounts, customers or stock.)
 9. **Local data is not encrypted at rest.** A lost or stolen device exposes what is stored on it. Use a device lock; sign out and clear site data on a lost device (an owner can also remove a cashier's access in the cloud).
 10. **Manual accessibility testing** with a screen reader, large text and the keyboard alone is still to do.
 11. **Roles stop at the rules, not at the screen.** A manager can change catalogue prices and customers by design; the activity log and screen lock are device-local and protect against casual misuse only (see "Roles, screen lock and activity log").
