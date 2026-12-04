@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-04 (set-up form: aligned checkboxes, "Business type")
+- The set-up form's payment checkboxes were pushed to the right of their words; each box now sits on the left of its label on one line (also fixes the same row style elsewhere). The word "Edition" is now "Business type" on the set-up form, the welcome sentence and the report filter ("All business types"). Service-worker cache v49.
+
 ## 2026-12-04 (phone home screen and scan screen)
 - **Phones (screens up to 699 px wide) now open on a home screen of big buttons** under the unchanged header: Scan, Quick sale, Held sales, Products, Sales history, Customers, Reports, Stock, Set up shop, Settings, Help. A button appears only when its screen is available for the edition and role (Scan needs the barcode feature and a browser that can scan). Quick sale opens the same till as before, with a Home button to go back. Tablets and desktops are unchanged. No new features: each button clicks an existing menu screen, Held sales, set-up or the camera.
 - **Scan screen (phones):** the Scan button opens the camera as a full-width strip at the top, the cart list underneath (the camera stays on for the next scan), and a bottom bar with the total and **Next** (opens the existing payment sheet). Done closes the camera and returns to the home screen.

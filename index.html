@@ -29,7 +29,7 @@
       <button id="phoneBack" class="button secondary phone-back" type="button">&#8592; Home</button>
       <div id="setupCard" class="panel hidden">
         <p class="eyebrow">WELCOME</p><h2>Set up your shop in a minute</h2>
-        <p class="muted">Name your business, choose the edition and the payments you accept. You can change all of it later.</p>
+        <p class="muted">Name your business, choose your business type and the payments you accept. You can change all of it later.</p>
         <div class="row-actions"><button id="setupStart" class="button primary" type="button">Start set-up</button><button id="setupSkip" class="button secondary" type="button">Not now</button></div>
       </div>
       <div class="till-grid">
@@ -309,7 +309,7 @@
           <select id="repCategory" aria-label="Category"><option value="">All categories</option></select>
           <select id="repMethod" aria-label="Payment method"><option value="">Any payment</option><option value="cash">Cash</option><option value="eftpos">EFTPOS / card</option><option value="internet_banking">Internet banking</option><option value="mpaisa">M-PAiSA</option><option value="other">Other</option><option value="account">On account</option></select>
           <select id="repStaff" aria-label="Staff"><option value="">All staff</option></select>
-          <select id="repEdition" aria-label="Edition"><option value="">All editions</option><option value="counter">Counter</option><option value="retail">Retail</option><option value="wholesale">Wholesale</option></select>
+          <select id="repEdition" aria-label="Business type"><option value="">All business types</option><option value="counter">Counter</option><option value="retail">Retail</option><option value="wholesale">Wholesale</option></select>
         </div>
         <p id="repError" class="low" role="alert"></p>
         <div class="row-actions"><button id="repPrint" class="button secondary" type="button">Print</button><button id="repCsv" class="button secondary" type="button">Export CSV</button></div>
@@ -556,7 +556,7 @@
       <form id="onboardForm" class="settings-form">
         <label>Business name<input name="businessName" maxlength="100" required autocomplete="organization"></label>
         <label>Currency (3 letters)<input name="currency" maxlength="3" value="AUD" required></label>
-        <label>Edition<select name="edition"><option value="counter">Counter: simple selling (micro shop)</option><option value="retail" selected>Retail: receipts, customers, reports</option><option value="wholesale">Wholesale: invoices, trade customers, quotes</option></select></label>
+        <label>Business type<select name="edition"><option value="counter">Counter: simple selling (micro shop)</option><option value="retail" selected>Retail: receipts, customers, reports</option><option value="wholesale">Wholesale: invoices, trade customers, quotes</option></select></label>
         <fieldset class="packs-box"><legend>Payments you accept (cash is always on)</legend>
           <label class="check"><input type="checkbox" name="m_eftpos" checked> EFTPOS / card</label>
           <label class="check"><input type="checkbox" name="m_internet_banking"> Internet banking</label>

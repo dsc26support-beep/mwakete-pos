@@ -831,6 +831,28 @@ footer {
   }
 }
 
+/* Checkbox rows (set-up form, settings): box and words on one line, box on the left. The general form-label rules
+   in app.css made these labels a grid, which pushed the box to the right of its words. */
+.settings-form .check,
+.modal-card .check,
+.packs-box .check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.settings-form .check input,
+.modal-card .check input,
+.packs-box .check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+
 @media (max-width: 520px) {
   .wide-only {
     display: none;
