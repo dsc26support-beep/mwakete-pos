@@ -77,6 +77,28 @@ const GuidesCore = (() => {
         "Enter the product name, price and opening stock. Barcode / SKU is optional.",
         "Tap Add product. It is saved on this device straight away.",
         "To remove a product, tap Remove in the product list. Past sales are kept.",
+        "Need a barcode, a product code or a category? See the guide Barcodes, SKUs and categories.",
+      ],
+    },
+    {
+      id: "g-sku-categories",
+      category: "inventory",
+      popular: true,
+      title: "Barcodes, SKUs and categories",
+      subtitle: "Give each product a code and put it in a category",
+      description:
+        "Barcode / SKU: scan it or make your own code. Category: pick one of the 16 Mwakete categories.",
+      steps: [
+        "A Barcode / SKU is the code that finds a product when it is scanned or typed. Use the barcode printed on the item, or make your own short code such as TEA-250.",
+        "Every product needs a different code. A code can be up to 80 characters.",
+        "Quickest way to add a product: tap Scan and point the camera at the item. If the code is new, the app offers Add as new product with the code already filled in.",
+        "To add by hand: Menu (☰), Products, then type the code in Barcode / SKU.",
+        "Category: choose one of the 16 categories in the list. They are the same categories as mwakete.com, so your products line up if you connect to Mwakete later.",
+        "When you type the product name, the app suggests a category. You can change it. If nothing fits, leave it as No category.",
+        "The Category box appears in the Retail and Wholesale business types.",
+        "Categories you typed in an earlier version were moved once to the matching Mwakete category. A category marked (not on Mwakete list) was left as you typed it. Products has an Undo category move button.",
+        "To change many products at once: tick them in Products, choose Set category, pick the category and tap Apply to selected.",
+        "The till shows a button for each category that has products. Products with no category are under No category.",
       ],
     },
     {
@@ -105,11 +127,11 @@ const GuidesCore = (() => {
         "Barcode scanner, SKU, reorder level, category, low stock list.",
       steps: [
         "Switch to Retail in Business setup.",
-        "When you add a product, enter its Barcode / SKU. You can also add a Category and a Reorder level.",
+        "When you add a product, enter its Barcode / SKU. You can also choose a Category and a Reorder level.",
         "On Quick sale, click the search box and scan with a USB or Bluetooth scanner that types like a keyboard. The scanner sends Enter and the product is added.",
         "The barcode must match the product's Barcode / SKU exactly. If nothing matches, you will see a message and nothing is added.",
         "Products Low stock lists items at or below their reorder level. Stock counts are kept on this device.",
-        "Scanning with the phone camera is not available yet.",
+        "On a phone, the Scan button opens the camera if your browser supports it. It has only been tried with a test camera so far, so keep a keyboard-style scanner or typing as a back-up.",
       ],
     },
     {

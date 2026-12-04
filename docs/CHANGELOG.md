@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04 (Help guide: barcodes, SKUs and categories)
+- New Help guide **Barcodes, SKUs and categories** (Inventory): what a Barcode / SKU is, how to make your own code, adding a product by scanning, choosing one of the 16 Mwakete categories, the name-based suggestion, the one-time category move and its undo, bulk "Set category". The Add products guide links to it. No text was added to the product screens.
+- Fixed the Scan barcodes guide: it said phone-camera scanning was not available; it now says the Scan button opens the camera if the browser supports it and that only a test camera has been tried. Service-worker cache v51.
+- Tests: unit and browser suites re-run (see below in the final report).
+
 ## 2026-12-04 (product categories now match Mwakete's)
 - **Preloaded categories:** the product forms, the bulk "Set category" and the CSV import now use Mwakete Marketplace's 16 seller categories (Food & Groceries, Fashion & Beauty, Electronics & Phones, Home & Living, Building & Hardware, Vehicles & Transport, Fishing & Marine, Agriculture & Local Products, Handicrafts & Souvenirs, Property & Accommodation, Services, Education & Jobs, Events & Travel, Everything Solar, Hire, Rental), copied from Mwakete's `CATEGORIES` and `docs/categories.md`. Fixed list, no free text. Top level only: Mwakete's subcategories are not copied. The product still stores the category name, so the till, reports and sync work as before; the Mwakete id is found from the name for a later link.
 - **Suggestion:** typing a product name pre-selects a category by keyword matching on the device (for example "Rice 5kg" gives Food & Groceries). It never overwrites a category the shop chose and gives nothing when two categories tie. Nothing is sent anywhere.
