@@ -10,6 +10,8 @@ Limited first launch of Mwakete POS + connect it to mwakete.com. Honest line: la
 - Tests: unit 471/471; phone-home e2e 42; mwakete-link e2e 36; till-layout + a11y updated, pass; all package suites pass. firebase-cloud e2e NOT run (needs emulators+Java). Camera is faked: no real-phone test.
 - NOTHING deployed to Firebase: no valid login; user denied credential form and env host adds. User still sees OLD site.
 
+- Set-up form fix DONE: checkboxes aligned (.check rules in css/till.css), "Edition" -> "Business type" (form, welcome text, report filter). SW v49. User's screenshot at 10:12 shows the set-up dialog on the live site (so some deploy of the Set up shop tile/card exists or old card); still verify what is live.
+
 ## next-steps
 1. User deploys: `npx -y firebase-tools@latest login`, `deploy --only firestore:rules --project mwakete-pos`, then `--only hosting`.
 2. Try scan on a real phone/camera; check tile layout on small screens (<=640px high scrolls inside tiles).
