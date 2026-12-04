@@ -88,10 +88,19 @@ Do not rely on this app for real money without supervision until these are close
 5. **App Check is not on.** The wiring exists and is off until a reCAPTCHA v3 **site** key is set in `firebase-config.js`; enforcement must be turned on in the console only after testing. The web API key **is now restricted** to `https://mwakete-pos.web.app/*` and `https://mwakete-pos.firebaseapp.com/*` (tested live; rollback in `docs/TROUBLESHOOTING.md`). A key restriction is not authentication: Firestore rules remain the real control.
 6. **Stock is not shared between devices.**
 7. **Digital payments are not verified.** A recorded card or mobile payment is only a record.
-8. **No Mwakete Marketplace integration.** The existing API contract was not available.
+8. **Mwakete Marketplace link is untested against the live service.** Version 1 exists (sign in, send sales, read products and orders) and passes tests against a fake Mwakete only. Also: the Connection **secret is held on the device** (in the browser's storage, never in a backup or in Git), so anyone who can use that device can forge sales that reduce that seller's marketplace stock; a signing relay would remove this and is not built. The Mwakete password is used once and never stored; the 7-day sign-in token is kept until Sign out. See `docs/MWAKETE_INTEGRATION.md`.
 9. **Local data is not encrypted at rest.** A lost or stolen device exposes what is stored on it. Use a device lock; sign out and clear site data on a lost device (an owner can also remove a cashier's access in the cloud).
 10. **Manual accessibility testing** with a screen reader, large text and the keyboard alone is still to do.
 11. **Roles stop at the rules, not at the screen.** A manager can change catalogue prices and customers by design; the activity log and screen lock are device-local and protect against casual misuse only (see "Roles, screen lock and activity log").
 12. *(closed)* The throwaway smoke-test account and its data were deleted; the project now has no test users.
+
+## Warnings that used to be on the Business setup screen
+The setup screen now shows only titles, status and controls. The advice that was printed there still applies:
+- **Never type a Google or email password into this app.** Choose a new password for the cloud account. The Google connection is not active; the starter does not pretend it is.
+- **Device protections are casual-misuse protections.** The screen lock, approval PIN and activity log stop casual misuse and make log changes detectable; they cannot stop someone who controls the device. Keep backups and use cloud sign-in for staff. Approval limits of 0 mean "no limit"; signed-in owners and managers are not asked.
+- **Back up local-only data.** Customers, price lists and settings live on the device unless a cloud account is used. Download a backup now and then and keep it somewhere safe. Restoring never deletes anything; a record with the same ID is replaced.
+- **The staff code is not a password but is sensitive.** Share it only with people you trust. Roles: Cashier sells and refunds and sees only their own sales; Manager also manages products, customers, stock and orders; Administrator (appointed only by the owner) also manages staff.
+- **Diagnostics contain only versions, counts and error messages**, never sales, names, amounts or emails. Nothing is sent unless the owner sends it.
+- **Updates reload the screen only after the user agrees**, so a sale in progress is never interrupted.
 
 Report vulnerabilities privately to the repository owner. Do not publish exploit details before a fix is available.

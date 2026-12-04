@@ -325,8 +325,22 @@
     <section id="view-setup" class="view hidden">
       <div class="panel setup-panel" id="mwaketePanel">
         <p class="eyebrow">OPTIONAL</p><h2>Mwakete Marketplace link</h2>
-        <p>Status: <strong id="mwStatus">Not connected</strong></p>
-        <div class="row-actions"><button id="mwConnect" class="button primary" type="button" disabled>Connect to Mwakete</button><button id="mwDisconnect" class="button secondary" type="button" disabled>Disconnect</button></div>
+        <p>Status: <strong id="mwStatus" aria-live="polite">Not connected</strong></p>
+        <form id="mwForm" class="settings-form" autocomplete="off">
+          <label>Mwakete email<input id="mwEmail" type="email" autocomplete="username" maxlength="120" required></label>
+          <label>Mwakete password<input id="mwPassword" type="password" autocomplete="current-password" maxlength="200" required></label>
+          <label>Connection ID<input id="mwConnId" maxlength="80" autocomplete="off" spellcheck="false"></label>
+          <label>Connection secret<input id="mwSecret" type="password" maxlength="200" autocomplete="off" spellcheck="false"></label>
+          <label id="mwCodeRow" class="hidden">Sign-in code<input id="mwCode" inputmode="numeric" maxlength="12" autocomplete="one-time-code"></label>
+          <div class="row-actions"><button id="mwConnect" class="button primary" type="submit">Connect to Mwakete</button></div>
+        </form>
+        <div id="mwActions" class="row-actions hidden">
+          <button id="mwSync" class="button primary" type="button">Sync now</button>
+          <button id="mwSignOut" class="button secondary" type="button">Sign out</button>
+          <button id="mwDisconnect" class="button secondary" type="button">Disconnect</button>
+        </div>
+        <div id="mwQueue" aria-live="polite"></div>
+        <div id="mwLists"></div>
       </div>
       <div class="panel setup-panel" id="syncPanel">
         <p class="eyebrow">SYNC</p><h2>Sync history</h2>
@@ -682,6 +696,9 @@
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="./js/db.js"></script>
   <script src="./js/integrations/google.js"></script>
+  <script src="./js/mwakete-core.js"></script>
+  <script src="./js/mwakete-sync.js"></script>
+  <script src="./js/integrations/mwakete-config.js"></script>
   <script src="./js/integrations/mwakete.js"></script>
   <script src="./js/integrations/mwakete-ui.js"></script>
   <script src="./js/integrations/firebase-config.js"></script>

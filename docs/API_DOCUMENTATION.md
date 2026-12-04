@@ -21,4 +21,4 @@ Each core exports plain functions; screens call them. The main ones:
 See DATA_MODEL.md and the header of `firestore.rules`.
 
 ## Mwakete Marketplace
-Not connected. See MWAKETE_INTEGRATION.md.
+Optional link to Mwakete's own Apps Script web app: sign in (`customerPasswordLogin`, `ownerFromCustomer`, `verifyLoginCode`), read (`listOwnerProducts`, `listOwnerOrders`), send signed events (`posPush`: sale, refund, ping). Tested against a fake only. See MWAKETE_INTEGRATION.md.

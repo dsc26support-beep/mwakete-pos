@@ -60,6 +60,10 @@ const BackupCore = (() => {
     "balances",
     "lastBackupAt",
     "setupDismissed",
+    // Mwakete link: the sign-in token and the posPush secret never leave this device in a file, and a file cannot restore them.
+    "mwConnection",
+    "mwCatalogue",
+    "mwOrders",
   ]);
   const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
   const STATUSES = ["pending", "synced", "rejected"];

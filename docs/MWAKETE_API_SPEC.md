@@ -1,6 +1,6 @@
 # Mwakete ↔ POS: the API the POS needs (PROPOSAL for the Mwakete developers)
 
-**Status: this is a proposal, not Mwakete's real API.** mwakete.com could not be read while this was written (the build environment had no network access to it), and no API documentation was supplied. Nothing in the POS calls Mwakete today. If Mwakete already has equivalent endpoints, map them to the table in `docs/MWAKETE_INTEGRATION.md` and discard this file.
+**SUPERSEDED (2026-12-04): Mwakete's real contract is in `docs/MWAKETE_INTEGRATION.md`; use that, not this file.** Original note: **this is a proposal, not Mwakete's real API.** mwakete.com could not be read while this was written (the build environment had no network access to it), and no API documentation was supplied. Nothing in the POS calls Mwakete today. If Mwakete already has equivalent endpoints, map them to the table in `docs/MWAKETE_INTEGRATION.md` and discard this file.
 
 ## What the POS will do once this exists
 1. A seller connects a POS device to **their existing Mwakete store** (no second account, no second customer list).

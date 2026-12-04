@@ -2,11 +2,11 @@
 
 **The POS is NOT declared production-ready.** The reference says it must not be until every criterion below is *demonstrated and documented*. This table states what has actually been shown, by whom, and what is missing. Status: **Demonstrated** (a test that was run, or a documented check), **Partial** (some evidence, gap named), **Not demonstrated**.
 
-Test run behind this table (2026-12-03, Linux sandbox, headless Chromium): 443 of 443 unit tests, 31 of 31 browser suites (including the new `till-layout` suite), the Firebase cloud suite (Auth + Firestore emulators, SDK served from a local npm copy because the sandbox blocks the Google CDN; run against both the current rules and the previous rules), 61 of 61 Firestore-rules tests in the emulator, and the automated accessibility scan (all screens, plus the open menu and the payment sheet, pass). The limited first launch is described in `docs/LAUNCH_CHECKLIST.md`; the Mwakete marketplace link is not built (`docs/MWAKETE_API_SPEC.md`). No real phone, tablet, printer, payment provider or production Firebase project was used. Details of the Partial rows are in `docs/CAPABILITY_REGISTER.md`.
+Test run behind this table (2026-12-03, Linux sandbox, headless Chromium): 443 of 443 unit tests, 31 of 31 browser suites (including the new `till-layout` suite), the Firebase cloud suite (Auth + Firestore emulators, SDK served from a local npm copy because the sandbox blocks the Google CDN; run against both the current rules and the previous rules), 61 of 61 Firestore-rules tests in the emulator, and the automated accessibility scan (all screens, plus the open menu and the payment sheet, pass). The limited first launch is described in `docs/LAUNCH_CHECKLIST.md`; the Mwakete marketplace link (version 1, 2026-12-04) passes 471 of 471 unit tests and its own 36-check browser suite, but only against a **fake** Mwakete: it has never run against the live service (`docs/MWAKETE_INTEGRATION.md`). No real phone, tablet, printer, payment provider or production Firebase project was used. Details of the Partial rows are in `docs/CAPABILITY_REGISTER.md`.
 
 | Requirement | Status | Evidence | What is still missing |
 |---|---|---|---|
-| Independent access (no Mwakete needed) | Demonstrated | firebase-cloud e2e registers and sells with no Mwakete code path; the Mwakete adapter is closed and optional | — |
+| Independent access (no Mwakete needed) | Demonstrated | firebase-cloud e2e registers and sells with no Mwakete code path; the Mwakete link is optional and sends nothing until a seller signs in | — |
 | Free access | Partial | no paywall or payment code in the app; designed for the Firebase free tier | free-tier quota limits under real load not measured; Cloud Functions (paid plan) not used |
 | Authentication | Partial | firebase-cloud e2e (register, verified e-mail, sign in, sign out), screen-lock PIN (e2e security) | App Check is set up but **not enforced**; not tried on a real phone |
 | Business isolation | Demonstrated (emulator) | 50 Firestore rules tests (owner/cashier/other business, field validation) | not re-tested against the production project |
@@ -38,5 +38,5 @@ Test run behind this table (2026-12-03, Linux sandbox, headless Chromium): 443 o
 2. A server that can check prices and write the audit trail (Cloud Functions, paid plan) — or a decision to accept the limit.
 3. Monitoring and an off-device backup drill.
 4. Enforced App Check after a clean observation period.
-5. Mwakete API contract (not supplied; nothing invented).
+5. Live test of the Mwakete link (needs `POS_HUB` on, a test seller and connection, network to `script.google.com`); until then it is unproven against the real service.
 6. Tax review of invoice wording and rounding (`docs/TAX_REVIEW.md`).

@@ -1,41 +1,51 @@
 # Mwakete Marketplace integration (optional)
 
-**Status (2026-12-04): contract found, link NOT built yet.** The real Mwakete backend is the public repository `dsc26support-beep/simple-kiri-shop` (an Apps Script web app on a Google Sheet). This page records what that code actually offers, read from the repository on 2026-12-04 (shallow clone, branch `main`). Nothing has been called live: the sandbox cannot reach `script.google.com`, and nothing in the POS calls Mwakete today. `docs/MWAKETE_API_SPEC.md` was my earlier *proposal*; Mwakete already has its own contract, below, and the proposal is superseded by it.
+**Status (2026-12-04): version 1 built and tested against a FAKE Mwakete only. Never run against the live Mwakete.** The real Mwakete backend is the public repository `dsc26support-beep/simple-kiri-shop` (an Apps Script web app on a Google Sheet). The contract below was read from that repository on 2026-12-04 (shallow clone, branch `main`). The sandbox that built this cannot reach `script.google.com`, so the POS side is proven against `tests/helpers/fake-mwakete.js`, a stand-in written from that contract. Whether the live service answers the same way is **not** proven until the live test below is done. `docs/MWAKETE_API_SPEC.md` was an earlier *proposal* and is superseded by this page.
 
-The POS works fully on its own. `js/integrations/mwakete.js` is still a closed door (no network call). Mwakete's own site already links to this POS (`MWAKETE_POS_URL = https://mwakete-pos.web.app` in `assets/js/config.js`) and its seller help says "Sign in with your Mwakete seller account", so the intended design is the one below.
+The POS works fully on its own. The link is optional: nothing is sent to Mwakete until a seller signs in on the Business setup page.
+
+## What version 1 does
+| Part | Behaviour | Code |
+|---|---|---|
+| Sign in with Mwakete | Email and password go **only** to the Mwakete web app. The password is never stored. Kept on the device: the 7-day session token. 2FA code supported. | `js/integrations/mwakete.js`, `mwakete-ui.js` |
+| Connection check | The seller also enters the Connection ID and Secret (shown once in Mwakete's `owner/integrations.html`). A signed `ping` proves them before anything is saved. | `mwakete-ui.js` |
+| Sales and credit notes out | Each sale and credit note made **after** connecting becomes a signed `sale` / `refund` event; the event id is the POS record id, the same on every retry. | `js/mwakete-core.js`, `js/mwakete-sync.js` |
+| Never "synced" early | A row is `synced` only when Mwakete answers `applied` (or `duplicate`, `echo`, or a verified `pong`). `needs_mapping`, `conflict`, `pending_parent`, `failed` stay visible with Mwakete's message and a Retry button and are **not** retried by themselves. `rate_limited`, `stale_timestamp`, `paused`, `not_enabled`, offline and busy are retried later with backoff (5 s, 15 s, 1 min, 5 min, 15 min, then 30 min; stops after 12 tries and asks for Retry). | `mwakete-core.js` `classify`, `nextDelay` |
+| Separate from Firebase | Mwakete's rows live in their own store `mwOutbox` (database version 6). A sale's cloud-account `syncStatus` is never touched. | `js/db.js` |
+| Products in (read-only) | `listOwnerProducts` is matched to POS products by exact SKU or barcode, never by name; the page shows matched and not-matched counts. POS prices and stock are never changed by it. | `mwakete-core.js` `matchCatalogue` |
+| Marketplace orders in (read-only) | `listOwnerOrders` is polled when the seller presses Sync now. Only order id, status, total, date, delivery method and an item summary are kept; customer name, phone, email and address are dropped. | `mwakete-core.js` `publicOrder` |
+| Backups | The token, secret, catalogue and orders are never exported in a backup and never restored from one. The outbox is not part of a backup. | `js/backup.js` |
+
+Not built: stock *from* Mwakete into POS stock, writing to Mwakete products or orders, order notifications (Mwakete's outbox needs a server that can receive, which a browser cannot), automatic stock counts, and a signing relay (below).
 
 ## Verified facts (all paths are in `simple-kiri-shop`)
-
 | Topic | What the code says | Source |
 |---|---|---|
-| Transport | One web-app URL ending `/exec` (public, in `assets/js/config.js`). Reads are `GET ?action=...`; everything else is `POST` with a JSON body sent as `text/plain` (no preflight). Every answer is `{ok:true,...}` or `{ok:false,error}` with HTTP 200, so branch on `ok`. POST answers via a 302; senders must follow it. | `docs/architecture.md` s1, `assets/js/api.js`, `docs/pos-integration-architecture.md` |
-| Seller sign-in | `POST {action:"loginOwner", username, password}` returns a session `token` (7 days) or, with 2FA, `{twoFactorRequired:true, pendingToken}` then `verifyLoginCode`. Protected actions carry `token` in the body. Google/Facebook seller sign-in also exist. | `docs/architecture.md` s7, `apps-script/Auth.gs`, `docs/auth.md` |
-| Read catalogue and stock | `listOwnerProducts` (protected) returns the seller's products with variants (`Label, Price, SKU, StockQty`). Stock model: physical `StockQty`, held `ReservedQty`, available = max(0, stock - held). | `docs/architecture.md` s5-6, `docs/pos-integration-architecture.md` |
-| Read online orders | `listOwnerOrders` (protected). Orders are never written by a POS sale. | `docs/architecture.md` s5, `apps-script/IntegrationHub.gs` header |
-| Send POS sales / returns / counts | **`posPush`** (public, signed, no session): body `{action:"posPush", connectionId, timestamp, payload, signature}`; `signature` = hex HMAC-SHA256(secret, `connectionId.timestamp.payload`), payload is the exact JSON string sent; timestamp within 5 minutes. Events: `ping`, `sale`, `refund`, `stock`. | `apps-script/IntegrationHub.gs` (`actionPosPush`, `hubNormalizeSale/Refund/Stock`), `docs/pos-integration-setup.md` |
-| Idempotency | Same event `id` is a duplicate and is ignored (answer `{duplicate:true}`); a higher sale `version` updates, an older one is ignored. | `IntegrationHub.gs` `hubIdempotencyKey`, `actionPosPush` |
-| Item matching | Exact external variant/product id, SKU or unique barcode. **Never by name.** A sale is all-or-nothing: one unmatched line holds the whole sale for the seller to map. | `docs/pos-integration-architecture.md` |
-| A sale is a fact | Applied as a stock change even if Mwakete's number was wrong (floor 0); an attention item is raised if oversold. A stock count is never applied automatically; the seller chooses. | same |
-| Errors | `bad_request`, `too_large`, `invalid_signature`, `rate_limited` (120/min), `stale_timestamp`, `paused`, `bad_payload`, `not_enabled`. Responses `status`: applied, needs_mapping, conflict, pending_parent, failed, rejected, echo. | `IntegrationHub.gs` |
-| Online orders to the seller's system | Outbox sends signed `order.created/paid/cancelled/completed` to a seller **HTTPS URL**; it needs a server that can receive, which a browser app cannot. | `docs/pos-integration-setup.md` s3 |
-| Off by default | Script Property `POS_HUB` must be `on`; the seller creates a connection in `owner/integrations.html` and copies the Connection ID and Secret (shown once). | `docs/pos-integration-setup.md` s1-2 |
-| Limits | `posPush` payload 60,000 characters, 200 lines per sale, whole quantities only, sale time not more than 24 h ahead or 2 years back. | `IntegrationHub.gs` |
+| Transport | One web-app URL ending `/exec` (public, in `assets/js/config.js`, copied to `js/integrations/mwakete-config.js`). Reads are `GET ?action=...`; everything else is `POST` with a JSON body sent as `text/plain` (no preflight). Every answer is `{ok:true,...}` or `{ok:false,error}` with HTTP 200, so branch on `ok`. POST answers via a 302; `fetch` follows it. | `docs/architecture.md` s1, `assets/js/api.js` |
+| Seller sign-in | **`loginOwner` is retired.** Current flow: `customerPasswordLogin {email,password,sharedDevice}` returns a shopper `token`; `ownerFromCustomer {customerToken}` returns the owner `token` (7 days), or `{twoFactorRequired,pendingToken}` then `verifyLoginCode {pendingToken,code}`, or `{noStore:true}`. `logoutOwner {token}` ends it. Protected actions carry `token` in the body. | `apps-script/Auth.gs`, `docs/auth.md` |
+| Read catalogue | `listOwnerProducts {limit<=100, offset}` returns `{products[{productId,name,variants[{variantId,label,price,sku,stockQty,status}]}],total,hasMore}`. | `docs/architecture.md` s5-6 |
+| Read orders | `listOwnerOrders` (protected). Includes customer personal data, which the POS discards. | `apps-script/IntegrationHub.gs` |
+| Send sales / returns | **`posPush`** (public, signed, no session): `{action:"posPush", connectionId, timestamp, payload, signature}`; `signature` = hex HMAC-SHA256(secret, `connectionId.timestamp.payload`) over the exact payload string; timestamp within 5 minutes. Events: `ping`, `sale`, `refund`, `stock`. | `IntegrationHub.gs` `actionPosPush`, `docs/pos-integration-setup.md` |
+| Idempotency | Same event id is a duplicate and is ignored (`{ok:true,duplicate:true}`). | `IntegrationHub.gs` `hubIdempotencyKey` |
+| Item matching | Exact external id, SKU or unique barcode. **Never by name.** A sale is all-or-nothing: one unmatched line holds the whole sale. | `docs/pos-integration-architecture.md` |
+| Errors | `bad_request`, `too_large`, `invalid_signature`, `rate_limited` (120/min), `stale_timestamp`, `paused`, `bad_payload`, `not_enabled`. Statuses: applied, needs_mapping, conflict, pending_parent, failed, rejected, echo. | `IntegrationHub.gs` |
+| Off by default | Script Property `POS_HUB` must be `on`; the seller creates a connection in `owner/integrations.html` (ID and secret shown once). | `docs/pos-integration-setup.md` |
+| Limits | Payload 60,000 characters, 200 lines per sale, whole quantities only (a pack is sent as whole units at the per-unit price). | `IntegrationHub.gs` |
 
-## Design for the POS link (not built)
+## Security notes
+- **The secret is on the device.** Anyone who can use that device can read the Connection secret from the browser's storage and forge sales that reduce that seller's marketplace stock. The seller's other data is not exposed by it. A small relay that signs on a server would remove this; it is a later step. Keep the till PIN-locked; whether Mwakete lets a seller revoke or replace a connection secret has not been checked here.
+- The password is sent only to the fixed Mwakete script address; the adapter refuses any other address (pattern check) and the page's content-security policy allows only `script.google.com` and `script.googleusercontent.com` besides Firebase.
+- Mwakete's web app answers with HTTP 200 whatever the result, so every answer is judged by its `ok`/`status` fields, never by the HTTP code alone.
+- A restored backup never marks anything sent, and only records made after the connect time are ever queued, so old history cannot be counted twice.
 
-1. **Sign in with Mwakete**: the seller types their Mwakete username and password (and 2FA code) into the POS; the POS sends them only to the Mwakete web app, keeps only the 7-day session token (IndexedDB), and never stores the password.
-2. **Products and stock in (read-only first)**: `listOwnerProducts` into a separate marketplace store, matched to POS products by exact SKU/barcode. Never overwrite POS prices or stock automatically.
-3. **Sales out**: each completed POS sale becomes a `sale` event whose `id` is the POS transaction id; the POS marks it `synced` only when Mwakete answers `applied` or `duplicate`; `needs_mapping` / `conflict` / `failed` stay visible with the reason and can be retried. Refunds use `refund`.
-4. **Marketplace orders in**: poll `listOwnerOrders` read-only into a "marketplace orders" list; never mix with independent-business Firebase data.
-5. **Secret handling**: the posPush secret is entered by the seller, held on that device only (never in files or Git). Risk to state in SECURITY.md: anyone with the device can forge sales for that seller's stock; a small relay that signs server-side would remove this and is a later step.
-
-## What is needed to go live
-- The Mwakete owner switches `POS_HUB` to `on` and deploys the current backend (`?action=getVersion` check).
-- The POS allows the Apps Script hosts in its content-security `connect-src` (`script.google.com`, `script.googleusercontent.com`) and in this build environment.
-- A test seller account and a test connection (ID + secret), supplied through a secure form, never pasted in chat or code.
+## What is needed to prove it live (blocked until done)
+1. The Mwakete owner deploys the current backend (`?action=getVersion`) and sets Script Property `POS_HUB` to `on`.
+2. A **test** seller account and a test connection (ID and secret), supplied through a secure form, never pasted in chat or code.
+3. The environment that runs the live check must be able to reach `script.google.com` and `script.googleusercontent.com`.
+4. Then run one real `ping`, one sale of one unit against a test product, a repeat of the same sale (expect `duplicate`), an unknown SKU (expect `needs_mapping`), and a refund; check the stock in Mwakete each time.
 
 ## Rules (unchanged)
-- Marketplace sellers use the existing Mwakete identity, customers and inventory; never create a second source of truth.
-- Keep marketplace data separate from independent-business Firestore data.
-- Sales reach the marketplace only after the server confirms the sale id; reuse the `pending -> synced` rule.
-- Never put a secret in the front end files. Tests for the adapter must prove no call is made without configuration.
+- Marketplace sellers use the existing Mwakete identity, customers and inventory; never a second source of truth.
+- Marketplace data stays separate from independent-business Firestore data.
+- A sale is synced to Mwakete only after Mwakete confirms its id.
+- No key, secret, password or token in front-end files or Git (`tests/mwakete.test.js` scans the source for this).

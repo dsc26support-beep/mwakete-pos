@@ -1,6 +1,6 @@
 # Limited first launch: go / no-go checklist
 
-**Scope.** A small, supervised launch with a few real shops on the **cloud-account path** (Firebase sign-in and sync). This is a *launch candidate*, **not** a declaration of full production readiness; see `docs/ACCEPTANCE.md` for what is and is not demonstrated. The Google Apps Script ledger is **not** used. The Mwakete marketplace link is **not** part of this launch (no API available; see `docs/MWAKETE_API_SPEC.md`).
+**Scope.** A small, supervised launch with a few real shops on the **cloud-account path** (Firebase sign-in and sync). This is a *launch candidate*, **not** a declaration of full production readiness; see `docs/ACCEPTANCE.md` for what is and is not demonstrated. The Google Apps Script ledger is **not** used. The Mwakete marketplace link exists (version 1) but has only been tested against a fake Mwakete, so it is **not** part of this launch until the live test in `docs/MWAKETE_INTEGRATION.md` passes; shops must not connect it yet.
 
 ## 1. Gates: every line must be "yes" before shops are invited
 | Gate | Who | Yes? |
@@ -67,4 +67,4 @@ Write down every surprise. Do not add more shops until all 12 pass on at least o
 Tell shops this before launch so nobody expects the full sales list to reappear on the new phone.
 
 ## 7. Known limits at launch (be honest about them)
-No independent security review; no external monitoring or alerts; App Check not enforced; no server-side price checks; local data is not encrypted on the phone (use the phone's own lock); one device's stock is not merged with another's; tax wording and rounding not reviewed by an accountant (`docs/TAX_REVIEW.md`); no direct thermal-printer driver; the Mwakete marketplace link does not exist yet.
+No independent security review; no external monitoring or alerts; App Check not enforced; no server-side price checks; local data is not encrypted on the phone (use the phone's own lock); one device's stock is not merged with another's; tax wording and rounding not reviewed by an accountant (`docs/TAX_REVIEW.md`); no direct thermal-printer driver; the Mwakete marketplace link has never run against the live Mwakete.

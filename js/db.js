@@ -1,7 +1,7 @@
 /* Local-first database. IndexedDB is the durable offline queue; never silently discard pending sales. */
 const POSDB = (() => {
   const NAME = "mwakete-pos-v1",
-    VERSION = 5;
+    VERSION = 6;
   let db;
   function open() {
     return new Promise((resolve, reject) => {
@@ -45,6 +45,9 @@ const POSDB = (() => {
           d.createObjectStore("purchaseOrders", { keyPath: "id" });
         if (!d.objectStoreNames.contains("quotes"))
           d.createObjectStore("quotes", { keyPath: "id" });
+        // Version 6 (additive): the Mwakete Marketplace outbox. Separate from the cloud-account sync status of a sale.
+        if (!d.objectStoreNames.contains("mwOutbox"))
+          d.createObjectStore("mwOutbox", { keyPath: "id" });
       };
       req.onsuccess = () => {
         db = req.result;

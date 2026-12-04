@@ -247,9 +247,12 @@ This file is updated whenever a capability changes. Last full audit: 2026-11-25 
 | Capability | Status | Evidence / gap |
 |---|---|---|
 | Independent POS operation without Mwakete | Verified | everything runs without it |
-| Status, authorization, disconnect screens | Verified | Setup -> Mwakete Marketplace link: "Not connected", reason, needs list (tests/mwakete.test.js) |
-| Connection, store linking, sync of products / inventory / transactions, error reporting against a live API | N/A-ext | the Mwakete API contract was not supplied; no API is invented. docs/MWAKETE_INTEGRATION.md lists what is needed |
-| Marketplace data kept apart from independent-business data | Verified (by design) | the adapter makes no network call and stores nothing (tested) |
+| Status, sign-in, sign-out and disconnect screens | Verified | Setup -> Mwakete Marketplace link: status line, sign-in form with 2FA code, Sync now, Sign out, Disconnect (tests/e2e/mwakete-link.e2e.js, fake Mwakete) |
+| Sales and credit notes sent to Mwakete, marked sent only on confirmation, safe retries | Verified (against a fake Mwakete only) | tests/mwakete-sync.test.js, tests/mwakete.test.js, tests/e2e/mwakete-link.e2e.js; the live Mwakete has not been called |
+| Read-only products matched by SKU/barcode and marketplace orders without customer details | Verified (against a fake Mwakete only) | tests/mwakete.test.js, tests/e2e/mwakete-link.e2e.js |
+| The same links against the live Mwakete service | N/A-ext | needs the Mwakete owner to switch POS_HUB on, a test seller and connection, and network access to script.google.com; steps in docs/MWAKETE_INTEGRATION.md |
+| Stock pulled from Mwakete into POS stock; signing relay so the secret is not on the device | Missing | not built; the secret is held on the device (see SECURITY.md) |
+| Marketplace data kept apart from independent-business data | Verified | separate mwOutbox store, never touches a sale's cloud sync status, not in backups (tests/mwakete-sync.test.js, tests/e2e/mwakete-link.e2e.js) |
 
 ## Cross-cutting requirements (PDF sections 7–21)
 Tracked in `docs/CAPABILITY_REGISTER.md` updates below as they are verified: transaction and movement record fields (section 8), delivery states (10), customer privacy (11), report permission controls (13), security audit trail (14), onboarding (16), production acceptance criteria (20), documentation set (22).

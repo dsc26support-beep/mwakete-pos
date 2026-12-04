@@ -129,7 +129,12 @@ Create a Pages project connected to this repository. Framework preset: **None**.
 The intended model is one Google-owned data environment per independent business. The owner authorises Google access; provisioning creates the spreadsheet and backend under that owner's account. The secure OAuth + provisioning broker is not included yet. Never request or store a Google password, OAuth client secret, refresh token or service-account private key in browser code or Git.
 
 ## Mwakete integration
-Mwakete sellers must use the existing Mwakete identity, customer and inventory services. Implement the adapter in `js/integrations/mwakete.js` only after inspecting the current Mwakete repository and confirming the actual API contracts. Do not create a second source of truth for marketplace stock or customers.
+Optional link to Mwakete Marketplace, built from Mwakete's own backend (`simple-kiri-shop`). Setup page -> Mwakete Marketplace link: sign in with the Mwakete account, enter the Connection ID and Secret from Mwakete's integrations page, then Connect.
+
+- **Does:** sends each sale and credit note made after connecting to Mwakete (signed, same id on every retry, marked sent only when Mwakete confirms); shows which Mwakete products match POS products by exact SKU/barcode; lists marketplace orders read-only without customer details.
+- **Does not:** change POS prices or stock from Mwakete, write to Mwakete products/orders/customers, or send anything before the seller connects.
+- **Status:** tested only against a fake Mwakete (`tests/helpers/fake-mwakete.js`); **not yet run against the live Mwakete**. See `docs/MWAKETE_INTEGRATION.md` for the contract, the live-test steps and the secret-on-device risk.
+- Tests: `tests/mwakete.test.js`, `tests/mwakete-sync.test.js`, and the browser test `tests/e2e/mwakete-link.e2e.js`.
 
 ## Data and privacy
 - Local browser data is stored in IndexedDB on the device.
