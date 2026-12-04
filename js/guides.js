@@ -312,6 +312,12 @@ const GuidesCore = (() => {
   // Only URLs that are verified. Add Marketplace / Support links here once the real addresses are confirmed.
   const OFFICIAL_LINKS = [
     {
+      id: "l-marketplace",
+      title: "Mwakete Marketplace",
+      url: "https://mwakete.com",
+      note: "Your online store on Mwakete.com",
+    },
+    {
       id: "l-drive",
       title: "Google Drive",
       url: "https://drive.google.com/",
