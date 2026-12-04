@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-04 (Business setup page: descriptions removed)
+- All explanatory paragraphs, hints and notices were removed from the Business setup page at your request: titles, fields, buttons and live status lines remain. The Mwakete panel shows only its title, "Status: Not connected" and the buttons. The on-screen Google-connection and Mwakete notices, the "never use your email password" line, the staff-role explanations and the backup/diagnostics explanations are no longer shown in the app; the same facts stay in `SECURITY.md`, `docs/LAUNCH_CHECKLIST.md` and `docs/PRIVACY_AND_TERMS_DRAFT.md`. Service-worker cache v46.
+
 ## 2026-12-03 (compact till and launch preparation)
 - **New till layout** (from the picture you sent): a slim top bar (☰ menu, business name, Held sales, Sync, connection), a category rail, photo-first product cards (picture, or a coloured tile with the first letter) with price and stock on one line, and a short cart (items, total, Save, Pay). Each pane scrolls on its own, so the sale screen no longer scrolls as a page at 1280×720, 800×1280 or 390×844. Payment method, cash received, split payment and reference moved into a **payment sheet** opened by Pay. On phones the cart is a bottom sheet opened from a bar ("2 items · 45.00 · View cart"). All element ids are unchanged; the money logic is untouched.
 - The 13 screens open from the ☰ menu (a dialog with focus handling); the welcome banner and the footer on phones are gone.
