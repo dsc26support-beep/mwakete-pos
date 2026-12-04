@@ -10,6 +10,8 @@ Limited first launch of Mwakete POS + connect it to mwakete.com. User said "conn
 - Tests: unit 471/471; mwakete-link e2e 36 checks; 30 other package suites + a11y pass. firebase-cloud e2e NOT run (needs emulators+Java).
 - NOTHING deployed to Firebase: no valid login; user denied credential form and env host additions.
 
+- Phone home DONE (commit 1bbe7df): <=699px opens on big-button tiles (js/phone-home-ui.js, data-phone home|till on #view-sale), Scan = camera strip on top + cart list + total/Next bar (body.phone-scan), header untouched. User's screenshot was the OLD live site (not deployed). Tests: unit 471, phone-home e2e 42, till-layout + a11y updated and pass; fake camera only. SW v48.
+
 ## next-steps
 1. User deploys: `npx -y firebase-tools@latest login`, `deploy --only firestore:rules --project mwakete-pos`, then `--only hosting`.
 2. Live Mwakete test: owner sets POS_HUB=on + deploys backend; test seller + connection ID/secret via secure form; env must reach script.google.com. Steps in docs/MWAKETE_INTEGRATION.md.
