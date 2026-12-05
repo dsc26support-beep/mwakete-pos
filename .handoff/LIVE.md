@@ -2,27 +2,26 @@
 branch: claude/beautiful-fermi-vdsx4j -> draft PR #2 (base claude/pensive-curie-l1iir1 = PR #1). Subscribed to PR #2.
 
 ## goal
-Limited first launch of Mwakete POS + connect it to mwakete.com. Honest line: launch CANDIDATE, not production-ready (docs/ACCEPTANCE.md). User wants phone-first UI (Nexchar-style), working Mwakete link, categories matching mwakete.com, and in-app help for SKU/categories.
+Limited first launch of Mwakete POS + connect it to mwakete.com. Honest line: launch CANDIDATE, not production-ready (docs/ACCEPTANCE.md). User wants phone-first UI, working Mwakete link, categories matching mwakete.com, in-app help.
 
 ## state
-- Mwakete link v1 BUILT+pushed, vs FAKE only (tests/helpers/fake-mwakete.js). Never run live.
-- Phone home DONE. Set-up form fix DONE.
-- Categories DONE (e396fba): js/categories.js (CategoryCore: Mwakete's 16, suggest, plan), js/categories-ui.js (one-time move, undo). Selects replace free text.
-- Help guide DONE+pushed (318a743): js/guides.js new `g-sku-categories` (Inventory), g-add-products links to it, g-barcode camera line corrected. tests/tier-guides.test.js updated. SW v51. User chose Help guide (not on-screen hints) to keep product screens text-free.
-- Tests: unit 480/480; all package e2e pass; a11y passed on 3 re-runs but failed once on first run ("4 !== 0", cause not captured, not reproduced). firebase-cloud e2e NOT run (needs emulators+Java). Camera faked.
-- NOTHING deployed to Firebase (no valid login; user denied credential form/host adds).
+- All code work pushed (HEAD 11b64f0 + handoff): Mwakete link v1 (fake-server tests only), phone home + scan screen, set-up form fixes, Mwakete 16 categories (CategoryCore, one-time move, undo), Help guide g-sku-categories. SW v51.
+- Tests: unit 480/480; package e2e pass; a11y passed (one unexplained first-run fail, not reproduced). firebase-cloud e2e NOT run (needs emulators+Java). Camera faked.
+- NOTHING deployed to Firebase. User screenshot (2026-12-05, mwakete-pos.web.app on phone) still shows the OLD site (hero text, Ready to work card, tab strip) = proof deploy not done.
+- Reminder scheduled: send_later trig_016xtX2vPZ72jn2E6yFBanZr, Wed 2026-12-09 12:00 Pacific/Tarawa, deploy reminder into this session.
+- User pasted `npx -y firebase-tools@latest login` (probably to run it); I explained it must run on their own computer (browser OAuth; I must not take codes). No deploy attempted by me.
 
 ## next-steps
-1. User deploys: `npx -y firebase-tools@latest login`, `deploy --only firestore:rules --project mwakete-pos`, then `--only hosting`.
-2. Real phone camera test; live Mwakete test (POS_HUB=on, test seller, script.google.com reachable; docs/MWAKETE_INTEGRATION.md).
-3. If a11y flakes again, capture the violations list.
-4. Later: signing relay, pull stock from Mwakete, replace keyword list with Mwakete's category register, subcategories.
+1. User, on own computer, repo root, branch claude/beautiful-fermi-vdsx4j pulled: `npx -y firebase-tools@latest login`; `deploy --only firestore:rules --project mwakete-pos`; `deploy --only hosting --project mwakete-pos`; reopen site on phone (maybe 2 reloads).
+2. If they paste a deploy error, diagnose it.
+3. Real phone camera test; live Mwakete test (POS_HUB=on, test seller, script.google.com reachable; docs/MWAKETE_INTEGRATION.md).
+4. Later: signing relay, pull stock from Mwakete, Mwakete category register keywords, subcategories.
 
 ## decisions
-No secrets in files/Git. Mwakete data separate (mwOutbox); synced only on applied/duplicate/echo. Phone tiles reuse drawer tabs (data-go). Breakpoint 699px. product.category stores label text (no schema/rules change). Categories: all 16, Mwakete list only, top level only, on-device keyword suggestion, auto-move old typed categories with device-only undo.
+No secrets in files/Git. Mwakete data separate (mwOutbox); synced only on applied/duplicate/echo. Phone tiles reuse drawer tabs. Breakpoint 699px. product.category stores label text. Help text goes in Help guides, not on product screens. User denied credential form + host additions earlier: honour it.
 
 ## gotchas
-Bash hook: <=10 statements, <=500 chars, no heredocs/inline python/node -e; use Write/Edit + scripts; commit with git commit -F. Push via scratchpad/push.sh. GitHub MCP retired; use gh REST. Fake camera canvas must repaint. #year hidden on phones: wait state "attached". Playwright waitForFunction with promise predicate flaky for startup state: poll from Node. Capability test: Verified rows must cite existing tests.
+Bash hook: <=10 statements, <=500 chars, no heredocs/inline python/node -e; use Write/Edit + scripts; commit with git commit -F. Push via scratchpad/push.sh. GitHub MCP retired; use gh REST. Plan mode reminders sometimes appear: scheduling needs ExitPlanMode approval first. Playwright waitForFunction with promise predicate flaky: poll from Node.
 
 ## open-questions
 POS_HUB on? test seller? script.google.com allowance? legal review, real-device pilot, App Check, monitoring, tax review.
