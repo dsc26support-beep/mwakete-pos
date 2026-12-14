@@ -33,6 +33,33 @@
     };
   }
 
+  /* The mid-screen "Install Mwakete POS?" pop-up. Returns null when it should not be shown.
+   * - installed already: never.
+   * - the browser offers one-tap install: show it with an Install button.
+   * - iPhone/iPad/Android without a prompt: show the steps, no Install button.
+   * - anything else (desktop browsers that cannot install apps): never; there are no steps to show. */
+  function installPopup(env) {
+    const a = installAdvice(env);
+    if (a.state === "installed") return null;
+    if (a.state === "prompt")
+      return {
+        state: "prompt",
+        title: "Install Mwakete POS?",
+        text: "Add the POS to this device. It opens like an app, starts faster and keeps working offline.",
+        goLabel: "Install",
+        laterLabel: "Not now",
+      };
+    if (a.state === "ios" || a.state === "android")
+      return {
+        state: a.state,
+        title: "Install Mwakete POS?",
+        text: a.text,
+        goLabel: null,
+        laterLabel: "Got it",
+      };
+    return null;
+  }
+
   /* A service worker taking control for the FIRST time is the first install, not an update. */
   const updateReady = (hadController, nowHasController) =>
     !!hadController && !!nowHasController;
@@ -70,6 +97,7 @@
     isAndroid,
     isInstalled,
     installAdvice,
+    installPopup,
     updateReady,
     backlog,
     backlogText,

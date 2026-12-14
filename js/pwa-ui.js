@@ -31,6 +31,28 @@ const PwaUI = (() => {
       (typeof Diagnostics !== "undefined" && Diagnostics.APP_VERSION) || "";
   }
 
+  /* The mid-screen "Install Mwakete POS?" pop-up. Shown on every visit until the app is installed;
+   * "Not now" only closes it for this visit. Never shown inside the installed app. */
+  let popupShown = false;
+  function hidePopup() {
+    $("installPopup").classList.add("hidden");
+  }
+  function showPopup() {
+    const m = P.installPopup(env());
+    if (!m) return;
+    popupShown = true;
+    $("installPopupTitle").textContent = m.title;
+    $("installPopupText").textContent = m.text;
+    $("installPopupGo").textContent = m.goLabel || "";
+    $("installPopupGo").classList.toggle("hidden", !m.goLabel);
+    $("installPopupLater").textContent = m.laterLabel;
+    $("installPopup").classList.remove("hidden");
+    ($("installPopupGo").classList.contains("hidden")
+      ? $("installPopupLater")
+      : $("installPopupGo")
+    ).focus();
+  }
+
   /* "3 waiting to sync" under the sync status. Counts every record kind that syncs. */
   async function renderBacklog() {
     const names = [
@@ -128,12 +150,33 @@ const PwaUI = (() => {
       e.preventDefault();
       deferred = e;
       renderInstall();
+      // The browser is ready to install: ask now (or turn the "steps" pop-up into an Install one).
+      if (!popupShown || !$("installPopup").classList.contains("hidden"))
+        showPopup();
     });
     window.addEventListener("appinstalled", () => {
       deferred = null;
       renderInstall();
+      hidePopup();
       toast("Installed.");
     });
+    $("installPopupLater").addEventListener("click", hidePopup);
+    $("installPopup").addEventListener("keydown", (e) => {
+      if (e.key === "Escape") hidePopup();
+    });
+    $("installPopupGo").addEventListener("click", async () => {
+      if (!deferred) return;
+      hidePopup();
+      deferred.prompt();
+      await deferred.userChoice.catch(() => {});
+      deferred = null;
+      renderInstall();
+    });
+    // iPhone/iPad and Android never get a one-tap prompt from some browsers: show the steps instead,
+    // after giving a browser that does offer install a moment to say so.
+    setTimeout(() => {
+      if (!popupShown && !deferred) showPopup();
+    }, 2500);
     $("installBtn").addEventListener("click", async () => {
       if (!deferred) return;
       deferred.prompt();

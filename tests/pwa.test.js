@@ -92,3 +92,25 @@ test("every script in index.html and every icon is in the service worker cache l
   ])
     assert.ok(sw.includes('"' + f + '"'), f + " is cached");
 });
+
+test("install pop-up: shown only when installing is possible and not done yet", () => {
+  const iph = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)";
+  const and = "Mozilla/5.0 (Linux; Android 13)";
+  // already installed (either way): never
+  assert.equal(P.installPopup({ standalone: true, canPrompt: true }), null);
+  assert.equal(P.installPopup({ navStandalone: true, ua: iph }), null);
+  // browser offers one-tap install: Install + Not now
+  const p = P.installPopup({ canPrompt: true });
+  assert.equal(p.state, "prompt");
+  assert.equal(p.goLabel, "Install");
+  assert.equal(p.laterLabel, "Not now");
+  // iPhone / Android without a prompt: steps only, no Install button
+  const i = P.installPopup({ ua: iph });
+  assert.equal(i.state, "ios");
+  assert.equal(i.goLabel, null);
+  assert.match(i.text, /Share/);
+  assert.equal(P.installPopup({ ua: and }).state, "android");
+  // desktop browsers that cannot install: nothing to show
+  assert.equal(P.installPopup({ ua: "Mozilla/5.0 (X11; Linux)" }), null);
+  assert.equal(P.installPopup({}), null);
+});

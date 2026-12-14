@@ -49,6 +49,15 @@ const eq = (a, b, m) => {
   const base = "http://localhost:" + server.address().port;
   const browser = await chromium.launch();
   const ctx = await browser.newContext(); // service worker allowed here
+  // Real Chromium fires beforeinstallprompt by itself for this app; the checks below send their own
+  // events so the result does not depend on when the browser decides to. Only genuine ones are dropped.
+  await ctx.addInitScript(() =>
+    window.addEventListener(
+      "beforeinstallprompt",
+      (e) => e.isTrusted && e.stopImmediatePropagation(),
+      true,
+    ),
+  );
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -90,7 +99,7 @@ const eq = (a, b, m) => {
     "there is a maskable icon",
   );
 
-  console.log("Install button");
+  console.log("Install pop-up and button");
   await page.click('[data-view="setup"]');
   ok(
     (await page.innerText("#installText")).length > 10,
@@ -100,12 +109,44 @@ const eq = (a, b, m) => {
     await page.isHidden("#installBtn"),
     "no install button until the browser offers one",
   );
-  await page.evaluate(() => {
-    const e = new Event("beforeinstallprompt", { cancelable: true });
-    e.prompt = () => (window.__prompted = true);
-    e.userChoice = Promise.resolve({ outcome: "accepted" });
-    window.dispatchEvent(e);
-  });
+  ok(
+    await page.isHidden("#installPopup"),
+    "no pop-up on a desktop browser that has not offered install",
+  );
+  const offer = () =>
+    page.evaluate(() => {
+      window.__prompted = false;
+      const e = new Event("beforeinstallprompt", { cancelable: true });
+      e.prompt = () => (window.__prompted = true);
+      e.userChoice = Promise.resolve({ outcome: "accepted" });
+      window.dispatchEvent(e);
+    });
+  await offer();
+  ok(
+    await page.isVisible("#installPopup"),
+    "the pop-up appears when the browser offers install",
+  );
+  ok(
+    (await page.innerText("#installPopupTitle")).includes("Install"),
+    "it asks whether to install",
+  );
+  ok(
+    await page.isVisible("#installPopupGo"),
+    "it has an Install button",
+  );
+  await page.click("#installPopupGo");
+  await page.waitForTimeout(150);
+  ok(
+    await page.evaluate(() => window.__prompted === true),
+    "Install in the pop-up shows the browser's install prompt",
+  );
+  ok(await page.isHidden("#installPopup"), "the pop-up closes");
+  ok(await page.isHidden("#installBtn"), "the settings button goes away too");
+  await offer();
+  ok(
+    await page.isHidden("#installPopup"),
+    "once closed it does not pop up again during the same visit",
+  );
   ok(
     await page.isVisible("#installBtn"),
     "the install button appears when the browser offers install",
@@ -117,6 +158,46 @@ const eq = (a, b, m) => {
     "pressing it shows the browser's install prompt",
   );
   ok(await page.isHidden("#installBtn"), "the button goes away afterwards");
+
+  // "Not now" closes it, and a fresh visit asks again.
+  await page.reload();
+  await page.waitForSelector("#year");
+  await page.waitForTimeout(600); // let the app attach its install listener
+  await offer();
+  ok(
+    await page.isVisible("#installPopup"),
+    "a new visit shows the pop-up again",
+  );
+  await page.click("#installPopupLater");
+  ok(await page.isHidden("#installPopup"), "Not now closes the pop-up");
+  ok(
+    await page.evaluate(() => window.__prompted === false),
+    "Not now does not start an install",
+  );
+
+  console.log("Install pop-up on an iPhone");
+  {
+    const ios = await browser.newContext({
+      userAgent:
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1",
+      viewport: { width: 390, height: 800 },
+    });
+    const ip = await ios.newPage();
+    await ip.goto(base + "/");
+    await ip.waitForSelector("#year");
+    await ip.waitForSelector("#installPopup:not(.hidden)", { timeout: 6000 });
+    ok(
+      /Share/.test(await ip.innerText("#installPopupText")),
+      "an iPhone is shown the Share, Add to Home Screen steps",
+    );
+    ok(
+      await ip.isHidden("#installPopupGo"),
+      "there is no Install button where the browser cannot install in one tap",
+    );
+    await ip.click("#installPopupLater");
+    ok(await ip.isHidden("#installPopup"), "Got it closes the pop-up");
+    await ios.close();
+  }
 
   console.log("Update banner");
   await page.evaluate(() => navigator.serviceWorker.ready);
