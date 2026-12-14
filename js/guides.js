@@ -305,6 +305,44 @@ const GuidesCore = (() => {
         "Report anything suspicious to the business owner.",
       ],
     },
+    {
+      id: "g-privacy",
+      category: "security",
+      title: "Privacy: what the POS keeps",
+      subtitle: "Your records, your customers and where they are stored",
+      description:
+        "What Mwakete POS stores, where, who can see it and how long it is kept.",
+      steps: [
+        "Mwakete POS is a free till run by MainKT Enterprise. It is separate from the Mwakete marketplace and does not read your shopper account, orders or messages there.",
+        "On this device: your products, sales, payments, refunds, customers, stock and shifts are saved in the browser first, so the POS works offline. This copy is not encrypted. Use a screen lock, and sign out and clear site data on a phone you lose or sell.",
+        "In the cloud (only if the owner creates a cloud account): the owner signs in with an email and password handled by Google Firebase. We never see the password. Records are stored in Google Firestore under your business. Only the owner and the staff the owner added can read them, by role.",
+        "Customers: you choose which details to record (name, optional phone, a note; for wholesale also credit terms and tax number). Ask a customer before you record their details.",
+        "Cost prices and product pictures stay on the device. Receipts are never sent by the app. It opens your own phone, email or WhatsApp app with the receipt filled in.",
+        "How long: sales, payments and refunds are permanent and cannot be deleted. Customer records are kept too. The owner can edit a customer record, for example to remove a name or phone number, but not delete it. To ask for help, email admin@mwakete.com from your POS sign-in email.",
+        "MainKT Enterprise can see the records needed to run the POS and to help when something goes wrong. We do not sell your information or share it for advertising.",
+        "The full wording is in the Privacy Policy at mwakete.com/privacy.html, under Mwakete POS.",
+      ],
+    },
+    {
+      id: "g-terms",
+      category: "security",
+      title: "Using Mwakete POS: the rules",
+      subtitle: "What is free, what you are responsible for",
+      description:
+        "Plain-language terms for shops and staff using the POS.",
+      steps: [
+        "Free: the till is free for Mwakete sellers. No card, no subscription, no setup fee. A sale in the POS is not a sale on the Mwakete marketplace, and Mwakete takes no commission on it.",
+        "Your records are yours. You are responsible for entering them correctly, for the customer details you record, and for following the law that applies to your business.",
+        "Records are permanent. Sales, payments and refunds cannot be deleted. Fix a mistake with a refund or credit note.",
+        "Payments are recorded, not checked. Card, mobile-money and bank payments are only a record. Confirm in your bank or mobile-money app that you were paid.",
+        "Check your totals. Prices, discounts and tax are worked out on the device. Stock counts are kept per device, so two devices can sell the same last item.",
+        "Staff: the owner chooses who has access and which role (cashier, manager, inventory or auditor), and removes access when someone leaves.",
+        "Keep your own backups and keep backup files private. They are not encrypted.",
+        "Receipts, invoices and reports are aids, not tax or accounting advice.",
+        "The POS is still being tested and is provided as it is. It may have errors or be unavailable. Do not rely on it as your only copy of anything important.",
+        "The full wording is in the Terms of Service at mwakete.com/terms.html, under Mwakete POS.",
+      ],
+    },
   ].map((g) =>
     Object.assign({ source: "official", status: "published", version: 1 }, g),
   );
