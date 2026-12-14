@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-14
+- Help & guides: two new official guides under Security, "Privacy: what the POS keeps" and "Using Mwakete POS: the rules" (plain language, matching mwakete.com/privacy.html and terms.html, section Mwakete POS). Operator MainKT Enterprise; sales and customer records kept indefinitely; wording flagged for legal review. No behaviour change. Service worker cache v36.
+
 ## 2026-12-03
 - Camera scanning now works on every phone with a camera (bundled MIT reader in `vendor/`, torch button); receipts can be shared as a picture or PDF through the phone's share sheet (WhatsApp, email) and sent from the receipt pop-up.
 - Stock take, stock history, cash rounding, per-customer purchase history, cancel/correct a sale, stock report CSV, second barcode, sync history, conflict notes, quantity-break prices.
