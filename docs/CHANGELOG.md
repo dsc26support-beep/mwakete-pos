@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-14
+- Install pop-up: when the POS is opened in a browser and is not installed, a pop-up in the middle of the screen asks "Install Mwakete POS?" with Install and Not now. Install starts the browser's own install prompt. Not now closes it for that visit and it asks again next visit. iPhone/iPad and Android browsers that have no one-tap install see the steps (Share, then Add to Home Screen) with a Got it button instead. Never shown inside the installed app, and not shown on desktop browsers that cannot install apps. Cache v37.
 - Help & guides: two new official guides under Security, "Privacy: what the POS keeps" and "Using Mwakete POS: the rules" (plain language, matching mwakete.com/privacy.html and terms.html, section Mwakete POS). Operator MainKT Enterprise; sales and customer records kept indefinitely; wording flagged for legal review. No behaviour change. Service worker cache v36.
 
 ## 2026-12-03
