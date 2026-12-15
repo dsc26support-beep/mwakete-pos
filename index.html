@@ -12,7 +12,7 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#"><span class="brand-mark">M</span><span>Mwakete <small>POS</small></span></a>
+    <a class="brand" href="#"><span class="brand-mark" data-brand-mark>M</span><span><span id="brandName">Mwakete</span> <small id="brandSub">POS</small></span></a>
     <div class="connection"><span id="onlineDot"></span><span id="connectionText">Checking connection…</span></div>
   </header>
   <div id="updateBar" class="update-bar hidden" role="status">A new version of the app is ready. <button id="updateReload" class="button secondary" type="button">Reload now</button> <button id="updateLater" class="text-button" type="button">Later</button></div>
@@ -446,6 +446,16 @@
       <div class="panel setup-panel">
         <p class="eyebrow">GET STARTED</p><h2>Set up your business</h2>
         <p class="muted">Your business name and currency are stored locally on this device. Connect a Google backend when the secure provisioning service is configured.</p>
+        <div class="logo-box">
+          <span class="brand-mark logo-preview" data-brand-mark aria-hidden="true">M</span>
+          <div>
+            <strong>Store logo</strong>
+            <p class="muted" id="logoState">No logo yet. Your store's initials are shown in a circle instead.</p>
+            <label class="button secondary logo-pick">Choose a picture<input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden></label>
+            <button class="button secondary" type="button" id="logoRemove" hidden>Remove logo</button>
+            <p class="hint">PNG, JPG or WebP. It is shrunk to fit and kept on this device only.</p>
+          </div>
+        </div>
         <form id="settingsForm" class="settings-form">
           <label>Business name<input name="businessName" maxlength="100" placeholder="Your business name" required></label>
           <label>Currency code<input name="currency" maxlength="8" value="AUD" required></label>
@@ -456,6 +466,7 @@
         </form>
         <div class="notice"><strong>Google connection safety</strong><p>Never enter your Google password here. The production Google sign-in and automatic spreadsheet / Apps Script provisioning flow requires a verified Google OAuth client and deployment configuration. This starter does not pretend that provisioning is already active.</p></div>
         <div class="panel" id="cloudPanel">
+          <span class="brand-mark signin-mark" data-brand-mark aria-hidden="true">M</span>
           <p class="eyebrow">CLOUD ACCOUNT</p><h3>Back up and sync with your email</h3>
           <p class="muted">Optional and free. Sales are always saved on this device first, and are sent to your private cloud account when you are online and signed in. Never use your email password here: choose a new password for this app.</p>
           <p id="cloudStatus" class="muted" role="status">Not signed in.</p>
@@ -695,6 +706,7 @@
   <script src="./js/security.js"></script>
   <script src="./js/scan.js"></script>
   <script src="./js/pwa.js"></script>
+  <script src="./js/brand.js"></script>
   <script src="./js/onboarding.js"></script>
   <script src="./js/refunds.js"></script>
   <script src="./js/register.js"></script>
@@ -719,6 +731,7 @@
   <script src="./js/security-ui.js"></script>
   <script src="./js/scan-ui.js"></script>
   <script src="./js/pwa-ui.js"></script>
+  <script src="./js/brand-ui.js"></script>
   <script src="./js/onboarding-ui.js"></script>
   <script src="./js/refunds-ui.js"></script>
   <script src="./js/register-ui.js"></script>
