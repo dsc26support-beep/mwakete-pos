@@ -31,6 +31,8 @@ const BackupCore = (() => {
   };
   const SKIP_SETTINGS = new Set([
     "deviceCode",
+    "brandLink", // the mwakete.com Connection ID and Secret stay on this device, never in a backup
+    "brandMeta",
     "invoiceSeq",
     "receiptSeq",
     "auditLog",

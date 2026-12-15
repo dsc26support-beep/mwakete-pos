@@ -137,6 +137,16 @@ const BrandUI = (() => {
     });
   }
 
+  /* A logo handed over by mwakete.com (any size up to ~1.5 MB): checked, then shrunk like a chosen file. */
+  async function fitDataUrl(dataUrl) {
+    const m = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(dataUrl));
+    if (!m || dataUrl.length > 2300000) throw new Error("not a usable logo");
+    const bin = atob(m[2]);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return shrink(new Blob([bytes], { type: "image/" + m[1] }));
+  }
+
   async function chooseFile(file) {
     const v = B.validateFile(file);
     if (!v.ok) return toast(v.error);
@@ -144,6 +154,7 @@ const BrandUI = (() => {
       const logo = await shrink(file);
       await POSDB.put("settings", { key: "businessLogo", value: logo });
       await load();
+      if (window.BrandSyncUI) await BrandSyncUI.touch("logo");
       toast("Logo saved.");
     } catch (e) {
       toast("We could not use that picture. Try a different one.");
@@ -153,6 +164,7 @@ const BrandUI = (() => {
   async function removeLogo() {
     await POSDB.remove("settings", "businessLogo");
     await load();
+    if (window.BrandSyncUI) await BrandSyncUI.touch("logo");
     toast("Logo removed.");
   }
 
@@ -171,7 +183,7 @@ const BrandUI = (() => {
     if (rm) rm.addEventListener("click", removeLogo);
   }
 
-  return { init, render, load, decorateReceipt, paintMark };
+  return { init, render, load, decorateReceipt, paintMark, fitDataUrl };
 })();
 window.BrandUI = BrandUI;
 BrandUI.init();

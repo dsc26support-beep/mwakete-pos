@@ -1,5 +1,7 @@
 # Mwakete Marketplace integration (optional, NOT connected)
 
+> **One narrow exception (Dec 2026): store name and logo.** `js/brand-sync.js` and `js/brand-sync-ui.js` keep the store name and logo in step with the owner's mwakete.com store once the owner links a POS connection (Connection ID + Secret from mwakete.com > POS & Integrations). Nothing else is shared; sales, products, customers and stock are NOT sent. The closed adapter below (`js/integrations/mwakete.js`) is unchanged and still makes no network call. Details: SECURITY.md, "Link to mwakete.com".
+
 The POS works fully on its own. `js/integrations/mwakete.js` is a closed door: it reports "not connected", refuses every action with a clear message, and makes no network call (checked by `tests/mwakete.test.js`). No Mwakete API was invented.
 
 ## What the Mwakete team must supply before it can be built
