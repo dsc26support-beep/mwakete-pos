@@ -33,6 +33,7 @@ async function refresh() {
   if (window.SecurityUI) await SecurityUI.render();
   if (window.PwaUI) await PwaUI.render();
   if (window.BrandUI) await BrandUI.render();
+  if (window.BrandSyncUI) await BrandSyncUI.render();
   if (window.RegisterUI) await RegisterUI.render();
   if (window.StockUI) await StockUI.render();
   if (window.QuotesUI) await QuotesUI.render();
@@ -407,10 +408,13 @@ $("paymentMethod").addEventListener("change", renderCart);
 $("settingsForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = new FormData(e.currentTarget);
+  const oldName = String((await POSDB.get("settings", "businessName"))?.value || "");
   await POSDB.put("settings", {
     key: "businessName",
     value: String(f.get("businessName")).trim(),
   });
+  if (window.BrandSyncUI && oldName !== String(f.get("businessName")).trim())
+    await BrandSyncUI.touch("name");
   if (window.BrandUI) await BrandUI.render();
   await POSDB.put("settings", {
     key: "currency",

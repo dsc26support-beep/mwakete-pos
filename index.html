@@ -445,7 +445,7 @@
       </div>
       <div class="panel setup-panel">
         <p class="eyebrow">GET STARTED</p><h2>Set up your business</h2>
-        <p class="muted">Your business name and currency are stored locally on this device. Connect a Google backend when the secure provisioning service is configured.</p>
+        <p class="muted">Your business name and currency are stored locally on this device (if you link to mwakete.com, your store name and logo are also kept in step with your Mwakete store). Connect a Google backend when the secure provisioning service is configured.</p>
         <div class="logo-box">
           <span class="brand-mark logo-preview" data-brand-mark aria-hidden="true">M</span>
           <div>
@@ -454,6 +454,25 @@
             <label class="button secondary logo-pick">Choose a picture<input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden></label>
             <button class="button secondary" type="button" id="logoRemove" hidden>Remove logo</button>
             <p class="hint">PNG, JPG or WebP. It is shrunk to fit and kept on this device only.</p>
+          </div>
+        </div>
+        <div class="logo-box link-box" id="brandLinkBox">
+          <div class="link-body">
+            <strong>Keep in step with mwakete.com</strong>
+            <p class="muted" id="brandLinkState" role="status">Not linked. Your name and logo stay on this device only.</p>
+            <form id="brandLinkForm" class="settings-form" novalidate>
+              <p class="hint">On mwakete.com open <strong>POS &amp; Integrations</strong>, add a connection, and copy its Connection ID and Secret here. If your name or logo differ, the ones on mwakete.com are used. After that, whichever you change last wins, within a minute or two while the POS is open and online.</p>
+              <label>Connection ID<input name="connectionId" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60"></label>
+              <label>Secret<input name="secret" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="128"></label>
+              <label>mwakete.com address (leave as it is)<input name="url" type="url" autocomplete="off" maxlength="300"></label>
+              <p id="brandLinkError" class="form-error" role="alert"></p>
+              <button class="button primary" type="submit">Link to mwakete.com</button>
+            </form>
+            <div id="brandLinked" class="hidden">
+              <button class="button secondary" type="button" id="brandSyncNow">Check now</button>
+              <button class="button secondary" type="button" id="brandUnlink">Unlink</button>
+              <p class="hint">Your Connection ID and Secret are kept on this device only and are never included in a backup.</p>
+            </div>
           </div>
         </div>
         <form id="settingsForm" class="settings-form">
@@ -707,6 +726,7 @@
   <script src="./js/scan.js"></script>
   <script src="./js/pwa.js"></script>
   <script src="./js/brand.js"></script>
+  <script src="./js/brand-sync.js"></script>
   <script src="./js/onboarding.js"></script>
   <script src="./js/refunds.js"></script>
   <script src="./js/register.js"></script>
@@ -732,6 +752,7 @@
   <script src="./js/scan-ui.js"></script>
   <script src="./js/pwa-ui.js"></script>
   <script src="./js/brand-ui.js"></script>
+  <script src="./js/brand-sync-ui.js"></script>
   <script src="./js/onboarding-ui.js"></script>
   <script src="./js/refunds-ui.js"></script>
   <script src="./js/register-ui.js"></script>

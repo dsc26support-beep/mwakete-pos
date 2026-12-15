@@ -32,3 +32,8 @@
 .signin-mark{width:44px;height:44px;margin-bottom:8px;color:#fff}
 .receipt-brand{display:flex;align-items:center;gap:10px;margin:0 0 10px}
 .receipt-brand .brand-mark{width:44px;height:44px;color:#fff;flex:none}
+
+/* Link to mwakete.com */
+.link-box{display:block}
+.link-body .settings-form{margin-top:8px}
+.link-body .form-error{color:#b3261e;min-height:1em;margin:4px 0}

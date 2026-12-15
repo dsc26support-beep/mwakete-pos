@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 (later)
+- Keep your store name and logo in step with mwakete.com: in Business setup, paste the Connection ID and Secret from mwakete.com > POS & Integrations once. After that, whichever side was changed last wins, within a minute or two while the POS is open and online (also right after a change here, and when the device comes back online). The first time, the name and logo on mwakete.com are used where they differ; a store with no logo gets the POS logo. A logo from mwakete.com is shrunk to 256 px. Messages in plain words for a wrong secret, a wrong clock, a paused connection and being offline. Unlink at any time. Only the store name and logo are shared: no sales, products, customers or stock.
+- The Connection ID and Secret stay on the device and are never put in a backup (a backup file cannot plant a link either). Requests are signed in the browser (HMAC-SHA256) and go only to an Apps Script address on script.google.com.
+- Needs the mwakete.com backend update (new action `posBrandSync`) to be deployed by the owner and confirmed with `?action=getVersion`.
+
 ## 2026-12-15
 - Store logo and name: in Business setup the owner can add a logo (PNG, JPG or WebP; shrunk to 256 px and kept on the device). It replaces the "M" in the header, shows above receipts and invoices on screen, and shows on the sign-in panel. With no logo the store's initials show in a circle; with no name the usual "M" stays. The header shows the store name with "Mwakete POS" beneath. A copy of the name and logo is kept in the browser so the first screen can show it before the database opens. SVG files are refused. Backups include the logo and refuse an unsafe one on restore. Nothing is sent to any server (automatic sync with mwakete.com is a separate, later step).
 
