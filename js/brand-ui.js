@@ -1,0 +1,177 @@
+/* BrandUI — shows the store logo and name in the header, on receipts and on the sign-in panel,
+ * and lets the owner add or remove the logo in Business setup.
+ * Stored on this device (settings key "businessLogo"). A copy of name + logo is kept in localStorage
+ * so the first screen can show it before the database has opened. Nothing is sent anywhere. */
+const BrandUI = (() => {
+  const B = window.BrandCore;
+  const CACHE_KEY = "mwakete.brand";
+  let current = B.normalise({});
+
+  function readCache() {
+    try {
+      return B.normalise(JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"));
+    } catch (e) {
+      return B.normalise({});
+    }
+  }
+  function writeCache(b) {
+    try {
+      localStorage.setItem(
+        CACHE_KEY,
+        JSON.stringify({ name: b.name, logo: b.logo }),
+      );
+    } catch (e) {
+      /* storage full or blocked: the database copy is still the real one */
+    }
+  }
+
+  /* Fill one element with the logo picture, or the initials in a circle. */
+  function paintMark(el, b) {
+    if (!el) return;
+    el.textContent = "";
+    el.classList.toggle("has-logo", !!b.logo);
+    el.classList.toggle("is-initials", !b.logo && !!b.name);
+    if (b.logo) {
+      const img = document.createElement("img");
+      img.alt = "";
+      img.decoding = "async";
+      img.src = b.logo;
+      el.appendChild(img);
+    } else {
+      el.textContent = b.name ? b.initials : "M";
+    }
+  }
+
+  function paintAll() {
+    document
+      .querySelectorAll("[data-brand-mark]")
+      .forEach((el) => paintMark(el, current));
+    const n = document.getElementById("brandName");
+    const s = document.getElementById("brandSub");
+    if (n) n.textContent = current.name || "Mwakete";
+    if (s) s.textContent = current.name ? "Mwakete POS" : "POS";
+    const rm = document.getElementById("logoRemove");
+    if (rm) rm.hidden = !current.logo;
+    const st = document.getElementById("logoState");
+    if (st)
+      st.textContent = current.logo
+        ? "Your logo is showing in the header, on receipts and on the sign-in panel."
+        : "No logo yet. Your store's initials are shown in a circle instead.";
+  }
+
+  async function load() {
+    const rows = await POSDB.all("settings");
+    const m = Object.fromEntries(rows.map((x) => [x.key, x.value]));
+    current = B.normalise({ name: m.businessName, logo: m.businessLogo });
+    writeCache(current);
+    paintAll();
+    return current;
+  }
+
+  /* Called by the app whenever it reloads settings (also after the name is saved). */
+  async function render() {
+    await load();
+  }
+
+  /* Puts the logo and name at the top of the receipt viewer. The shared text stays plain text. */
+  function decorateReceipt() {
+    const body = document.getElementById("receiptBody");
+    if (!body) return;
+    const old = body.querySelector(".receipt-brand");
+    if (old) old.remove();
+    if (!current.logo && !current.name) return;
+    const box = document.createElement("div");
+    box.className = "receipt-brand";
+    const mark = document.createElement("span");
+    mark.className = "brand-mark";
+    paintMark(mark, current);
+    box.appendChild(mark);
+    if (current.name) {
+      const t = document.createElement("strong");
+      t.textContent = current.name;
+      box.appendChild(t);
+    }
+    body.insertBefore(box, body.firstChild);
+  }
+
+  /* Read a picture file, shrink it to at most 256 px and return a data URL. */
+  function shrink(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        try {
+          let side = B.MAX_SIDE;
+          for (let i = 0; i < 3; i++, side = Math.round(side * 0.65)) {
+            const { width, height } = B.fitSize(
+              img.naturalWidth,
+              img.naturalHeight,
+              side,
+            );
+            const c = document.createElement("canvas");
+            c.width = width;
+            c.height = height;
+            const g = c.getContext("2d");
+            g.drawImage(img, 0, 0, width, height);
+            let out = c.toDataURL("image/png");
+            if (!B.safeLogo(out)) {
+              // Too big as PNG (a photo): JPEG on white is much smaller.
+              g.globalCompositeOperation = "destination-over";
+              g.fillStyle = "#fff";
+              g.fillRect(0, 0, width, height);
+              out = c.toDataURL("image/jpeg", 0.85);
+            }
+            if (B.safeLogo(out)) return resolve(out);
+          }
+          reject(new Error("too big"));
+        } catch (e) {
+          reject(e);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error("unreadable"));
+      };
+      img.src = url;
+    });
+  }
+
+  async function chooseFile(file) {
+    const v = B.validateFile(file);
+    if (!v.ok) return toast(v.error);
+    try {
+      const logo = await shrink(file);
+      await POSDB.put("settings", { key: "businessLogo", value: logo });
+      await load();
+      toast("Logo saved.");
+    } catch (e) {
+      toast("We could not use that picture. Try a different one.");
+    }
+  }
+
+  async function removeLogo() {
+    await POSDB.remove("settings", "businessLogo");
+    await load();
+    toast("Logo removed.");
+  }
+
+  function init() {
+    // Show the cached copy straight away, before the database is ready.
+    current = readCache();
+    paintAll();
+    const input = document.getElementById("logoFile");
+    if (input)
+      input.addEventListener("change", async () => {
+        const f = input.files && input.files[0];
+        input.value = "";
+        if (f) await chooseFile(f);
+      });
+    const rm = document.getElementById("logoRemove");
+    if (rm) rm.addEventListener("click", removeLogo);
+  }
+
+  return { init, render, load, decorateReceipt, paintMark };
+})();
+window.BrandUI = BrandUI;
+BrandUI.init();

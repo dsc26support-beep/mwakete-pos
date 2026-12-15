@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-15
+- Store logo and name: in Business setup the owner can add a logo (PNG, JPG or WebP; shrunk to 256 px and kept on the device). It replaces the "M" in the header, shows above receipts and invoices on screen, and shows on the sign-in panel. With no logo the store's initials show in a circle; with no name the usual "M" stays. The header shows the store name with "Mwakete POS" beneath. A copy of the name and logo is kept in the browser so the first screen can show it before the database opens. SVG files are refused. Backups include the logo and refuse an unsafe one on restore. Nothing is sent to any server (automatic sync with mwakete.com is a separate, later step).
+
 ## 2026-12-14
 - Install pop-up: when the POS is opened in a browser and is not installed, a pop-up in the middle of the screen asks "Install Mwakete POS?" with Install and Not now. Install starts the browser's own install prompt. Not now closes it for that visit and it asks again next visit. iPhone/iPad and Android browsers that have no one-tap install see the steps (Share, then Add to Home Screen) with a Got it button instead. Never shown inside the installed app, and not shown on desktop browsers that cannot install apps. Cache v37.
 - Help & guides: two new official guides under Security, "Privacy: what the POS keeps" and "Using Mwakete POS: the rules" (plain language, matching mwakete.com/privacy.html and terms.html, section Mwakete POS). Operator MainKT Enterprise; sales and customer records kept indefinitely; wording flagged for legal review. No behaviour change. Service worker cache v36.

@@ -81,6 +81,17 @@ const BackupCore = (() => {
     // A record's sync state must be one the app knows, so a file cannot mark records as already confirmed by a server they never reached.
     if (r.syncStatus !== undefined && !STATUSES.includes(r.syncStatus))
       return "has an unknown sync state";
+    // A restored logo must be a small PNG/JPEG/WebP picture, never anything else (BrandCore.safeLogo rule).
+    if (
+      store === "settings" &&
+      key === "businessLogo" &&
+      !(
+        typeof r.value === "string" &&
+        r.value.length <= 400000 &&
+        /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(r.value)
+      )
+    )
+      return "has an unsafe value";
     if (store === "settings" && (key === "businessName" || key === "currency"))
       if (!noControl(r.value) || r.value.length > 100)
         return "has an unsafe value";

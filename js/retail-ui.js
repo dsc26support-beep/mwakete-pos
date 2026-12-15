@@ -143,6 +143,7 @@ const RetailUI = (() => {
         ? await InvoiceUI.textFor(sale)
         : R.buildReceiptText(sale, name?.value || "Mwakete POS", cust);
     $("receiptBody").innerHTML = R.receiptHtml(lastReceipt);
+    if (window.BrandUI) BrandUI.decorateReceipt();
     $("receiptPanel").dataset.saleId = sale.id;
     if ($("receiptRefund")) $("receiptRefund").hidden = false;
     if ($("receiptDelivery")) $("receiptDelivery").hidden = !sale.invoice;
@@ -154,6 +155,7 @@ const RetailUI = (() => {
   function showText(text) {
     lastReceipt = text;
     $("receiptBody").innerHTML = R.receiptHtml(text);
+    if (window.BrandUI) BrandUI.decorateReceipt();
     $("receiptPanel").dataset.saleId = "";
     if ($("receiptRefund")) $("receiptRefund").hidden = true;
     if ($("receiptDelivery")) $("receiptDelivery").hidden = true;

@@ -73,7 +73,7 @@ Run everything with these (each prints its own pass/fail count):
 
 | What | Command | Needs |
 | --- | --- | --- |
-| Unit tests (349) | `npm test` | Node 20+ |
+| Unit tests (394) | `npm test` | Node 20+ |
 | Browser suites (19: tiers, wholesale, invoices, refunds, register, stock, trade, CSV, resilience, backup, checkout, catalogue, transactions, delivery, analytics, security, scan, PWA, onboarding) | `NODE_PATH=$(npm root -g) npm run test:e2e` | Playwright + Chromium |
 | Firestore rules, emulator (50, including staff roles) | `cd tests/rules && npm install && npm test` | Java 11+ |
 | Cloud flows, owner + cashier, emulators | `NODE_PATH=$(npm root -g) npx -y firebase-tools@latest emulators:exec --only auth,firestore --project mwakete-pos "node tests/e2e/firebase-cloud.e2e.js"` | Playwright, Java 11+ |
@@ -84,6 +84,7 @@ Automated accessibility checks catch only part of what matters. A person using a
 ## What the app does
 | Area | What is built | Where |
 | --- | --- | --- |
+| Store logo | Owner adds a logo (PNG/JPG/WebP, shrunk to 256 px, kept on the device) and name; shown in the header, on receipts and on the sign-in panel; store initials in a circle when there is no logo | Business setup |
 | Selling | Counter, Retail and Wholesale tills; discounts; barcode Enter-to-add; receipts; pack sizes; price lists | Quick sale |
 | Refunds | Partial or full refund of any sale as an append-only **credit note**; the sale is never changed; refunds can never add up to more than the sale; stock can be put back; an invoice on account is credited to the customer's account | Sales history → open a sale → Refund… |
 | Register | Open with a float, close with a count; expected cash = float + cash sales + cash payments − cash refunds; shift report; short/over shown | Register |

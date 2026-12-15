@@ -32,6 +32,7 @@ async function refresh() {
   if (window.AnalyticsUI) await AnalyticsUI.render();
   if (window.SecurityUI) await SecurityUI.render();
   if (window.PwaUI) await PwaUI.render();
+  if (window.BrandUI) await BrandUI.render();
   if (window.RegisterUI) await RegisterUI.render();
   if (window.StockUI) await StockUI.render();
   if (window.QuotesUI) await QuotesUI.render();
@@ -410,6 +411,7 @@ $("settingsForm").addEventListener("submit", async (e) => {
     key: "businessName",
     value: String(f.get("businessName")).trim(),
   });
+  if (window.BrandUI) await BrandUI.render();
   await POSDB.put("settings", {
     key: "currency",
     value: String(f.get("currency")).trim().toUpperCase(),
