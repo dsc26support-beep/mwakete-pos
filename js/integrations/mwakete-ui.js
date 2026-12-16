@@ -17,20 +17,18 @@ const MwaketeUI = (() => {
     const s = await MwaketeIntegration.status();
     $("mwStatus").textContent = s.connected ? "Connected" : "Not connected";
     $("mwReason").textContent = s.reason;
-    $("mwNeeds").innerHTML = MwaketeIntegration.requirements
-      .map((r) => `<li>${esc(r)}</li>`)
-      .join("");
+    // The marketplace API is known now (funnel Milestones A/B), so there is no
+    // "what the team must supply" list any more.
+    if ($("mwNeeds")) $("mwNeeds").innerHTML = "";
     $("mwConnect").disabled = !s.configured;
     $("mwDisconnect").disabled = !s.connected;
   }
   async function init() {
     await render();
     $("mwConnect").addEventListener("click", async () => {
-      try {
-        await MwaketeIntegration.authenticate();
-      } catch (e) {
-        toast(e.message);
-      }
+      // The adapter is ready (Milestone B); the full "Sign in with your Mwakete
+      // account" flow + catalogue copy lands in the next update (Milestone C).
+      toast("Signing in with your Mwakete account is coming in the next update.");
     });
     $("mwDisconnect").addEventListener("click", async () => {
       await MwaketeIntegration.disconnect();
