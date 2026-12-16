@@ -1,41 +1,196 @@
-/* Setup screen for the optional Mwakete Marketplace link. It is honest about being not connected. */
+/* Setup screen for the Mwakete Marketplace link (funnel Milestone C).
+ *
+ * Flow when the vendor taps "Connect to Mwakete":
+ *   1. get this device's Firebase ID token (FirebaseBackend.getIdToken);
+ *   2. MwaketeIntegration.signIn(idToken)        -> marketplace customer session;
+ *   3. MwaketeIntegration.ownerFromCustomer(...)  -> owner session, OR a 2FA
+ *      step-up (an emailed one-time code), OR noStore;
+ *   4. on a step-up, the code box collects the code -> verifyLoginCode -> owner
+ *      session.
+ * Once connected, "Import my online catalogue" pulls the vendor's listings
+ * (listOwnerProducts) into the POS products store (posImportRecord + POSDB).
+ * The owner session is held in memory for this screen only - nothing secret is
+ * stored on the device.
+ */
 const MwaketeUI = (() => {
   const $ = (id) => document.getElementById(id);
-  const esc = (s) =>
-    String(s).replace(
-      /[&<>"']/g,
-      (c) =>
-        ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          '"': "&quot;",
-          "'": "&#39;",
-        })[c],
-    );
+
+  // Held for this screen only (not persisted): the vendor's owner session once
+  // connected, and the pending token while an emailed 2FA code is awaited.
+  let ownerSession = null;
+  let pendingToken = null;
+
+  const say = (msg) => {
+    const el = $("mwReason");
+    if (el) el.textContent = msg;
+  };
+  const show = (id, on) => {
+    const el = $(id);
+    if (el) el.classList.toggle("hidden", !on);
+  };
+  const storeNameOf = (owner) =>
+    (owner && (owner.StoreName || owner.storeName)) || "your store";
+
   async function render() {
-    const s = await MwaketeIntegration.status();
-    $("mwStatus").textContent = s.connected ? "Connected" : "Not connected";
-    $("mwReason").textContent = s.reason;
+    const connected = !!ownerSession;
+    $("mwStatus").textContent = connected ? "Connected" : "Not connected";
+    if (!connected && !pendingToken) {
+      const s = await MwaketeIntegration.status();
+      say(s.reason);
+      $("mwConnect").disabled = !s.configured;
+    } else {
+      $("mwConnect").disabled = true;
+    }
+    $("mwDisconnect").disabled = !connected;
+    show("mwTwoFA", !!pendingToken);
+    show("mwImportRow", connected);
     // The marketplace API is known now (funnel Milestones A/B), so there is no
     // "what the team must supply" list any more.
     if ($("mwNeeds")) $("mwNeeds").innerHTML = "";
-    $("mwConnect").disabled = !s.configured;
-    $("mwDisconnect").disabled = !s.connected;
   }
+
+  // Step 3/4: turn a customer session into an owner session, handling the three
+  // answers the marketplace can give.
+  async function openStore(result) {
+    if (result.noStore) {
+      say(
+        "This Mwakete account has no store yet. Create your store on mwakete.com, then connect again.",
+      );
+      return;
+    }
+    if (result.twoFactorRequired) {
+      pendingToken = result.pendingToken;
+      say("We emailed you a one-time code. Enter it below to finish connecting.");
+      await render();
+      const box = $("mwCode");
+      if (box) box.focus();
+      return;
+    }
+    ownerSession = { ownerToken: result.ownerToken, owner: result.owner || null };
+    pendingToken = null;
+    say(
+      "Connected as " +
+        storeNameOf(ownerSession.owner) +
+        ". Import your online catalogue below whenever you like.",
+    );
+    toast("Connected to Mwakete.");
+    await render();
+  }
+
+  async function onConnect() {
+    $("mwConnect").disabled = true;
+    try {
+      say("Signing in with your Mwakete account…");
+      let idToken;
+      try {
+        idToken = await FirebaseBackend.getIdToken();
+      } catch (e) {
+        say("Sign in to the POS with your account first, then connect to Mwakete.");
+        toast("Sign in to the POS first.");
+        return;
+      }
+      const si = await MwaketeIntegration.signIn(idToken);
+      if (si.linkRequired) {
+        say(
+          "Open mwakete.com and sign in with this account once to link it, then connect again.",
+        );
+        return;
+      }
+      await openStore(await MwaketeIntegration.ownerFromCustomer(si.customerToken));
+    } catch (e) {
+      say((e && e.message) || "Could not connect to Mwakete. Please try again.");
+      toast("Could not connect to Mwakete.");
+    } finally {
+      await render();
+    }
+  }
+
+  async function onVerify() {
+    const box = $("mwCode");
+    const code = ((box && box.value) || "").trim();
+    if (!code) return;
+    $("mwVerify").disabled = true;
+    try {
+      await openStore(await MwaketeIntegration.verifyLoginCode(pendingToken, code));
+      if (ownerSession && box) box.value = "";
+    } catch (e) {
+      say((e && e.message) || "That code did not work. Please try again.");
+      toast("That code did not work.");
+    } finally {
+      const v = $("mwVerify");
+      if (v) v.disabled = false;
+      await render();
+    }
+  }
+
+  async function onImport() {
+    if (!ownerSession) return;
+    $("mwImport").disabled = true;
+    const status = $("mwImportStatus");
+    const note = (m) => {
+      if (status) status.textContent = m;
+    };
+    note("Fetching your online catalogue…");
+    try {
+      const items = await MwaketeIntegration.listOwnerProducts(ownerSession.ownerToken);
+      const existing = await POSDB.all("products");
+      const byMw = new Map();
+      existing.forEach((p) => {
+        if (p && p.mwaketeProductId) byMw.set(String(p.mwaketeProductId), p);
+      });
+      let added = 0;
+      let updated = 0;
+      for (const it of items) {
+        if (!it.mwaketeProductId) continue; // every listing has one; skip anything odd
+        const prev = byMw.get(String(it.mwaketeProductId)) || null;
+        await POSDB.put("products", MwaketeIntegration.posImportRecord(it, prev));
+        prev ? updated++ : added++;
+      }
+      const summary =
+        items.length === 0
+          ? "Your online store has no products to import yet."
+          : added + " added, " + updated + " updated. Open Products to see them.";
+      note(summary);
+      toast("Catalogue imported: " + added + " added, " + updated + " updated.");
+      if (window.CatalogueUI && typeof CatalogueUI.render === "function") {
+        try {
+          CatalogueUI.render();
+        } catch (e) {
+          /* the Products screen re-renders itself when next opened */
+        }
+      }
+    } catch (e) {
+      note((e && e.message) || "Could not import your catalogue. Please try again.");
+      toast("Could not import your catalogue.");
+    } finally {
+      $("mwImport").disabled = false;
+    }
+  }
+
+  async function onDisconnect() {
+    ownerSession = null;
+    pendingToken = null;
+    await MwaketeIntegration.disconnect();
+    say("Disconnected. Your POS data is untouched.");
+    toast("Disconnected from Mwakete.");
+    await render();
+  }
+
   async function init() {
     await render();
-    $("mwConnect").addEventListener("click", async () => {
-      // The adapter is ready (Milestone B); the full "Sign in with your Mwakete
-      // account" flow + catalogue copy lands in the next update (Milestone C).
-      toast("Signing in with your Mwakete account is coming in the next update.");
-    });
-    $("mwDisconnect").addEventListener("click", async () => {
-      await MwaketeIntegration.disconnect();
-      await render();
-      toast("Nothing was connected.");
-    });
+    $("mwConnect").addEventListener("click", onConnect);
+    $("mwDisconnect").addEventListener("click", onDisconnect);
+    const v = $("mwVerify");
+    if (v) v.addEventListener("click", onVerify);
+    const code = $("mwCode");
+    if (code)
+      code.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") onVerify();
+      });
+    const imp = $("mwImport");
+    if (imp) imp.addEventListener("click", onImport);
   }
+
   return { init, render };
 })();
 if (typeof window !== "undefined") window.MwaketeUI = MwaketeUI;

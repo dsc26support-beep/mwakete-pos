@@ -87,8 +87,38 @@ function marketplaceToPosProduct(m) {
   };
 }
 
+/* A listing (already POS-shaped by marketplaceToPosProduct) -> the record to
+ * store in the POS "products" store on import (funnel Milestone C). Pure, so
+ * it is unit-tested without the DB. Rules:
+ *  - idempotent id derived from the marketplace id, so a re-import overwrites
+ *    the same record instead of duplicating it;
+ *  - the POS is the STOCK authority (owner decision), so an existing device
+ *    stock count is kept on re-import and seeded from the marketplace only on
+ *    first import;
+ *  - the marketplace is the CATALOGUE source, so name/price/category/image come
+ *    from it each time;
+ *  - local-only fields (cost price, reorder level, unit, ...) are preserved by
+ *    merging over the previous record. */
+function posImportRecord(p, prev) {
+  p = p || {};
+  prev = prev || null;
+  return Object.assign({}, prev || {}, {
+    id: (prev && prev.id) || "mw_" + String(p.mwaketeProductId || ""),
+    mwaketeProductId: String(p.mwaketeProductId || ""),
+    name: p.name || "",
+    price: Number(p.price) || 0,
+    stock: prev ? prev.stock : Number(p.stock) || 0,
+    sku: p.barcode || (prev && prev.sku) || "",
+    barcode: p.barcode || (prev && prev.barcode) || "",
+    category: p.category || (prev && prev.category) || "",
+    image: p.image || (prev && prev.image) || "",
+    unit: (prev && prev.unit) || "each",
+  });
+}
+
 const MwaketeIntegration = {
   MWAKETE_API_URL: MWAKETE_API_URL,
+  posImportRecord: posImportRecord,
   call: callMwakete,
   posToMarketplaceProduct: posToMarketplaceProduct,
   marketplaceToPosProduct: marketplaceToPosProduct,

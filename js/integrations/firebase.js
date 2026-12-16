@@ -590,6 +590,13 @@ const FirebaseBackend = (() => {
       notify();
       return !!user.emailVerified;
     },
+    // The current user's Firebase ID token, used to sign in to the Mwakete
+    // marketplace (funnel Milestone C: MwaketeIntegration.signIn verifies it).
+    // Throws via needUser() when nobody is signed in on this device.
+    async getIdToken() {
+      needUser();
+      return user.getIdToken();
+    },
     /* ----- roles ----- */
     setBusiness(id) {
       businessId = id || null;

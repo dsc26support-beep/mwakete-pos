@@ -363,9 +363,11 @@
         <p class="eyebrow">OPTIONAL</p><h2>Mwakete Marketplace link</h2>
         <p>Status: <strong id="mwStatus">Not connected</strong></p>
         <p id="mwReason" class="muted"></p>
-        <p class="hint">This POS works fully without Mwakete: sales, stock and customers stay in your own business account. Selling through the marketplace would need these from the Mwakete team:</p>
+        <p class="hint">This POS works fully without Mwakete: sales, stock and customers stay in your own business account. Connecting lets you sign in with your Mwakete account and import your online catalogue.</p>
         <ul id="mwNeeds" class="hint"></ul>
         <div class="row-actions"><button id="mwConnect" class="button primary" type="button" disabled>Connect to Mwakete</button><button id="mwDisconnect" class="button secondary" type="button" disabled>Disconnect</button></div>
+        <div id="mwTwoFA" class="row-actions hidden"><input id="mwCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Email code" aria-label="One-time code from your email"><button id="mwVerify" class="button primary" type="button">Verify code</button></div>
+        <div id="mwImportRow" class="row-actions hidden"><button id="mwImport" class="button secondary" type="button">Import my online catalogue</button><span id="mwImportStatus" class="muted" aria-live="polite"></span></div>
       </div>
       <div class="panel setup-panel" id="syncPanel">
         <p class="eyebrow">SYNC</p><h2>Sync history</h2>
