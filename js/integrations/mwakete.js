@@ -1,134 +1,168 @@
-/* Mwakete marketplace integration boundary.
- * Implement only against verified, existing Mwakete APIs and authentication.
- * Never create a second marketplace customer, seller, order or inventory authority.
+/* Mwakete Marketplace integration adapter (funnel Milestone B).
  *
- * STATUS: NOT CONNECTED. The Mwakete API contract (endpoints, authentication, tenancy rules) has not been supplied,
- * so nothing here calls any network address. Every method refuses with a clear reason instead of guessing.
- * The POS works fully on its own without this adapter. See docs/MWAKETE_INTEGRATION.md for what is needed to connect it. */
+ * Talks to the mwakete.com Apps Script backend the SAME cross-origin way the
+ * marketplace's own site does: a `text/plain` POST of `{action, ...}` to the
+ * /exec URL. text/plain is a "simple" request, so the browser sends no CORS
+ * preflight (Apps Script web apps don't answer preflights). The base URL is a
+ * public value, not a secret.
+ *
+ * Sign-in uses the POS's own Firebase ID token: the marketplace verifies it
+ * (FirebaseAuth.gs -> firebaseSignIn) and returns a customer session, which
+ * bridges to an owner session (ownerFromCustomer) for the vendor's own store.
+ *
+ * This is NOT a second source of truth. Products and stock stay the
+ * marketplace's; this copies between the two on the vendor's explicit request
+ * (Milestones C/D), and keeps them in step later (Milestone E). Every method is
+ * a thin wrapper over an existing, verified marketplace action.
+ */
+const MWAKETE_API_URL =
+  "https://script.google.com/macros/s/AKfycby70Y4gCJtA5g2-4hKjdKoAxSJG22T0Tm_9bgup4fmPyid8YVdoYr23BbkB6Nh-kaSn/exec";
+
+/* One call to the marketplace. Returns the parsed JSON, or throws an Error with
+ * a `code` ("network" | "http" | "parse" | "rejected"). `opts.baseUrl` overrides
+ * the URL (tests). `opts.fetchImpl` overrides fetch (tests). */
+async function callMwakete(action, body, opts) {
+  opts = opts || {};
+  const url = opts.baseUrl || MWAKETE_API_URL;
+  if (!url) throw Object.assign(new Error("Mwakete is not configured."), { code: "config" });
+  const doFetch = opts.fetchImpl || (typeof fetch === "function" ? fetch.bind(globalThis) : null);
+  if (!doFetch) throw Object.assign(new Error("No way to reach the network."), { code: "network" });
+
+  const payload = Object.assign({ action: action }, body || {});
+  let res;
+  try {
+    res = await doFetch(url, {
+      method: "POST",
+      // text/plain keeps this a "simple" request (no CORS preflight); the
+      // marketplace reads the body as JSON (same as its own api.js).
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+    });
+  } catch (e) {
+    throw Object.assign(new Error("Could not reach Mwakete. Check your connection and try again."), { code: "network" });
+  }
+  if (!res.ok) throw Object.assign(new Error("Mwakete is busy. Please try again."), { code: "http", status: res.status });
+  let data;
+  try {
+    data = await res.json();
+  } catch (e) {
+    throw Object.assign(new Error("Mwakete sent a response the POS could not read."), { code: "parse" });
+  }
+  if (data && data.ok === false) {
+    throw Object.assign(new Error(data.error || "Mwakete rejected the request."), { code: "rejected", data: data });
+  }
+  return data;
+}
+
+/* ---- Catalogue mapping (one place; both directions) ---------------------- */
+/* POS product -> marketplace createProduct body. Cost price and the photo are
+ * handled separately (cost stays on the device; the photo is uploaded via
+ * uploadProductPhoto in Milestone D). */
+function posToMarketplaceProduct(p) {
+  p = p || {};
+  return {
+    name: p.name || "",
+    price: p.price,
+    stock: p.stock,
+    barcode: p.barcode || p.sku || "",
+    category: p.category || "",
+    qtyBreaks: Array.isArray(p.qtyBreaks) ? p.qtyBreaks : [],
+  };
+}
+
+/* Marketplace listing -> POS product. The image is a cloud (Cloudinary) URL;
+ * the POS shows it. Cost price is never sent by the marketplace, so it stays
+ * unset here. `mwaketeProductId` is kept for the idempotency map. */
+function marketplaceToPosProduct(m) {
+  m = m || {};
+  return {
+    name: m.name || m.Name || "",
+    price: Number(m.price != null ? m.price : m.Price || 0),
+    stock: Number(m.stock != null ? m.stock : m.Stock || 0),
+    barcode: m.barcode || m.Barcode || "",
+    category: m.category || m.Category || "",
+    image: m.imageUrl || m.ImageUrl || m.image || "",
+    qtyBreaks: Array.isArray(m.qtyBreaks) ? m.qtyBreaks : [],
+    mwaketeProductId: String(m.productId || m.ProductId || ""),
+  };
+}
+
 const MwaketeIntegration = {
-  // What must be supplied by the Mwakete team before real code can be written (shown on the Setup screen).
-  requirements: [
-    "The documented identity / sign-in service for sellers, and how a POS device is authorised for one store",
-    "The documented catalogue and inventory endpoints (read products, read and change stock) and their data shapes",
-    "The documented order / sale submission endpoint, with an idempotency key rule, and error codes",
-    "Which store (tenant) a seller owns, and the rule that keeps marketplace data apart from independent-business data",
-    "A test environment and test accounts, so nothing is tried on the live marketplace",
-  ],
-  async status() {
-    return {
-      connected: false,
-      configured: false,
-      reason:
-        "The Mwakete API details have not been supplied yet, so this POS runs on its own. Nothing is sent to Mwakete.",
-    };
-  },
-  async authenticate() {
-    throw new Error(
-      "Mwakete sign-in is not configured. It needs the existing Mwakete identity service; no separate login is created here.",
-    );
-  },
-  async disconnect() {
-    // Nothing is connected, so there is nothing to undo; kept so the screen's Disconnect button has one honest answer.
-    return { connected: false, changed: false };
-  },
-  async getCatalogue() {
-    throw new Error("Mwakete catalogue API is not configured.");
-  },
-  async submitSale() {
-    throw new Error("Mwakete sales API is not configured.");
+  MWAKETE_API_URL: MWAKETE_API_URL,
+  call: callMwakete,
+  posToMarketplaceProduct: posToMarketplaceProduct,
+  marketplaceToPosProduct: marketplaceToPosProduct,
+
+  configured() {
+    return !!MWAKETE_API_URL;
   },
 
-  /* READY-TO-FILL ADAPTER (draft, UNVERIFIED against any real Mwakete API).
-   * `create(cfg)` returns a working adapter only when every field of the contract in docs/MWAKETE_INTEGRATION.md has been
-   * supplied: cfg = {baseUrl (https), storeId, getToken: async () => string, fetchImpl?}. Nothing in the app calls create(),
-   * so the POS stays disconnected until the real endpoints are written in and reviewed. The paths below are PLACEHOLDERS
-   * named after the contract template, not Mwakete's real endpoints. Tests run it against a fake server only. */
-  create(cfg) {
-    const bad = [];
-    if (!cfg || typeof cfg !== "object") bad.push("config");
-    else {
-      if (
-        !/^https:\/\/[a-z0-9.-]+(:\d+)?(\/[A-Za-z0-9._~\/-]*)?$/i.test(
-          String(cfg.baseUrl || ""),
-        )
-      )
-        bad.push("baseUrl (https)");
-      if (!/^[A-Za-z0-9_-]{3,64}$/.test(String(cfg.storeId || "")))
-        bad.push("storeId");
-      if (typeof cfg.getToken !== "function") bad.push("getToken");
-    }
-    if (bad.length)
-      throw new Error(
-        "Mwakete is not configured. Missing or invalid: " +
-          bad.join(", ") +
-          ".",
-      );
-    const base = cfg.baseUrl.replace(/\/+$/, "");
-    const doFetch =
-      cfg.fetchImpl ||
-      (typeof fetch === "function" ? fetch.bind(globalThis) : null);
-    if (!doFetch) throw new Error("No way to reach the network.");
-    // Marketplace data is addressed only by the marketplace store id; independent-business ids never go in a request.
-    const call = async (method, path, body, key) => {
-      const token = await cfg.getToken();
-      if (!token)
-        throw Object.assign(new Error("Not signed in to Mwakete."), {
-          code: "auth",
-        });
-      const headers = {
-        authorization: "Bearer " + token,
-        "content-type": "application/json",
-        "x-store-id": cfg.storeId,
-      };
-      if (key) headers["idempotency-key"] = String(key).slice(0, 80);
-      const res = await doFetch(base + path, {
-        method,
-        headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
-      if (res.status === 401 || res.status === 403)
-        throw Object.assign(new Error("Mwakete refused this device."), {
-          code: "auth",
-        });
-      if (res.status === 409) return { duplicate: true }; // same idempotency key: already recorded
-      if (res.status >= 500 || res.status === 429)
-        throw Object.assign(new Error("Mwakete is busy. Try again."), {
-          code: "retry",
-        });
-      if (!res.ok)
-        throw Object.assign(
-          new Error("Mwakete rejected the request (" + res.status + ")."),
-          { code: "rejected" },
-        );
-      return res.json();
-    };
+  async status() {
     return {
-      configured: true,
-      async status() {
-        try {
-          await call("GET", "/status");
-          return { connected: true, configured: true, reason: "" };
-        } catch (e) {
-          return { connected: false, configured: true, reason: e.message };
-        }
-      },
-      getCatalogue: () => call("GET", "/catalogue"),
-      submitSale: (sale) => {
-        if (!sale || !sale.id) throw new Error("A sale needs an id.");
-        // The sale id is the idempotency key, so a retry after a lost answer can never record the sale twice.
-        return call(
-          "POST",
-          "/sales",
-          {
-            id: sale.id,
-            createdAt: sale.createdAt,
-            total: sale.total,
-            items: sale.items,
-          },
-          sale.id,
-        );
-      },
+      connected: false, // a session is established per sign-in (Milestones C/D)
+      configured: this.configured(),
+      reason: this.configured()
+        ? "Sign in with your Mwakete account on the Setup screen to connect your online store."
+        : "Mwakete is not configured yet.",
     };
   },
+
+  async disconnect() {
+    return { connected: false, changed: false };
+  },
+
+  /* Sign in with the POS's Firebase ID token. Returns the marketplace CUSTOMER
+   * session token (threaded into the owner bridge + registerStore). */
+  async signIn(idToken, opts) {
+    if (!idToken) throw Object.assign(new Error("No sign-in token."), { code: "auth" });
+    const r = await callMwakete("firebaseSignIn", { idToken: idToken }, opts);
+    if (!r || !r.token) {
+      // linkRequired / verifyPending etc. are account states the UI handles.
+      if (r && r.linkRequired) return { linkRequired: true, provider: r.provider, providerLinkToken: r.providerLinkToken };
+      throw Object.assign(new Error("Mwakete sign-in did not return a session."), { code: "auth" });
+    }
+    return { customerToken: r.token, customer: r.customer || null };
+  },
+
+  /* Bridge a customer session to the vendor's OWNER session. Returns
+   * { ownerToken, owner } or { noStore: true } if the account has no store. */
+  async ownerFromCustomer(customerToken, opts) {
+    const r = await callMwakete("ownerFromCustomer", { customerToken: customerToken }, opts);
+    if (r && r.noStore) return { noStore: true };
+    if (!r || !r.token) throw Object.assign(new Error("Could not open your Mwakete store."), { code: "auth" });
+    return { ownerToken: r.token, owner: r.owner || null };
+  },
+
+  /* Create the vendor's online store (Milestone D). form: { storeName, phone,
+   * messenger, storeType, about }. The caller passes a customer session. */
+  async registerStore(customerToken, form, opts) {
+    const body = Object.assign({ customerToken: customerToken }, form || {});
+    return callMwakete("registerOwner", body, opts);
+  },
+
+  /* Read the vendor's own catalogue (Milestone C). Returns POS-shaped products
+   * (image is a cloud URL). */
+  async listOwnerProducts(ownerToken, opts) {
+    const r = await callMwakete("listOwnerProducts", { token: ownerToken }, opts);
+    const items = (r && (r.products || r.items)) || [];
+    return items.map(marketplaceToPosProduct);
+  },
+
+  /* Create (or update) one marketplace listing from a POS product (Milestone D).
+   * Returns the new/updated marketplace product id (for the photo + id map). */
+  async createProduct(ownerToken, product, opts) {
+    const body = Object.assign({ token: ownerToken }, posToMarketplaceProduct(product));
+    if (product && product.mwaketeProductId) body.productId = product.mwaketeProductId; // update in place
+    const r = await callMwakete("createProduct", body, opts);
+    return (r && (r.productId || (r.product && (r.product.productId || r.product.ProductId)))) || null;
+  },
+
+  /* Upload one product's photo to the marketplace image store (Milestone D).
+   * dataUrl is the POS's on-device base64 photo (product.image). */
+  async uploadProductPhoto(ownerToken, productId, dataUrl, opts) {
+    if (!dataUrl) return null;
+    return callMwakete("uploadProductPhoto", { token: ownerToken, productId: productId, image: dataUrl }, opts);
+  },
 };
+
 if (typeof module !== "undefined") module.exports = MwaketeIntegration;

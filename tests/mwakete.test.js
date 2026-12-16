@@ -2,184 +2,141 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-
-// Any network call from the adapter would be a bug: it has no verified API to call.
-let calls = 0;
-global.fetch = () => {
-  calls++;
-  throw new Error("network call");
-};
-global.XMLHttpRequest = function () {
-  calls++;
-};
 const M = require("../js/integrations/mwakete.js");
 
-test("the Mwakete adapter reports not connected and says why", async () => {
-  const s = await M.status();
-  assert.equal(s.connected, false);
-  assert.equal(s.configured, false);
-  assert.match(s.reason, /not been supplied|runs on its own/i);
-});
-
-test("every action refuses with a clear message and never touches the network", async () => {
-  for (const fn of ["authenticate", "getCatalogue", "submitSale"])
-    await assert.rejects(() => M[fn]({ any: "thing" }), /not configured/i, fn);
-  assert.deepEqual(await M.disconnect(), { connected: false, changed: false });
-  assert.equal(calls, 0);
-});
-
-test("the needs list names what the Mwakete team must supply", () => {
-  assert.ok(M.requirements.length >= 4);
-  const text = M.requirements.join(" ").toLowerCase();
-  for (const word of [
-    "identity",
-    "catalogue",
-    "idempotency",
-    "tenant",
-    "test environment",
-  ])
-    assert.ok(text.includes(word), word);
-});
-
-const fakeServer = (script = {}) => {
+/* A fake fetch that records requests and returns canned marketplace responses
+ * keyed by action. The adapter accepts opts.fetchImpl + opts.baseUrl, so no
+ * global mocking is needed. A response object is the parsed marketplace JSON;
+ * the __http / __status / __throw / __badjson keys steer transport failures. */
+function harness(byAction) {
   const calls = [];
   const fetchImpl = async (url, init) => {
-    calls.push({
-      url,
-      method: init.method,
-      headers: init.headers,
-      body: init.body ? JSON.parse(init.body) : undefined,
-    });
-    const r = script[
-      init.method + " " + new URL(url).pathname.replace(/^\/api/, "")
-    ] || { status: 200, json: { ok: true } };
+    const body = JSON.parse(init.body);
+    calls.push({ url, init, body });
+    const r = (byAction && byAction[body.action]) || { ok: true };
+    if (r.__throw) throw new Error("network down");
     return {
-      status: r.status,
-      ok: r.status >= 200 && r.status < 300,
-      json: async () => r.json,
+      ok: r.__http !== undefined ? r.__http : true,
+      status: r.__status || 200,
+      json: async () => {
+        if (r.__badjson) throw new Error("bad json");
+        return r;
+      },
     };
   };
-  return { calls, fetchImpl };
-};
-const cfg = (fetchImpl, extra = {}) => ({
-  baseUrl: "https://example.test/api",
-  storeId: "store_123",
-  getToken: async () => "tok",
-  fetchImpl,
-  ...extra,
+  return { fetchImpl, calls };
+}
+const opts = (h) => ({ fetchImpl: h.fetchImpl, baseUrl: "https://example.test/exec" });
+
+test("call: posts text/plain JSON with the action to the base url", async () => {
+  const h = harness({ ping: { ok: true, pong: 1 } });
+  const data = await M.call("ping", { a: 1 }, opts(h));
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].url, "https://example.test/exec");
+  assert.equal(h.calls[0].init.method, "POST");
+  assert.match(h.calls[0].init.headers["Content-Type"], /text\/plain/);
+  assert.deepEqual(h.calls[0].body, { action: "ping", a: 1 });
+  assert.equal(data.pong, 1);
 });
 
-test("create() refuses missing or unsafe configuration and never touches the network", () => {
-  const before = calls;
-  for (const bad of [
-    undefined,
-    {},
-    { baseUrl: "http://x.test", storeId: "abc", getToken() {} },
-    { baseUrl: "https://x.test", storeId: "a b", getToken() {} },
-    { baseUrl: "https://x.test", storeId: "abc" },
-  ])
-    assert.throws(() => M.create(bad), /not configured/i);
-  assert.equal(calls, before);
+test("call: an ok:false response throws the marketplace message", async () => {
+  const h = harness({ x: { ok: false, error: "nope" } });
+  await assert.rejects(() => M.call("x", {}, opts(h)), /nope/);
 });
 
-test("a configured adapter sends the store id, the token and an idempotency key, and only to its base address", async () => {
-  const s = fakeServer();
-  const a = M.create(cfg(s.fetchImpl));
-  await a.submitSale({
-    id: "sale-1",
-    createdAt: 5,
-    total: 9,
-    items: [{ name: "Tea" }],
-    customerId: "local-only",
-    staffUid: "u1",
+test("call: a non-200, a network failure and bad JSON all throw, not silently pass", async () => {
+  await assert.rejects(() => M.call("x", {}, opts(harness({ x: { __http: false, __status: 500 } }))), /busy/i);
+  await assert.rejects(() => M.call("x", {}, opts(harness({ x: { __throw: true } }))), /reach Mwakete/i);
+  await assert.rejects(() => M.call("x", {}, opts(harness({ x: { __badjson: true } }))), /could not read/i);
+});
+
+test("signIn: posts firebaseSignIn with the id token, returns the customer token", async () => {
+  const h = harness({ firebaseSignIn: { ok: true, token: "ct1", customer: { CustomerId: "c1" } } });
+  const r = await M.signIn("idtok", opts(h));
+  assert.equal(h.calls[0].body.action, "firebaseSignIn");
+  assert.equal(h.calls[0].body.idToken, "idtok");
+  assert.equal(r.customerToken, "ct1");
+});
+
+test("signIn: an empty token refuses before any network call", async () => {
+  const h = harness({});
+  await assert.rejects(() => M.signIn("", opts(h)));
+  assert.equal(h.calls.length, 0);
+});
+
+test("ownerFromCustomer: threads the customer token, returns the owner token", async () => {
+  const h = harness({ ownerFromCustomer: { ok: true, token: "ot1", owner: { OwnerId: "o1" } } });
+  const r = await M.ownerFromCustomer("ct1", opts(h));
+  assert.equal(h.calls[0].body.customerToken, "ct1");
+  assert.equal(r.ownerToken, "ot1");
+});
+
+test("ownerFromCustomer: a noStore answer is passed through (offer to create a store)", async () => {
+  const h = harness({ ownerFromCustomer: { ok: true, noStore: true } });
+  assert.deepEqual(await M.ownerFromCustomer("ct1", opts(h)), { noStore: true });
+});
+
+test("listOwnerProducts: returns POS-shaped products with the cloud image URL", async () => {
+  const h = harness({
+    listOwnerProducts: { ok: true, products: [{ productId: "p1", name: "Rice", price: 5, stock: 3, imageUrl: "http://img/1.jpg", barcode: "123" }] },
   });
-  const c = s.calls[0];
-  assert.equal(c.url, "https://example.test/api/sales");
-  assert.equal(c.headers["x-store-id"], "store_123");
-  assert.equal(c.headers.authorization, "Bearer tok");
-  assert.equal(c.headers["idempotency-key"], "sale-1");
-  assert.deepEqual(Object.keys(c.body).sort(), [
-    "createdAt",
-    "id",
-    "items",
-    "total",
-  ]);
-  assert.ok(
-    !JSON.stringify(c.body).includes("local-only"),
-    "independent-business customer ids are never sent",
-  );
+  const items = await M.listOwnerProducts("ot1", opts(h));
+  assert.equal(h.calls[0].body.token, "ot1");
+  assert.equal(items.length, 1);
+  assert.equal(items[0].name, "Rice");
+  assert.equal(items[0].image, "http://img/1.jpg");
+  assert.equal(items[0].mwaketeProductId, "p1");
 });
 
-test("errors are mapped: duplicate = already recorded, 5xx/429 = retry, 401/403 = auth, other 4xx = rejected", async () => {
-  const run = async (status) => {
-    const a = M.create(
-      cfg(fakeServer({ "POST /sales": { status, json: {} } }).fetchImpl),
-    );
-    try {
-      return await a.submitSale({ id: "s", total: 1, items: [] });
-    } catch (e) {
-      return e.code;
-    }
-  };
-  assert.deepEqual(await run(409), { duplicate: true });
-  assert.equal(await run(503), "retry");
-  assert.equal(await run(429), "retry");
-  assert.equal(await run(401), "auth");
-  assert.equal(await run(403), "auth");
-  assert.equal(await run(422), "rejected");
+test("createProduct: maps POS fields, threads the owner token, returns the new id", async () => {
+  const h = harness({ createProduct: { ok: true, productId: "np1" } });
+  const id = await M.createProduct("ot1", { name: "Tea", price: 2, stock: 9, sku: "T9", category: "Food", cost: 1, image: "data:image/jpeg;base64,x" }, opts(h));
+  const b = h.calls[0].body;
+  assert.equal(b.token, "ot1");
+  assert.equal(b.name, "Tea");
+  assert.equal(b.barcode, "T9"); // sku -> barcode
+  assert.equal(b.cost, undefined); // cost price is never sent (vendor-internal)
+  assert.equal(b.image, undefined); // the photo goes via uploadProductPhoto, not here
+  assert.equal(id, "np1");
 });
 
-test("no token means no request", async () => {
-  const s = fakeServer();
-  const a = M.create(cfg(s.fetchImpl, { getToken: async () => "" }));
-  await assert.rejects(
-    () => a.getCatalogue(),
-    (e) => e.code === "auth",
-  );
-  assert.equal(s.calls.length, 0);
+test("createProduct: an existing mwaketeProductId updates in place (idempotent re-run)", async () => {
+  const h = harness({ createProduct: { ok: true, productId: "p1" } });
+  await M.createProduct("ot1", { name: "Tea", price: 2, stock: 9, mwaketeProductId: "p1" }, opts(h));
+  assert.equal(h.calls[0].body.productId, "p1");
 });
 
-test("status() reports disconnected with the reason instead of throwing", async () => {
-  const a = M.create(
-    cfg(fakeServer({ "GET /status": { status: 503, json: {} } }).fetchImpl),
-  );
-  const st = await a.status();
-  assert.equal(st.connected, false);
-  assert.match(st.reason, /busy/i);
-  assert.equal(
-    (await M.create(cfg(fakeServer().fetchImpl)).status()).connected,
-    true,
-  );
+test("uploadProductPhoto: sends the data-url image; skips (no call) when empty", async () => {
+  const h = harness({ uploadProductPhoto: { ok: true } });
+  await M.uploadProductPhoto("ot1", "np1", "data:image/jpeg;base64,xxx", opts(h));
+  assert.equal(h.calls[0].body.productId, "np1");
+  assert.match(h.calls[0].body.image, /^data:image/);
+  assert.equal(await M.uploadProductPhoto("ot1", "np1", "", opts(h)), null);
+  assert.equal(h.calls.length, 1); // no second call for an empty photo
 });
 
-test("the app itself never calls create(): the POS stays disconnected", () => {
-  const dir = path.join(__dirname, "../js");
-  const offenders = [];
-  for (const f of fs.readdirSync(dir)) {
-    if (!f.endsWith(".js")) continue;
-    if (
-      /MwaketeIntegration\.create\(/.test(
-        fs.readFileSync(path.join(dir, f), "utf8"),
-      )
-    )
-      offenders.push(f);
-  }
-  assert.deepEqual(offenders, []);
+test("mapping: cost and photo never reach the marketplace body", () => {
+  const b = M.posToMarketplaceProduct({ name: "X", price: 1, stock: 2, sku: "S", cost: 9, image: "data:..." });
+  assert.equal(b.cost, undefined);
+  assert.equal(b.image, undefined);
+  assert.equal(b.barcode, "S");
 });
 
-test("the source contains no hard-coded Mwakete address or key", () => {
-  const src = fs.readFileSync(
-    path.join(__dirname, "../js/integrations/mwakete.js"),
-    "utf8",
-  );
-  assert.ok(
-    !/https?:\/\//.test(src.replace(/\/\*[\s\S]*?\*\//g, "")),
-    "no URL in code",
-  );
-  assert.ok(
-    // a key / secret / token ASSIGNED a literal value (reading one from getToken() is fine)
-    !/(api_?key|secret|token)\s*[:=]\s*["'`][^"'`]{6,}/i.test(
-      src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, ""),
-    ),
-  );
+test("status: reports configured now that the API url is known", async () => {
+  const s = await M.status();
+  assert.equal(s.configured, true);
+  assert.match(s.reason, /Sign in with your Mwakete account/i);
+});
+
+test("the adapter holds no secret or key (the public /exec URL is allowed)", () => {
+  const src = fs
+    .readFileSync(path.join(__dirname, "../js/integrations/mwakete.js"), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/.*$/gm, "");
+  assert.ok(!/(api_?key|secret|password)\s*[:=]\s*["'`][^"'`]{6,}/i.test(src), "no hard-coded secret");
+});
+
+test("the Setup screen no longer references removed adapter methods", () => {
+  const ui = fs.readFileSync(path.join(__dirname, "../js/integrations/mwakete-ui.js"), "utf8");
+  for (const gone of ["authenticate", "requirements", ".create("]) assert.ok(!ui.includes(gone), gone);
 });
