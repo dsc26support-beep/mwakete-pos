@@ -377,8 +377,14 @@
   const MAX_IMAGE_CHARS = 20000;
   const validImage = (s) =>
     typeof s === "string" &&
-    /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) &&
-    s.length <= MAX_IMAGE_CHARS;
+    // Either a base64 photo taken on this device (size-capped), OR an https
+    // image URL - the latter for listings imported from the Mwakete
+    // marketplace (funnel Milestone C), whose photos stay cloud-hosted rather
+    // than copied onto the device. http:, data:text/html, javascript: etc. stay
+    // rejected.
+    ((/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) &&
+      s.length <= MAX_IMAGE_CHARS) ||
+      (/^https:\/\/[^\s"'<>]+$/.test(s) && s.length <= 2048));
 
   const api = {
     UNITS,

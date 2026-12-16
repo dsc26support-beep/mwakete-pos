@@ -76,6 +76,26 @@ test("ownerFromCustomer: a noStore answer is passed through (offer to create a s
   assert.deepEqual(await M.ownerFromCustomer("ct1", opts(h)), { noStore: true });
 });
 
+test("ownerFromCustomer: a 2FA step-up is surfaced with its pending token (not thrown)", async () => {
+  const h = harness({ ownerFromCustomer: { ok: true, twoFactorRequired: true, pendingToken: "pend1" } });
+  assert.deepEqual(await M.ownerFromCustomer("ct1", opts(h)), { twoFactorRequired: true, pendingToken: "pend1" });
+});
+
+test("verifyLoginCode: posts the pending token + code, returns the owner token", async () => {
+  const h = harness({ verifyLoginCode: { ok: true, token: "ot2", owner: { OwnerId: "o2" } } });
+  const r = await M.verifyLoginCode("pend1", "123456", opts(h));
+  assert.equal(h.calls[0].body.action, "verifyLoginCode");
+  assert.equal(h.calls[0].body.pendingToken, "pend1");
+  assert.equal(h.calls[0].body.code, "123456");
+  assert.equal(r.ownerToken, "ot2");
+  assert.equal(r.owner.OwnerId, "o2");
+});
+
+test("verifyLoginCode: a wrong/expired code (rejected) throws, not silently passes", async () => {
+  const h = harness({ verifyLoginCode: { ok: false, error: "That code is wrong or expired." } });
+  await assert.rejects(() => M.verifyLoginCode("pend1", "000000", opts(h)), /wrong or expired/i);
+});
+
 test("listOwnerProducts: returns POS-shaped products with the cloud image URL", async () => {
   const h = harness({
     listOwnerProducts: { ok: true, products: [{ productId: "p1", name: "Rice", price: 5, stock: 3, imageUrl: "http://img/1.jpg", barcode: "123" }] },
@@ -86,6 +106,35 @@ test("listOwnerProducts: returns POS-shaped products with the cloud image URL", 
   assert.equal(items[0].name, "Rice");
   assert.equal(items[0].image, "http://img/1.jpg");
   assert.equal(items[0].mwaketeProductId, "p1");
+});
+
+test("posImportRecord: first import seeds the record with an idempotent id", () => {
+  const rec = M.posImportRecord(
+    { mwaketeProductId: "p1", name: "Rice", price: 5, stock: 10, barcode: "R1", image: "https://img/r.jpg" },
+    null,
+  );
+  assert.equal(rec.id, "mw_p1"); // derived from the marketplace id -> no duplicates on re-import
+  assert.equal(rec.stock, 10); // seeded from the marketplace on first import
+  assert.equal(rec.sku, "R1");
+  assert.equal(rec.barcode, "R1");
+  assert.equal(rec.image, "https://img/r.jpg");
+  assert.equal(rec.unit, "each");
+});
+
+test("posImportRecord: re-import keeps device stock + local fields, refreshes catalogue fields", () => {
+  const prev = { id: "mw_p1", mwaketeProductId: "p1", name: "Rice", price: 5, stock: 3, sku: "R1", costPrice: 2, reorderLevel: 4, unit: "kg" };
+  const rec = M.posImportRecord(
+    { mwaketeProductId: "p1", name: "Rice 2kg", price: 6, stock: 99, barcode: "R1", image: "https://img/r2.jpg" },
+    prev,
+  );
+  assert.equal(rec.id, "mw_p1");
+  assert.equal(rec.stock, 3); // POS is the stock authority: the device count is kept, not overwritten by 99
+  assert.equal(rec.costPrice, 2); // local-only field preserved
+  assert.equal(rec.reorderLevel, 4); // local-only field preserved
+  assert.equal(rec.unit, "kg"); // local unit kept
+  assert.equal(rec.name, "Rice 2kg"); // marketplace catalogue wins for name/price/image
+  assert.equal(rec.price, 6);
+  assert.equal(rec.image, "https://img/r2.jpg");
 });
 
 test("createProduct: maps POS fields, threads the owner token, returns the new id", async () => {

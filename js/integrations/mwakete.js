@@ -87,8 +87,38 @@ function marketplaceToPosProduct(m) {
   };
 }
 
+/* A listing (already POS-shaped by marketplaceToPosProduct) -> the record to
+ * store in the POS "products" store on import (funnel Milestone C). Pure, so
+ * it is unit-tested without the DB. Rules:
+ *  - idempotent id derived from the marketplace id, so a re-import overwrites
+ *    the same record instead of duplicating it;
+ *  - the POS is the STOCK authority (owner decision), so an existing device
+ *    stock count is kept on re-import and seeded from the marketplace only on
+ *    first import;
+ *  - the marketplace is the CATALOGUE source, so name/price/category/image come
+ *    from it each time;
+ *  - local-only fields (cost price, reorder level, unit, ...) are preserved by
+ *    merging over the previous record. */
+function posImportRecord(p, prev) {
+  p = p || {};
+  prev = prev || null;
+  return Object.assign({}, prev || {}, {
+    id: (prev && prev.id) || "mw_" + String(p.mwaketeProductId || ""),
+    mwaketeProductId: String(p.mwaketeProductId || ""),
+    name: p.name || "",
+    price: Number(p.price) || 0,
+    stock: prev ? prev.stock : Number(p.stock) || 0,
+    sku: p.barcode || (prev && prev.sku) || "",
+    barcode: p.barcode || (prev && prev.barcode) || "",
+    category: p.category || (prev && prev.category) || "",
+    image: p.image || (prev && prev.image) || "",
+    unit: (prev && prev.unit) || "each",
+  });
+}
+
 const MwaketeIntegration = {
   MWAKETE_API_URL: MWAKETE_API_URL,
+  posImportRecord: posImportRecord,
   call: callMwakete,
   posToMarketplaceProduct: posToMarketplaceProduct,
   marketplaceToPosProduct: marketplaceToPosProduct,
@@ -129,7 +159,22 @@ const MwaketeIntegration = {
   async ownerFromCustomer(customerToken, opts) {
     const r = await callMwakete("ownerFromCustomer", { customerToken: customerToken }, opts);
     if (r && r.noStore) return { noStore: true };
+    // 2FA step-up: the store has two-step sign-in on (or the account is a
+    // Mwakete admin), so the marketplace emailed a one-time code and handed
+    // back a pending token instead of a session. The UI collects the code and
+    // calls verifyLoginCode() with this pendingToken to finish.
+    if (r && r.twoFactorRequired) return { twoFactorRequired: true, pendingToken: r.pendingToken };
     if (!r || !r.token) throw Object.assign(new Error("Could not open your Mwakete store."), { code: "auth" });
+    return { ownerToken: r.token, owner: r.owner || null };
+  },
+
+  /* Finish a 2FA step-up (Milestone C): exchange the emailed one-time code and
+   * the pendingToken from ownerFromCustomer() for the vendor's OWNER session.
+   * A wrong/expired code comes back as a rejected call (callMwakete throws
+   * code "rejected"), which the UI shows as "that code didn't work". */
+  async verifyLoginCode(pendingToken, code, opts) {
+    const r = await callMwakete("verifyLoginCode", { pendingToken: pendingToken, code: code }, opts);
+    if (!r || !r.token) throw Object.assign(new Error("That code did not work. Please check it and try again."), { code: "auth" });
     return { ownerToken: r.token, owner: r.owner || null };
   },
 

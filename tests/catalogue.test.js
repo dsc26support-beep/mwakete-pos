@@ -223,4 +223,8 @@ test("thumbnail sizing and image validation", () => {
     K.validImage("data:image/png;base64," + "A".repeat(30000)),
     false,
   );
+  // Cloud-hosted marketplace photos (funnel Milestone C) are https URLs.
+  assert.equal(K.validImage("https://res.cloudinary.com/x/rice.jpg"), true);
+  assert.equal(K.validImage("http://insecure.example/rice.jpg"), false); // not https
+  assert.equal(K.validImage("https://" + "a".repeat(3000)), false); // over the URL cap
 });
