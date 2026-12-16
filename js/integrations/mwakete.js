@@ -129,7 +129,22 @@ const MwaketeIntegration = {
   async ownerFromCustomer(customerToken, opts) {
     const r = await callMwakete("ownerFromCustomer", { customerToken: customerToken }, opts);
     if (r && r.noStore) return { noStore: true };
+    // 2FA step-up: the store has two-step sign-in on (or the account is a
+    // Mwakete admin), so the marketplace emailed a one-time code and handed
+    // back a pending token instead of a session. The UI collects the code and
+    // calls verifyLoginCode() with this pendingToken to finish.
+    if (r && r.twoFactorRequired) return { twoFactorRequired: true, pendingToken: r.pendingToken };
     if (!r || !r.token) throw Object.assign(new Error("Could not open your Mwakete store."), { code: "auth" });
+    return { ownerToken: r.token, owner: r.owner || null };
+  },
+
+  /* Finish a 2FA step-up (Milestone C): exchange the emailed one-time code and
+   * the pendingToken from ownerFromCustomer() for the vendor's OWNER session.
+   * A wrong/expired code comes back as a rejected call (callMwakete throws
+   * code "rejected"), which the UI shows as "that code didn't work". */
+  async verifyLoginCode(pendingToken, code, opts) {
+    const r = await callMwakete("verifyLoginCode", { pendingToken: pendingToken, code: code }, opts);
+    if (!r || !r.token) throw Object.assign(new Error("That code did not work. Please check it and try again."), { code: "auth" });
     return { ownerToken: r.token, owner: r.owner || null };
   },
 
