@@ -20,6 +20,13 @@ const MwaketeUI = (() => {
   let ownerSession = null;
   let pendingToken = null;
 
+  // Milestone E-2 automatic sync (only while connected this session).
+  let syncing = false; // in-flight guard, so triggers never overlap
+  let autoStarted = false; // the cadence is registered once
+  let autoDebounce = null;
+  const AUTO_EVERY_MS = 300000; // 5 min: "periodic / eventual", gentler than brand-sync's 90s since a catalogue reconcile is heavier
+  const AUTO_DEBOUNCE_MS = 2500; // coalesce bursts of online/visibility events
+
   const say = (msg) => {
     const el = $("mwReason");
     if (el) el.textContent = msg;
@@ -73,10 +80,12 @@ const MwaketeUI = (() => {
     say(
       "Connected as " +
         storeNameOf(ownerSession.owner) +
-        ". Import your online catalogue below whenever you like.",
+        ". Your catalogue and stock now sync automatically while you're connected.",
     );
     toast("Connected to Mwakete.");
     await render();
+    // First sync shortly after connecting, then automatically on the cadence.
+    setTimeout(() => autoSync(), 1500);
   }
 
   async function onConnect() {
@@ -231,14 +240,19 @@ const MwaketeUI = (() => {
   // single-variant product's marketplace variant. Honours the authority split
   // (POS = stock, marketplace = catalogue); multi-variant products are reported,
   // not touched.
-  async function onSync() {
-    if (!ownerSession) return;
-    $("mwSync").disabled = true;
+  // One reconcile pass. `silent` (automatic runs) updates only the status line;
+  // a loud run (the button) also toasts and disables the button. The `syncing`
+  // guard means overlapping triggers never double-run.
+  async function runSync(options) {
+    const silent = !!(options && options.silent);
+    if (!ownerSession || syncing) return;
+    syncing = true;
     const status = $("mwSyncStatus");
     const note = (m) => {
       if (status) status.textContent = m;
     };
-    note("Syncing with Mwakete\u2026");
+    if (!silent) $("mwSync").disabled = true;
+    note(silent ? "Checking Mwakete\u2026" : "Syncing with Mwakete\u2026");
     try {
       const marketplaceItems = await MwaketeIntegration.listOwnerProducts(ownerSession.ownerToken);
       const posProducts = await POSDB.all("products");
@@ -268,8 +282,12 @@ const MwaketeUI = (() => {
       if (plan.skippedMultiVariant.length)
         parts.push(plan.skippedMultiVariant.length + " multi-variety skipped");
       note(parts.join(", ") + ".");
-      toast("Synced with Mwakete.");
-      if (window.CatalogueUI && typeof CatalogueUI.render === "function") {
+      if (!silent) toast("Synced with Mwakete.");
+      if (
+        plan.catalogueUpdates.length &&
+        window.CatalogueUI &&
+        typeof CatalogueUI.render === "function"
+      ) {
         try {
           CatalogueUI.render();
         } catch (e) {
@@ -278,10 +296,42 @@ const MwaketeUI = (() => {
       }
     } catch (e) {
       note((e && e.message) || "Could not sync with Mwakete. Please try again.");
-      toast("Could not sync with Mwakete.");
+      if (!silent) toast("Could not sync with Mwakete.");
     } finally {
-      $("mwSync").disabled = false;
+      syncing = false;
+      if (!silent) $("mwSync").disabled = false;
     }
+  }
+
+  async function onSync() {
+    await runSync({ silent: false });
+  }
+
+  // Milestone E-2: a debounced, silent automatic sync. No-op unless connected,
+  // online and idle. Disconnecting clears ownerSession, so this stops on its own.
+  function autoSync() {
+    if (!ownerSession || syncing) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    clearTimeout(autoDebounce);
+    autoDebounce = setTimeout(() => {
+      if (ownerSession && !syncing) runSync({ silent: true });
+    }, AUTO_DEBOUNCE_MS);
+  }
+
+  // Registered once at app load. The same cadence brand-sync uses: a periodic
+  // tick (only while the tab is visible), on regaining the network, and when
+  // the app is brought back to the foreground. Each is a no-op until the vendor
+  // connects this session; the initial post-connect sync is kicked in openStore.
+  function startAuto() {
+    if (autoStarted || typeof window === "undefined") return;
+    autoStarted = true;
+    setInterval(() => {
+      if (document.visibilityState === "visible") autoSync();
+    }, AUTO_EVERY_MS);
+    window.addEventListener("online", autoSync);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") autoSync();
+    });
   }
 
   async function onDisconnect() {
@@ -310,6 +360,7 @@ const MwaketeUI = (() => {
     if (pub) pub.addEventListener("click", onPublish);
     const sync = $("mwSync");
     if (sync) sync.addEventListener("click", onSync);
+    startAuto();
   }
 
   return { init, render };
