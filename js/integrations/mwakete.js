@@ -75,15 +75,41 @@ function posToMarketplaceProduct(p) {
  * unset here. `mwaketeProductId` is kept for the idempotency map. */
 function marketplaceToPosProduct(m) {
   m = m || {};
+  var variants = Array.isArray(m.variants) ? m.variants : [];
+  // The marketplace keeps price and stock on the VARIANTS, not the product
+  // (listOwnerProducts returns variants[].price / variants[].stockQty, with no
+  // top-level price/stock). The POS holds one price and one stock per product,
+  // so take the first variant's price and SUM the variants' stock; fall back to
+  // any top-level fields for other shapes. The single-variant id is kept so
+  // stock can be pushed back to exactly that variant (funnel Milestone E);
+  // variantCount flags products the POS can't represent as one line.
+  var price =
+    variants.length && variants[0].price != null
+      ? Number(variants[0].price)
+      : Number(m.price != null ? m.price : m.Price || 0);
+  var stock = variants.length
+    ? variants.reduce(function (n, v) {
+        return n + (Number(v.stockQty != null ? v.stockQty : v.stock) || 0);
+      }, 0)
+    : Number(m.stock != null ? m.stock : m.Stock || 0);
+  var image =
+    m.imageUrl ||
+    m.ImageUrl ||
+    m.image ||
+    (Array.isArray(m.images) && m.images[0] && m.images[0].url) ||
+    "";
   return {
     name: m.name || m.Name || "",
-    price: Number(m.price != null ? m.price : m.Price || 0),
-    stock: Number(m.stock != null ? m.stock : m.Stock || 0),
-    barcode: m.barcode || m.Barcode || "",
+    price: price,
+    stock: stock,
+    barcode: m.barcode || m.Barcode || (variants[0] && variants[0].sku) || "",
     category: m.category || m.Category || "",
-    image: m.imageUrl || m.ImageUrl || m.image || "",
+    image: image,
     qtyBreaks: Array.isArray(m.qtyBreaks) ? m.qtyBreaks : [],
     mwaketeProductId: String(m.productId || m.ProductId || ""),
+    mwaketeVariantId:
+      variants.length === 1 ? String(variants[0].variantId || "") : "",
+    variantCount: variants.length,
   };
 }
 
@@ -113,6 +139,12 @@ function posImportRecord(p, prev) {
     category: p.category || (prev && prev.category) || "",
     image: p.image || (prev && prev.image) || "",
     unit: (prev && prev.unit) || "each",
+    // Kept so Milestone E can push stock back to exactly this marketplace
+    // variant, and skip products the POS can't represent as one line.
+    mwaketeVariantId: String(p.mwaketeVariantId || (prev && prev.mwaketeVariantId) || ""),
+    mwaketeVariantCount: Number(
+      p.variantCount != null ? p.variantCount : (prev && prev.mwaketeVariantCount) || 0,
+    ),
   });
 }
 
@@ -124,10 +156,58 @@ function isUploadablePhoto(image) {
   return typeof image === "string" && /^data:image\//.test(image);
 }
 
+/* Milestone E reconciliation (pure, unit-tested). Given the POS products and
+ * the vendor's current marketplace listings (POS-shaped via
+ * marketplaceToPosProduct), decide the minimal changes per the agreed authority
+ * split, for LINKED, SINGLE-VARIANT products only:
+ *   - POS is the STOCK authority -> when a linked product's POS stock differs
+ *     from the marketplace's, push the POS stock UP to its variant;
+ *   - the marketplace is the CATALOGUE authority -> when name/price/category/
+ *     image differ, pull them DOWN (posImportRecord, which keeps POS stock and
+ *     local fields).
+ * Multi-variant products are reported in skippedMultiVariant and left for a
+ * later milestone; unlinked POS products are left to the Publish action.
+ * Returns { stockPushes:[{variantId,stock,name}], catalogueUpdates:[posRecord],
+ * skippedMultiVariant:[name] }. */
+function reconcileSync(posProducts, marketplaceItems) {
+  var mpById = new Map();
+  (marketplaceItems || []).forEach(function (m) {
+    if (m && m.mwaketeProductId) mpById.set(String(m.mwaketeProductId), m);
+  });
+  var stockPushes = [];
+  var catalogueUpdates = [];
+  var skippedMultiVariant = [];
+  (posProducts || []).forEach(function (p) {
+    if (!p || !p.mwaketeProductId) return; // unlinked -> Publish handles it
+    var m = mpById.get(String(p.mwaketeProductId));
+    if (!m) return; // on the POS but no longer on the marketplace
+    if (Number(m.variantCount || p.mwaketeVariantCount || 0) > 1) {
+      skippedMultiVariant.push(p.name || String(p.mwaketeProductId));
+      return;
+    }
+    var variantId = String(m.mwaketeVariantId || p.mwaketeVariantId || "");
+    if (variantId && Number(p.stock) !== Number(m.stock)) {
+      stockPushes.push({ variantId: variantId, stock: Number(p.stock) || 0, name: p.name || "" });
+    }
+    var catalogueDiffers =
+      String(p.name || "") !== String(m.name || "") ||
+      Number(p.price) !== Number(m.price) ||
+      String(p.category || "") !== String(m.category || "") ||
+      String(p.image || "") !== String(m.image || "");
+    if (catalogueDiffers) catalogueUpdates.push(posImportRecord(m, p));
+  });
+  return {
+    stockPushes: stockPushes,
+    catalogueUpdates: catalogueUpdates,
+    skippedMultiVariant: skippedMultiVariant,
+  };
+}
+
 const MwaketeIntegration = {
   MWAKETE_API_URL: MWAKETE_API_URL,
   posImportRecord: posImportRecord,
   isUploadablePhoto: isUploadablePhoto,
+  reconcileSync: reconcileSync,
   call: callMwakete,
   posToMarketplaceProduct: posToMarketplaceProduct,
   marketplaceToPosProduct: marketplaceToPosProduct,
@@ -216,6 +296,25 @@ const MwaketeIntegration = {
   async uploadProductPhoto(ownerToken, productId, dataUrl, opts) {
     if (!dataUrl) return null;
     return callMwakete("uploadProductPhoto", { token: ownerToken, productId: productId, image: dataUrl }, opts);
+  },
+
+  /* Push the POS stock count UP to one marketplace variant (funnel Milestone E).
+   * The marketplace's adjustStock sets an absolute count under reason "count";
+   * requestId makes a network retry idempotent. Stock-only - it never touches
+   * the marketplace's catalogue (name/price), keeping the agreed authority
+   * split (POS = stock, marketplace = catalogue). */
+  async setVariantStock(ownerToken, variantId, newCount, opts) {
+    return callMwakete(
+      "adjustStock",
+      {
+        token: ownerToken,
+        variantId: variantId,
+        reason: "count",
+        newCount: Number(newCount) || 0,
+        requestId: "possync-" + variantId + "-" + Date.now(),
+      },
+      opts,
+    );
   },
 };
 

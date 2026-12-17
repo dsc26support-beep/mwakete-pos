@@ -45,6 +45,7 @@ const MwaketeUI = (() => {
     show("mwTwoFA", !!pendingToken);
     show("mwImportRow", connected);
     show("mwPublishRow", connected);
+    show("mwSyncRow", connected);
     // The marketplace API is known now (funnel Milestones A/B), so there is no
     // "what the team must supply" list any more.
     if ($("mwNeeds")) $("mwNeeds").innerHTML = "";
@@ -225,6 +226,64 @@ const MwaketeUI = (() => {
     }
   }
 
+  // Milestone E-1: a manual reconcile. Pull marketplace catalogue changes DOWN
+  // first (so POS name/price match online), then push POS stock UP to each
+  // single-variant product's marketplace variant. Honours the authority split
+  // (POS = stock, marketplace = catalogue); multi-variant products are reported,
+  // not touched.
+  async function onSync() {
+    if (!ownerSession) return;
+    $("mwSync").disabled = true;
+    const status = $("mwSyncStatus");
+    const note = (m) => {
+      if (status) status.textContent = m;
+    };
+    note("Syncing with Mwakete\u2026");
+    try {
+      const marketplaceItems = await MwaketeIntegration.listOwnerProducts(ownerSession.ownerToken);
+      const posProducts = await POSDB.all("products");
+      const plan = MwaketeIntegration.reconcileSync(posProducts, marketplaceItems);
+
+      // 1) Catalogue DOWN first.
+      for (const rec of plan.catalogueUpdates) {
+        await POSDB.put("products", rec);
+      }
+      // 2) Stock UP.
+      let pushed = 0;
+      let failed = 0;
+      for (const s of plan.stockPushes) {
+        try {
+          await MwaketeIntegration.setVariantStock(ownerSession.ownerToken, s.variantId, s.stock);
+          pushed++;
+        } catch (e) {
+          failed++;
+        }
+      }
+
+      const parts = [
+        plan.catalogueUpdates.length + " updated from online",
+        pushed + " stock pushed up",
+      ];
+      if (failed) parts.push(failed + " failed");
+      if (plan.skippedMultiVariant.length)
+        parts.push(plan.skippedMultiVariant.length + " multi-variety skipped");
+      note(parts.join(", ") + ".");
+      toast("Synced with Mwakete.");
+      if (window.CatalogueUI && typeof CatalogueUI.render === "function") {
+        try {
+          CatalogueUI.render();
+        } catch (e) {
+          /* the Products screen re-renders itself when next opened */
+        }
+      }
+    } catch (e) {
+      note((e && e.message) || "Could not sync with Mwakete. Please try again.");
+      toast("Could not sync with Mwakete.");
+    } finally {
+      $("mwSync").disabled = false;
+    }
+  }
+
   async function onDisconnect() {
     ownerSession = null;
     pendingToken = null;
@@ -249,6 +308,8 @@ const MwaketeUI = (() => {
     if (imp) imp.addEventListener("click", onImport);
     const pub = $("mwPublish");
     if (pub) pub.addEventListener("click", onPublish);
+    const sync = $("mwSync");
+    if (sync) sync.addEventListener("click", onSync);
   }
 
   return { init, render };
