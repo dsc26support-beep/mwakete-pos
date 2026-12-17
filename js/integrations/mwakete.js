@@ -159,16 +159,17 @@ function isUploadablePhoto(image) {
 /* Milestone E reconciliation (pure, unit-tested). Given the POS products and
  * the vendor's current marketplace listings (POS-shaped via
  * marketplaceToPosProduct), decide the minimal changes per the agreed authority
- * split, for LINKED, SINGLE-VARIANT products only:
- *   - POS is the STOCK authority -> when a linked product's POS stock differs
- *     from the marketplace's, push the POS stock UP to its variant;
+ * split, for LINKED products:
  *   - the marketplace is the CATALOGUE authority -> when name/price/category/
  *     image differ, pull them DOWN (posImportRecord, which keeps POS stock and
- *     local fields).
- * Multi-variant products are reported in skippedMultiVariant and left for a
- * later milestone; unlinked POS products are left to the Publish action.
+ *     local fields). This runs for single- AND multi-variety products.
+ *   - POS is the STOCK authority -> for a SINGLE-variety product, when its POS
+ *     stock differs from the marketplace's, push the POS stock UP to its
+ *     variety. A multi-variety product's stock can't be set from the POS's one
+ *     count, so it is reported in multiVariantStockSkipped and managed online.
+ * Unlinked POS products are left to the Publish action.
  * Returns { stockPushes:[{variantId,stock,name}], catalogueUpdates:[posRecord],
- * skippedMultiVariant:[name] }. */
+ * multiVariantStockSkipped:[name] }. */
 function reconcileSync(posProducts, marketplaceItems) {
   var mpById = new Map();
   (marketplaceItems || []).forEach(function (m) {
@@ -176,19 +177,26 @@ function reconcileSync(posProducts, marketplaceItems) {
   });
   var stockPushes = [];
   var catalogueUpdates = [];
-  var skippedMultiVariant = [];
+  var multiVariantStockSkipped = [];
   (posProducts || []).forEach(function (p) {
     if (!p || !p.mwaketeProductId) return; // unlinked -> Publish handles it
     var m = mpById.get(String(p.mwaketeProductId));
     if (!m) return; // on the POS but no longer on the marketplace
-    if (Number(m.variantCount || p.mwaketeVariantCount || 0) > 1) {
-      skippedMultiVariant.push(p.name || String(p.mwaketeProductId));
-      return;
+    var multi = Number(m.variantCount || p.mwaketeVariantCount || 0) > 1;
+    // Stock is POS-authority, single-variety only: the POS holds one count,
+    // which can't be split across a multi-variety product's varieties, so its
+    // stock stays managed online (Milestone E-3).
+    if (multi) {
+      multiVariantStockSkipped.push(p.name || String(p.mwaketeProductId));
+    } else {
+      var variantId = String(m.mwaketeVariantId || p.mwaketeVariantId || "");
+      if (variantId && Number(p.stock) !== Number(m.stock)) {
+        stockPushes.push({ variantId: variantId, stock: Number(p.stock) || 0, name: p.name || "" });
+      }
     }
-    var variantId = String(m.mwaketeVariantId || p.mwaketeVariantId || "");
-    if (variantId && Number(p.stock) !== Number(m.stock)) {
-      stockPushes.push({ variantId: variantId, stock: Number(p.stock) || 0, name: p.name || "" });
-    }
+    // Catalogue is marketplace-authority for EVERY linked product, single or
+    // multi (E-3 keeps multi-variety listings current in the POS too; the price
+    // shown for a multi-variety product is its first variety's).
     var catalogueDiffers =
       String(p.name || "") !== String(m.name || "") ||
       Number(p.price) !== Number(m.price) ||
@@ -199,7 +207,7 @@ function reconcileSync(posProducts, marketplaceItems) {
   return {
     stockPushes: stockPushes,
     catalogueUpdates: catalogueUpdates,
-    skippedMultiVariant: skippedMultiVariant,
+    multiVariantStockSkipped: multiVariantStockSkipped,
   };
 }
 

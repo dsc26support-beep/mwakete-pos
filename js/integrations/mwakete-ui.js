@@ -27,6 +27,48 @@ const MwaketeUI = (() => {
   const AUTO_EVERY_MS = 300000; // 5 min: "periodic / eventual", gentler than brand-sync's 90s since a catalogue reconcile is heavier
   const AUTO_DEBOUNCE_MS = 2500; // coalesce bursts of online/visibility events
 
+  // Milestone E-3 unattended auth: reconnect silently on app restart, using the
+  // POS's own (persisted) Firebase sign-in, so sync resumes without the vendor
+  // reconnecting. A 2FA store can't be reconnected silently (ownerFromCustomer
+  // would email a fresh code every launch), so we remember that and ask the
+  // vendor to reconnect by hand instead. Flags are device-local preferences.
+  let silentConnecting = false;
+  let lastConnectUsed2FA = false;
+  const WANT_KEY = "mwaketeAutoConnect";
+  const NEEDS_2FA_KEY = "mwaketeNeeds2FA";
+  const lsGet = (k) => {
+    try {
+      return typeof localStorage !== "undefined" ? localStorage.getItem(k) : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  const lsSet = (k, v) => {
+    try {
+      if (typeof localStorage !== "undefined") localStorage.setItem(k, v);
+    } catch (e) {
+      /* private mode / blocked storage: silent re-connect just won't persist */
+    }
+  };
+  const lsDel = (k) => {
+    try {
+      if (typeof localStorage !== "undefined") localStorage.removeItem(k);
+    } catch (e) {
+      /* ignore */
+    }
+  };
+  const autoConnectWanted = () => lsGet(WANT_KEY) === "1";
+  const needs2FAStored = () => lsGet(NEEDS_2FA_KEY) === "1";
+  function persistConnected(used2FA) {
+    lsSet(WANT_KEY, "1");
+    if (used2FA) lsSet(NEEDS_2FA_KEY, "1");
+    else lsDel(NEEDS_2FA_KEY);
+  }
+  function clearPersisted() {
+    lsDel(WANT_KEY);
+    lsDel(NEEDS_2FA_KEY);
+  }
+
   const say = (msg) => {
     const el = $("mwReason");
     if (el) el.textContent = msg;
@@ -68,6 +110,7 @@ const MwaketeUI = (() => {
       return;
     }
     if (result.twoFactorRequired) {
+      lastConnectUsed2FA = true; // this store uses 2FA -> no silent reconnect later
       pendingToken = result.pendingToken;
       say("We emailed you a one-time code. Enter it below to finish connecting.");
       await render();
@@ -77,10 +120,13 @@ const MwaketeUI = (() => {
     }
     ownerSession = { ownerToken: result.ownerToken, owner: result.owner || null };
     pendingToken = null;
+    // Remember the connection so sync resumes on the next app launch (E-3);
+    // record whether 2FA was used so a 2FA store is never silently re-attempted.
+    persistConnected(lastConnectUsed2FA);
     say(
       "Connected as " +
         storeNameOf(ownerSession.owner) +
-        ". Your catalogue and stock now sync automatically while you're connected.",
+        ". Your catalogue and stock now sync automatically.",
     );
     toast("Connected to Mwakete.");
     await render();
@@ -90,6 +136,7 @@ const MwaketeUI = (() => {
 
   async function onConnect() {
     $("mwConnect").disabled = true;
+    lastConnectUsed2FA = false;
     try {
       say("Signing in with your Mwakete account…");
       let idToken;
@@ -279,8 +326,8 @@ const MwaketeUI = (() => {
         pushed + " stock pushed up",
       ];
       if (failed) parts.push(failed + " failed");
-      if (plan.skippedMultiVariant.length)
-        parts.push(plan.skippedMultiVariant.length + " multi-variety skipped");
+      if (plan.multiVariantStockSkipped.length)
+        parts.push(plan.multiVariantStockSkipped.length + " multi-variety (stock managed online)");
       note(parts.join(", ") + ".");
       if (!silent) toast("Synced with Mwakete.");
       if (
@@ -326,21 +373,71 @@ const MwaketeUI = (() => {
     if (autoStarted || typeof window === "undefined") return;
     autoStarted = true;
     setInterval(() => {
-      if (document.visibilityState === "visible") autoSync();
+      if (document.visibilityState === "visible") tick();
     }, AUTO_EVERY_MS);
-    window.addEventListener("online", autoSync);
+    window.addEventListener("online", tick);
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") autoSync();
+      if (document.visibilityState === "visible") tick();
     });
+    // Reconnect silently once the POS's Firebase sign-in is known on this load.
+    if (window.FirebaseBackend && typeof FirebaseBackend.onChange === "function") {
+      FirebaseBackend.onChange((user) => {
+        if (user && !ownerSession && autoConnectWanted()) attemptSilentConnect();
+      });
+    }
   }
 
   async function onDisconnect() {
     ownerSession = null;
     pendingToken = null;
+    clearPersisted(); // stop silent reconnect on the next launch too
     await MwaketeIntegration.disconnect();
     say("Disconnected. Your POS data is untouched.");
     toast("Disconnected from Mwakete.");
     await render();
+  }
+
+  // Milestone E-3: on app launch (or regaining the network), reconnect silently
+  // using the POS's persisted Firebase sign-in, so sync resumes without the
+  // vendor reconnecting. Skipped for a 2FA store (ownerFromCustomer would email
+  // a code each launch) - we ask them to reconnect by hand instead.
+  async function attemptSilentConnect() {
+    if (ownerSession || silentConnecting || !autoConnectWanted()) return;
+    if (needs2FAStored()) {
+      say("Reconnect to Mwakete to resume automatic sync (we'll email you a code).");
+      return;
+    }
+    if (!window.FirebaseBackend || typeof FirebaseBackend.getIdToken !== "function") return;
+    silentConnecting = true;
+    try {
+      const idToken = await FirebaseBackend.getIdToken();
+      const si = await MwaketeIntegration.signIn(idToken);
+      if (si.linkRequired) return; // can't auto-link
+      const r = await MwaketeIntegration.ownerFromCustomer(si.customerToken);
+      if (r.twoFactorRequired) {
+        // The store turned 2FA on since last time; remember it so we never email
+        // again, and ask the vendor to reconnect by hand.
+        persistConnected(true);
+        say("Reconnect to Mwakete to resume automatic sync (we'll email you a code).");
+        await render();
+        return;
+      }
+      if (r.noStore) return;
+      ownerSession = { ownerToken: r.ownerToken, owner: r.owner || null };
+      say("Connected as " + storeNameOf(ownerSession.owner) + " \u2014 syncing automatically.");
+      await render();
+      setTimeout(() => autoSync(), 1500);
+    } catch (e) {
+      /* offline or transient - stay disconnected quietly; a later tick retries */
+    } finally {
+      silentConnecting = false;
+    }
+  }
+
+  // One cadence tick: keep a live session synced, or try to re-establish one.
+  function tick() {
+    if (ownerSession) autoSync();
+    else attemptSilentConnect();
   }
 
   async function init() {
