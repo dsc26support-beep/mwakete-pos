@@ -44,6 +44,7 @@ const MwaketeUI = (() => {
     $("mwDisconnect").disabled = !connected;
     show("mwTwoFA", !!pendingToken);
     show("mwImportRow", connected);
+    show("mwPublishRow", connected);
     // The marketplace API is known now (funnel Milestones A/B), so there is no
     // "what the team must supply" list any more.
     if ($("mwNeeds")) $("mwNeeds").innerHTML = "";
@@ -167,6 +168,63 @@ const MwaketeUI = (() => {
     }
   }
 
+  // Milestone D: push the vendor's POS catalogue UP to the marketplace. For
+  // each non-archived product: createProduct (creates a listing, or updates the
+  // one it is already linked to via mwaketeProductId), remember the returned id
+  // for idempotent future pushes, then upload an on-device photo (never a
+  // cloud URL - an imported listing's photo already lives on the marketplace).
+  async function onPublish() {
+    if (!ownerSession) return;
+    $("mwPublish").disabled = true;
+    const status = $("mwPublishStatus");
+    const note = (m) => {
+      if (status) status.textContent = m;
+    };
+    note("Publishing your products to Mwakete\u2026");
+    try {
+      const all = await POSDB.all("products");
+      const toPublish = all.filter((p) => p && !p.archived && p.name);
+      let pushed = 0;
+      let photos = 0;
+      let failed = 0;
+      for (const p of toPublish) {
+        try {
+          const id = await MwaketeIntegration.createProduct(ownerSession.ownerToken, p);
+          if (!id) {
+            failed++;
+            continue;
+          }
+          if (String(p.mwaketeProductId || "") !== String(id)) {
+            p.mwaketeProductId = String(id);
+            await POSDB.put("products", p);
+          }
+          if (MwaketeIntegration.isUploadablePhoto(p.image)) {
+            await MwaketeIntegration.uploadProductPhoto(ownerSession.ownerToken, id, p.image);
+            photos++;
+          }
+          pushed++;
+        } catch (e) {
+          failed++;
+        }
+      }
+      note(
+        toPublish.length === 0
+          ? "You have no products to publish yet. Add some in Products first."
+          : pushed +
+              " published" +
+              (photos ? ", " + photos + " with photos" : "") +
+              (failed ? ", " + failed + " failed" : "") +
+              ".",
+      );
+      toast("Published " + pushed + " product(s) to Mwakete.");
+    } catch (e) {
+      note((e && e.message) || "Could not publish your products. Please try again.");
+      toast("Could not publish your products.");
+    } finally {
+      $("mwPublish").disabled = false;
+    }
+  }
+
   async function onDisconnect() {
     ownerSession = null;
     pendingToken = null;
@@ -189,6 +247,8 @@ const MwaketeUI = (() => {
       });
     const imp = $("mwImport");
     if (imp) imp.addEventListener("click", onImport);
+    const pub = $("mwPublish");
+    if (pub) pub.addEventListener("click", onPublish);
   }
 
   return { init, render };

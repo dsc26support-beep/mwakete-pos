@@ -137,6 +137,13 @@ test("posImportRecord: re-import keeps device stock + local fields, refreshes ca
   assert.equal(rec.image, "https://img/r2.jpg");
 });
 
+test("isUploadablePhoto: only on-device base64 photos upload, not cloud URLs", () => {
+  assert.equal(M.isUploadablePhoto("data:image/jpeg;base64,AAAA"), true);
+  assert.equal(M.isUploadablePhoto("https://res.cloudinary.com/x/r.jpg"), false); // imported: already on the marketplace
+  assert.equal(M.isUploadablePhoto(""), false);
+  assert.equal(M.isUploadablePhoto(undefined), false);
+});
+
 test("createProduct: maps POS fields, threads the owner token, returns the new id", async () => {
   const h = harness({ createProduct: { ok: true, productId: "np1" } });
   const id = await M.createProduct("ot1", { name: "Tea", price: 2, stock: 9, sku: "T9", category: "Food", cost: 1, image: "data:image/jpeg;base64,x" }, opts(h));
