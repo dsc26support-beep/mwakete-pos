@@ -144,6 +144,83 @@ test("isUploadablePhoto: only on-device base64 photos upload, not cloud URLs", (
   assert.equal(M.isUploadablePhoto(undefined), false);
 });
 
+test("marketplaceToPosProduct: derives price/stock/variant id from the variant list", () => {
+  const p = M.marketplaceToPosProduct({
+    productId: "p1",
+    name: "Rice",
+    imageUrl: "https://img/r.jpg",
+    variants: [{ variantId: "v1", price: 5, stockQty: 7, sku: "R1" }],
+  });
+  assert.equal(p.price, 5); // from the variant, not a (missing) top-level field
+  assert.equal(p.stock, 7);
+  assert.equal(p.barcode, "R1");
+  assert.equal(p.mwaketeProductId, "p1");
+  assert.equal(p.mwaketeVariantId, "v1");
+  assert.equal(p.variantCount, 1);
+});
+
+test("marketplaceToPosProduct: multi-variant sums stock and carries no single variant id", () => {
+  const p = M.marketplaceToPosProduct({
+    productId: "p2",
+    name: "Shirt",
+    variants: [
+      { variantId: "a", price: 20, stockQty: 3 },
+      { variantId: "b", price: 22, stockQty: 4 },
+    ],
+  });
+  assert.equal(p.stock, 7); // summed across variants
+  assert.equal(p.price, 20); // first variant
+  assert.equal(p.mwaketeVariantId, ""); // ambiguous -> none
+  assert.equal(p.variantCount, 2);
+});
+
+test("reconcileSync: pushes POS stock up and pulls marketplace catalogue down (linked single-variant)", () => {
+  const pos = [
+    { id: "mw_p1", mwaketeProductId: "p1", mwaketeVariantId: "v1", mwaketeVariantCount: 1, name: "Rice", price: 5, stock: 2, category: "Food", image: "https://img/r.jpg" },
+    { id: "local1", name: "Local only" }, // unlinked -> ignored
+  ];
+  const mp = [
+    M.marketplaceToPosProduct({ productId: "p1", name: "Rice 2kg", category: "Food", imageUrl: "https://img/r.jpg", variants: [{ variantId: "v1", price: 6, stockQty: 9 }] }),
+  ];
+  const plan = M.reconcileSync(pos, mp);
+  assert.equal(plan.stockPushes.length, 1); // POS stock 2 != marketplace 9 -> push up
+  assert.equal(plan.stockPushes[0].variantId, "v1");
+  assert.equal(plan.stockPushes[0].stock, 2);
+  assert.equal(plan.catalogueUpdates.length, 1); // name/price changed online -> pull down
+  assert.equal(plan.catalogueUpdates[0].name, "Rice 2kg");
+  assert.equal(plan.catalogueUpdates[0].price, 6);
+  assert.equal(plan.catalogueUpdates[0].stock, 2); // POS stock preserved on the pulled record
+  assert.equal(plan.skippedMultiVariant.length, 0);
+});
+
+test("reconcileSync: nothing to do when both sides already match", () => {
+  const mp = [M.marketplaceToPosProduct({ productId: "p1", name: "Rice", category: "Food", imageUrl: "https://img/r.jpg", variants: [{ variantId: "v1", price: 5, stockQty: 2 }] })];
+  const pos = [{ id: "mw_p1", mwaketeProductId: "p1", mwaketeVariantId: "v1", mwaketeVariantCount: 1, name: "Rice", price: 5, stock: 2, category: "Food", image: "https://img/r.jpg" }];
+  const plan = M.reconcileSync(pos, mp);
+  assert.equal(plan.stockPushes.length, 0);
+  assert.equal(plan.catalogueUpdates.length, 0);
+});
+
+test("reconcileSync: multi-variant products are skipped, not stock-synced", () => {
+  const mp = [M.marketplaceToPosProduct({ productId: "p2", name: "Shirt", variants: [{ variantId: "a", price: 20, stockQty: 3 }, { variantId: "b", price: 22, stockQty: 4 }] })];
+  const pos = [{ id: "mw_p2", mwaketeProductId: "p2", mwaketeVariantCount: 2, name: "Shirt", price: 20, stock: 99 }];
+  const plan = M.reconcileSync(pos, mp);
+  assert.equal(plan.stockPushes.length, 0);
+  assert.equal(plan.skippedMultiVariant.length, 1);
+});
+
+test("setVariantStock: posts adjustStock with an absolute count under reason count", async () => {
+  const h = harness({ adjustStock: { ok: true } });
+  await M.setVariantStock("ot1", "v1", 5, opts(h));
+  const b = h.calls[0].body;
+  assert.equal(b.action, "adjustStock");
+  assert.equal(b.token, "ot1");
+  assert.equal(b.variantId, "v1");
+  assert.equal(b.reason, "count");
+  assert.equal(b.newCount, 5);
+  assert.ok(b.requestId); // idempotency key present
+});
+
 test("createProduct: maps POS fields, threads the owner token, returns the new id", async () => {
   const h = harness({ createProduct: { ok: true, productId: "np1" } });
   const id = await M.createProduct("ot1", { name: "Tea", price: 2, stock: 9, sku: "T9", category: "Food", cost: 1, image: "data:image/jpeg;base64,x" }, opts(h));
