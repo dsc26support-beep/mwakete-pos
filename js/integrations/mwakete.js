@@ -116,9 +116,18 @@ function posImportRecord(p, prev) {
   });
 }
 
+/* Whether a POS product's image can be uploaded to the marketplace photo store
+ * (funnel Milestone D): only an on-device base64 photo. An imported listing's
+ * image is already a cloud https URL - it lives on the marketplace, so it is
+ * never re-uploaded; an empty/absent image is nothing to send. */
+function isUploadablePhoto(image) {
+  return typeof image === "string" && /^data:image\//.test(image);
+}
+
 const MwaketeIntegration = {
   MWAKETE_API_URL: MWAKETE_API_URL,
   posImportRecord: posImportRecord,
+  isUploadablePhoto: isUploadablePhoto,
   call: callMwakete,
   posToMarketplaceProduct: posToMarketplaceProduct,
   marketplaceToPosProduct: marketplaceToPosProduct,
