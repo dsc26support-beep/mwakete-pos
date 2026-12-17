@@ -190,7 +190,7 @@ test("reconcileSync: pushes POS stock up and pulls marketplace catalogue down (l
   assert.equal(plan.catalogueUpdates[0].name, "Rice 2kg");
   assert.equal(plan.catalogueUpdates[0].price, 6);
   assert.equal(plan.catalogueUpdates[0].stock, 2); // POS stock preserved on the pulled record
-  assert.equal(plan.skippedMultiVariant.length, 0);
+  assert.equal(plan.multiVariantStockSkipped.length, 0);
 });
 
 test("reconcileSync: nothing to do when both sides already match", () => {
@@ -201,12 +201,14 @@ test("reconcileSync: nothing to do when both sides already match", () => {
   assert.equal(plan.catalogueUpdates.length, 0);
 });
 
-test("reconcileSync: multi-variant products are skipped, not stock-synced", () => {
-  const mp = [M.marketplaceToPosProduct({ productId: "p2", name: "Shirt", variants: [{ variantId: "a", price: 20, stockQty: 3 }, { variantId: "b", price: 22, stockQty: 4 }] })];
+test("reconcileSync: multi-variety products sync catalogue down but never push stock (E-3)", () => {
+  const mp = [M.marketplaceToPosProduct({ productId: "p2", name: "Shirt (new)", variants: [{ variantId: "a", price: 20, stockQty: 3 }, { variantId: "b", price: 22, stockQty: 4 }] })];
   const pos = [{ id: "mw_p2", mwaketeProductId: "p2", mwaketeVariantCount: 2, name: "Shirt", price: 20, stock: 99 }];
   const plan = M.reconcileSync(pos, mp);
-  assert.equal(plan.stockPushes.length, 0);
-  assert.equal(plan.skippedMultiVariant.length, 1);
+  assert.equal(plan.stockPushes.length, 0); // one POS count can't be split across varieties
+  assert.equal(plan.multiVariantStockSkipped.length, 1);
+  assert.equal(plan.catalogueUpdates.length, 1); // but the renamed listing IS pulled down
+  assert.equal(plan.catalogueUpdates[0].name, "Shirt (new)");
 });
 
 test("setVariantStock: posts adjustStock with an absolute count under reason count", async () => {
