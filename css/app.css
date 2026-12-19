@@ -1,5 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&display=swap');
-:root{--bg:#eef3fa;--ink:#0f1e36;--muted:#64708a;--purple:#0b6fe6;--deep:#0e2748;--line:#e3eaf4;--card:#fff;--green:#19a362;--red:#e23a5c}
+:root{--bg:#eef3fa;--ink:#0f1e36;--muted:#5d6880;--purple:#0b6fe6;--blue-ink:#0a5fc6;--deep:#0e2748;--line:#e3eaf4;--card:#fff;--green:#19a362;--red:#d82548}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font:inherit;color:var(--ink);cursor:pointer;text-align:left;min-height:44px}.chip small{color:var(--muted)}.chip.active{border-color:var(--purple);background:#e7f0ff}
 .guide-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:8px 0 18px}.guide-card{display:flex;align-items:stretch;background:#fff;border:1px solid var(--line);border-radius:12px}.guide-open{flex:1;text-align:left;background:none;border:0;padding:13px;font:inherit;color:var(--ink);cursor:pointer;min-height:44px}.guide-open strong,.guide-open small{display:block}.guide-open small{color:var(--muted);margin-top:3px}.bookmark{background:none;border:0;font-size:20px;color:var(--purple);cursor:pointer;min-width:44px}
 .guide-detail{max-width:720px}.steps{padding-left:22px;line-height:1.6}.steps li{margin-bottom:8px}.resource-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.resource-row small,.note-text{display:block;color:var(--muted);margin:3px 0 0;white-space:pre-wrap}.ext-link{color:var(--purple);font-weight:600}
@@ -37,3 +37,27 @@
 .link-box{display:block}
 .link-body .settings-form{margin-top:8px}
 .link-body .form-error{color:#b3261e;min-height:1em;margin:4px 0}
+
+/* Accessibility: darker blue for small text on the light backgrounds so it
+   clears WCAG AA 4.5:1 (brand-blue fills keep --purple). */
+.eyebrow{color:var(--blue-ink)}
+.count{color:var(--blue-ink)}
+.secondary{color:var(--blue-ink)}
+.tab.active{color:var(--blue-ink)}
+
+/* POS redesign layer 2: left sidebar nav (tablet + desktop). Phone keeps the
+   horizontal text tabs until layer 3 adds the bottom nav. */
+.app-grid{display:block}
+.main-col{min-width:0}
+.tab-ic{display:none}
+@media(min-width:740px){
+  .app-grid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:22px;align-items:start}
+  .tabs{flex-direction:column;gap:4px;border-bottom:0;margin:0;overflow:auto;background:var(--deep);border-radius:16px;padding:13px 11px;position:sticky;top:18px;max-height:calc(100vh - 34px);box-shadow:0 10px 30px #10295612}
+  .tab{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:11px 13px;border-radius:11px;border:0;color:#c3d4ee;font:600 13.5px 'DM Sans'}
+  .tab-ic{display:block;width:19px;height:19px;flex:0 0 auto;opacity:.92}
+  .tab:hover{background:#ffffff14;color:#fff}
+  .tab.active{background:var(--purple);color:#fff;border:0;box-shadow:0 8px 18px #0b6fe659}
+  .tab.active .tab-ic{opacity:1}
+}
+@media(min-width:740px) and (max-width:979px){.workspace{grid-template-columns:1fr}.cart{position:static}}
+@media(min-width:1100px){.app-grid{grid-template-columns:224px minmax(0,1fr);gap:26px}}
