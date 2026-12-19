@@ -8,8 +8,8 @@
   "orientation": "any",
   "lang": "en",
   "categories": ["business", "finance", "productivity"],
-  "background_color": "#f6f4fb",
-  "theme_color": "#17112b",
+  "background_color": "#eef3fa",
+  "theme_color": "#0e2748",
   "description": "Free offline-first point of sale",
   "icons": [
     {
