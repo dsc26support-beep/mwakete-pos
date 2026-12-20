@@ -1,0 +1,86 @@
+# Deploys the POS static site to Firebase Hosting.
+#
+#   - Pull request  -> a temporary PREVIEW channel. The preview URL is posted as
+#                      a comment on the PR and expires after 7 days. Lets you see
+#                      a change on a real URL before it goes live.
+#   - Push to main  -> the LIVE site at https://mwakete-pos.web.app. This happens
+#                      automatically whenever a PR is merged into main.
+#
+# Only Hosting is deployed. This workflow never touches Firestore rules, the auth
+# configuration or any data — those stay owner-managed via the Firebase console.
+#
+# One-time setup — the deploy secret (Settings -> Secrets and variables -> Actions):
+#   FIREBASE_SERVICE_ACCOUNT_MWAKETE_POS
+#     A Firebase service-account JSON key with Hosting deploy permission.
+#     Easiest way to mint it AND store it here automatically: on your machine,
+#     in the mwakete-pos repo, run:
+#         firebase init hosting:github
+#     Point it at dsc26support-beep/mwakete-pos; it creates the service account
+#     with the right permissions and saves this exact secret. If it offers to
+#     write its own workflow file, decline — this file is the one to keep.
+#     (Manual alternative: Firebase console -> Project settings -> Service
+#     accounts -> Generate new private key, then paste the JSON into a repo
+#     secret of the name above.)
+#     The JSON grants deploy access to the project: never commit it.
+name: Deploy POS to Firebase Hosting
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+concurrency:
+  group: deploy-pos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: PR preview channel
+    # Pull requests only, and not from forks (a fork PR has no access to the
+    # deploy secret, so the deploy could not run anyway).
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the deploy secret is set
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MWAKETE_POS }}
+        run: |
+          test -n "$SA" || {
+            echo "::error::Secret FIREBASE_SERVICE_ACCOUNT_MWAKETE_POS is not set. Run 'firebase init hosting:github' in the repo on your machine, or add it under Settings -> Secrets and variables -> Actions."
+            exit 1
+          }
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MWAKETE_POS }}
+          projectId: mwakete-pos
+          expires: 7d
+
+  live:
+    name: Live deploy
+    # Anything landing on main (normally a merged PR) goes live.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the deploy secret is set
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MWAKETE_POS }}
+        run: |
+          test -n "$SA" || {
+            echo "::error::Secret FIREBASE_SERVICE_ACCOUNT_MWAKETE_POS is not set. Run 'firebase init hosting:github' in the repo on your machine, or add it under Settings -> Secrets and variables -> Actions."
+            exit 1
+          }
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MWAKETE_POS }}
+          projectId: mwakete-pos
+          channelId: live
