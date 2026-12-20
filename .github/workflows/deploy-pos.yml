@@ -1,27 +1,28 @@
-# Deploys the POS static site to Firebase Hosting.
+# Deploys the POS static site to Firebase Hosting, keyless (Workload Identity
+# Federation). GitHub authenticates to Google with its OIDC token — no
+# service-account key is created, downloaded or stored anywhere.
 #
-#   - Pull request  -> a temporary PREVIEW channel. The preview URL is posted as
-#                      a comment on the PR and expires after 7 days. Lets you see
-#                      a change on a real URL before it goes live.
-#   - Push to main  -> the LIVE site at https://mwakete-pos.web.app. This happens
-#                      automatically whenever a PR is merged into main.
+#   - Pull request  -> a temporary PREVIEW channel; the preview URL is posted as
+#                      a comment on the PR and expires after 7 days. Fork PRs are
+#                      skipped (they can't use the federated identity).
+#   - Push to main  -> the LIVE site at https://mwakete-pos.web.app, automatically
+#                      whenever a PR is merged.
 #
-# Only Hosting is deployed. This workflow never touches Firestore rules, the auth
-# configuration or any data — those stay owner-managed via the Firebase console.
+# Only Hosting is deployed. Firestore rules, auth config and data are never
+# touched by this workflow.
 #
-# One-time setup — the deploy secret (Settings -> Secrets and variables -> Actions):
-#   FIREBASE_SERVICE_ACCOUNT_MWAKETE_POS
-#     A Firebase service-account JSON key with Hosting deploy permission.
-#     Easiest way to mint it AND store it here automatically: on your machine,
-#     in the mwakete-pos repo, run:
-#         firebase init hosting:github
-#     Point it at dsc26support-beep/mwakete-pos; it creates the service account
-#     with the right permissions and saves this exact secret. If it offers to
-#     write its own workflow file, decline — this file is the one to keep.
-#     (Manual alternative: Firebase console -> Project settings -> Service
-#     accounts -> Generate new private key, then paste the JSON into a repo
-#     secret of the name above.)
-#     The JSON grants deploy access to the project: never commit it.
+# One-time setup (all in the browser — Google Cloud Console + GitHub, no terminal):
+#   1. A service account (e.g. github-deployer@mwakete-pos.iam.gserviceaccount.com)
+#      with the "Firebase Hosting Admin" role.
+#   2. A Workload Identity Pool + OIDC provider for GitHub, restricted to this repo
+#      (attribute condition assertion.repository == 'dsc26support-beep/mwakete-pos'),
+#      with the repo granted roles/iam.workloadIdentityUser on that service account.
+#   3. Two GitHub repo VARIABLES (Settings -> Secrets and variables -> Actions ->
+#      Variables tab — these are not secrets):
+#        WIF_PROVIDER            the provider resource name, e.g.
+#          projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+#        DEPLOY_SERVICE_ACCOUNT  the service-account email from step 1.
+# The PR description has the full click-by-click steps.
 name: Deploy POS to Firebase Hosting
 
 on:
@@ -31,37 +32,69 @@ on:
 
 permissions:
   contents: read
-  checks: write
-  pull-requests: write
+  id-token: write      # required to mint the GitHub OIDC token for WIF
+  pull-requests: write # required to post the preview URL on the PR
 
 concurrency:
   group: deploy-pos-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  PROJECT_ID: mwakete-pos
+
 jobs:
   preview:
     name: PR preview channel
-    # Pull requests only, and not from forks (a fork PR has no access to the
-    # deploy secret, so the deploy could not run anyway).
+    # Pull requests only, and not from forks (a fork PR can't use the federated identity).
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Check the deploy secret is set
-        env:
-          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MWAKETE_POS }}
+      - name: Check WIF variables are set
         run: |
-          test -n "$SA" || {
-            echo "::error::Secret FIREBASE_SERVICE_ACCOUNT_MWAKETE_POS is not set. Run 'firebase init hosting:github' in the repo on your machine, or add it under Settings -> Secrets and variables -> Actions."
+          test -n "${{ vars.WIF_PROVIDER }}" || {
+            echo "::error::Repo variable WIF_PROVIDER is not set (Settings -> Secrets and variables -> Actions -> Variables). See the PR description for setup."
             exit 1
           }
-      - uses: FirebaseExtended/action-hosting-deploy@v0
+          test -n "${{ vars.DEPLOY_SERVICE_ACCOUNT }}" || {
+            echo "::error::Repo variable DEPLOY_SERVICE_ACCOUNT is not set (Settings -> Secrets and variables -> Actions -> Variables)."
+            exit 1
+          }
+      - id: auth
+        uses: google-github-actions/auth@v2
         with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MWAKETE_POS }}
-          projectId: mwakete-pos
-          expires: 7d
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy preview channel
+        id: deploy
+        run: |
+          npx --yes firebase-tools@latest hosting:channel:deploy "pr-${{ github.event.number }}" \
+            --project "$PROJECT_ID" --expires 7d --json | tee channel.json
+      - name: Post the preview URL on the PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let url = null;
+            try {
+              const j = JSON.parse(fs.readFileSync('channel.json', 'utf8'));
+              const sites = j.result || {};
+              const first = Object.values(sites)[0] || {};
+              url = first.url || null;
+            } catch (e) {}
+            const body = url
+              ? `🔎 **POS preview deployed:** ${url}\n\nThis preview expires in 7 days. It reflects this PR's branch, not production.`
+              : `⚠️ Preview deploy ran but no URL was parsed — check the workflow logs.`;
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });
 
   live:
     name: Live deploy
@@ -71,16 +104,25 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Check the deploy secret is set
-        env:
-          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MWAKETE_POS }}
+      - name: Check WIF variables are set
         run: |
-          test -n "$SA" || {
-            echo "::error::Secret FIREBASE_SERVICE_ACCOUNT_MWAKETE_POS is not set. Run 'firebase init hosting:github' in the repo on your machine, or add it under Settings -> Secrets and variables -> Actions."
+          test -n "${{ vars.WIF_PROVIDER }}" || {
+            echo "::error::Repo variable WIF_PROVIDER is not set (Settings -> Secrets and variables -> Actions -> Variables). See the deploy workflow header for setup."
             exit 1
           }
-      - uses: FirebaseExtended/action-hosting-deploy@v0
+          test -n "${{ vars.DEPLOY_SERVICE_ACCOUNT }}" || {
+            echo "::error::Repo variable DEPLOY_SERVICE_ACCOUNT is not set (Settings -> Secrets and variables -> Actions -> Variables)."
+            exit 1
+          }
+      - id: auth
+        uses: google-github-actions/auth@v2
         with:
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MWAKETE_POS }}
-          projectId: mwakete-pos
-          channelId: live
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy live
+        run: |
+          npx --yes firebase-tools@latest deploy --only hosting \
+            --project "$PROJECT_ID" --non-interactive
