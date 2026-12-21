@@ -224,6 +224,15 @@ const server = http.createServer((req, res) => {
     );
   }
 
+  // Switch views via the tab's own handler. On phones the tab rail is replaced
+  // by the bottom nav, so the .tab buttons aren't clickable there — but they are
+  // still the navigation mechanism the bottom nav drives, so clicking them in
+  // the page brings each screen up for scanning regardless of viewport.
+  const showView = (v) =>
+    page.evaluate((view) => {
+      document.querySelector('.tab[data-view="' + view + '"]').click();
+    }, v);
+
   for (const tier of ["counter", "retail", "wholesale"]) {
     console.log("Business type: " + tier);
     await page.evaluate(async (t) => {
@@ -235,13 +244,13 @@ const server = http.createServer((req, res) => {
       (els) => els.map((e) => e.dataset.view),
     );
     for (const v of views) {
-      await page.click('.tab[data-view="' + v + '"]');
+      await showView(v);
       await scan(tier + " / " + v);
     }
   }
 
   console.log("Dialogs and documents (Wholesale)");
-  await page.click('.tab[data-view="sales"]');
+  await showView("sales");
   await page.click(".sale-row[data-sale-id]");
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   await scan("receipt dialog");
@@ -252,12 +261,15 @@ const server = http.createServer((req, res) => {
   await page.evaluate(() =>
     document.getElementById("receiptPanel").classList.add("hidden"),
   );
-  await page.click('.tab[data-view="sale"]');
+  await showView("sale");
+  // On phones the cart (and its Held-sales button) is a slide-up sheet.
+  await page.evaluate(() => document.body.classList.add("cart-open"));
   await page.click("#resumeSale");
   await page.waitForSelector("#heldPanel:not(.hidden)");
   await scan("held sales dialog");
   await page.click("#heldClose");
-  await page.click('.tab[data-view="products"]');
+  await page.evaluate(() => document.body.classList.remove("cart-open"));
+  await showView("products");
   await page.evaluate(async () => {
     await POSDB.put("products", {
       id: "a11y1",
@@ -305,11 +317,34 @@ const server = http.createServer((req, res) => {
   await page.evaluate(() =>
     document.getElementById("lockScreen").classList.add("hidden"),
   );
-  await page.click('.tab[data-view="setup"]');
+  await showView("setup");
   await scan("signed-out cloud account panel");
 
+  console.log("Phone navigation: bottom-nav sheets");
+  await showView("sale");
+  await page.evaluate(async () => {
+    await POSDB.put("products", {
+      id: "a11yc",
+      name: "Sheet item",
+      price: 3,
+      stock: 9,
+      updatedAt: 1,
+    });
+    await refresh();
+  });
+  await page.click('[data-add="a11yc"]');
+  await page.waitForSelector("#cartBar:not(.hidden)");
+  await page.click("#cartBar");
+  await page.waitForSelector("body.cart-open");
+  await scan("phone cart sheet open");
+  await page.click("#cartSheetClose");
+  await page.click("#bnMore");
+  await page.waitForSelector("body.more-open");
+  await scan("phone more sheet open");
+  await page.click("#moreClose");
+
   console.log("Keyboard: a dialog traps focus and gives it back");
-  await page.click('.tab[data-view="sales"]');
+  await showView("sales");
   await page.focus(".sale-row[data-sale-id]");
   const rowId = await page.evaluate(
     () => document.activeElement.dataset.saleId,
