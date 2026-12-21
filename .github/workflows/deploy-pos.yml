@@ -1,0 +1,128 @@
+# Deploys the POS static site to Firebase Hosting, keyless (Workload Identity
+# Federation). GitHub authenticates to Google with its OIDC token — no
+# service-account key is created, downloaded or stored anywhere.
+#
+#   - Pull request  -> a temporary PREVIEW channel; the preview URL is posted as
+#                      a comment on the PR and expires after 7 days. Fork PRs are
+#                      skipped (they can't use the federated identity).
+#   - Push to main  -> the LIVE site at https://mwakete-pos.web.app, automatically
+#                      whenever a PR is merged.
+#
+# Only Hosting is deployed. Firestore rules, auth config and data are never
+# touched by this workflow.
+#
+# One-time setup (all in the browser — Google Cloud Console + GitHub, no terminal):
+#   1. A service account (e.g. github-deployer@mwakete-pos.iam.gserviceaccount.com)
+#      with the "Firebase Hosting Admin" role.
+#   2. A Workload Identity Pool + OIDC provider for GitHub, restricted to this repo
+#      (attribute condition assertion.repository == 'dsc26support-beep/mwakete-pos'),
+#      with the repo granted roles/iam.workloadIdentityUser on that service account.
+#   3. Two GitHub repo VARIABLES (Settings -> Secrets and variables -> Actions ->
+#      Variables tab — these are not secrets):
+#        WIF_PROVIDER            the provider resource name, e.g.
+#          projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+#        DEPLOY_SERVICE_ACCOUNT  the service-account email from step 1.
+# The PR description has the full click-by-click steps.
+name: Deploy POS to Firebase Hosting
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  id-token: write      # required to mint the GitHub OIDC token for WIF
+  pull-requests: write # required to post the preview URL on the PR
+
+concurrency:
+  group: deploy-pos-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT_ID: mwakete-pos
+
+jobs:
+  preview:
+    name: PR preview channel
+    # Pull requests only, and not from forks (a fork PR can't use the federated identity).
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check WIF variables are set
+        run: |
+          test -n "${{ vars.WIF_PROVIDER }}" || {
+            echo "::error::Repo variable WIF_PROVIDER is not set (Settings -> Secrets and variables -> Actions -> Variables). See the PR description for setup."
+            exit 1
+          }
+          test -n "${{ vars.DEPLOY_SERVICE_ACCOUNT }}" || {
+            echo "::error::Repo variable DEPLOY_SERVICE_ACCOUNT is not set (Settings -> Secrets and variables -> Actions -> Variables)."
+            exit 1
+          }
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy preview channel
+        id: deploy
+        run: |
+          npx --yes firebase-tools@latest hosting:channel:deploy "pr-${{ github.event.number }}" \
+            --project "$PROJECT_ID" --expires 7d --json | tee channel.json
+      - name: Post the preview URL on the PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let url = null;
+            try {
+              const j = JSON.parse(fs.readFileSync('channel.json', 'utf8'));
+              const sites = j.result || {};
+              const first = Object.values(sites)[0] || {};
+              url = first.url || null;
+            } catch (e) {}
+            const body = url
+              ? `🔎 **POS preview deployed:** ${url}\n\nThis preview expires in 7 days. It reflects this PR's branch, not production.`
+              : `⚠️ Preview deploy ran but no URL was parsed — check the workflow logs.`;
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });
+
+  live:
+    name: Live deploy
+    # Anything landing on main (normally a merged PR) goes live.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check WIF variables are set
+        run: |
+          test -n "${{ vars.WIF_PROVIDER }}" || {
+            echo "::error::Repo variable WIF_PROVIDER is not set (Settings -> Secrets and variables -> Actions -> Variables). See the deploy workflow header for setup."
+            exit 1
+          }
+          test -n "${{ vars.DEPLOY_SERVICE_ACCOUNT }}" || {
+            echo "::error::Repo variable DEPLOY_SERVICE_ACCOUNT is not set (Settings -> Secrets and variables -> Actions -> Variables)."
+            exit 1
+          }
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SERVICE_ACCOUNT }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Deploy live
+        run: |
+          npx --yes firebase-tools@latest deploy --only hosting \
+            --project "$PROJECT_ID" --non-interactive
