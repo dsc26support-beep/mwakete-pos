@@ -107,3 +107,10 @@
   .more-list button:last-child{border-bottom:0}
   .more-list button svg{display:block;width:21px;height:21px;color:var(--muted);flex:0 0 auto}
 }
+
+/* Checkbox rows (.check) inside the grid forms: keep them as a tidy
+   [checkbox] [label] row. Without this the form's generic label/input rules
+   (meant for stacked text fields) stretch the checkbox to full width and
+   break the alignment. */
+.product-form .check,.settings-form .check{display:flex;align-items:center;gap:8px}
+.product-form .check input,.settings-form .check input{width:auto;display:inline-block;margin:0;flex:0 0 auto;accent-color:var(--purple)}
