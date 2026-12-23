@@ -59,6 +59,31 @@ function load(opts = {}) {
       }),
       MimeType: { JSON: "json" },
     },
+    // Real HMAC via node crypto, returned as GAS-style signed bytes (-128..127).
+    Utilities: {
+      computeHmacSha256Signature: (message, key) => {
+        const digest = require("node:crypto")
+          .createHmac("sha256", key)
+          .update(String(message), "utf8")
+          .digest();
+        return Array.from(digest).map((b) => (b > 127 ? b - 256 : b));
+      },
+    },
+    // Captures the outbound request in opts.sent; opts.fetch(url, params) may
+    // return { code, body } to simulate the marketplace's response.
+    UrlFetchApp: {
+      fetch: (url, params) => {
+        if (opts.sent) opts.sent.push({ url, params });
+        const resp = (opts.fetch && opts.fetch(url, params)) || {
+          code: 200,
+          body: '{"ok":true}',
+        };
+        return {
+          getResponseCode: () => (resp.code === undefined ? 200 : resp.code),
+          getContentText: () => (resp.body === undefined ? "{}" : resp.body),
+        };
+      },
+    },
   };
   vm.createContext(ctx);
   vm.runInContext(

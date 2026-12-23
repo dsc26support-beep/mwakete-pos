@@ -135,6 +135,11 @@ The intended model is one Google-owned data environment per independent business
 ## Mwakete integration
 Mwakete sellers must use the existing Mwakete identity, customer and inventory services. Implement the adapter in `js/integrations/mwakete.js` only after inspecting the current Mwakete repository and confirming the actual API contracts. Do not create a second source of truth for marketplace stock or customers.
 
+### Integration Hub push (server-side signed) — backend ready
+The per-business Apps Script backend (`google-apps-script/Code.gs`) can forward a signed sale/refund/stock/ping event to the marketplace's Integration Hub (`action=posPush`), so an in-store sale adjusts the shared marketplace stock. The HMAC secret stays in the backend's Script Properties and never reaches the browser. POST `{ "type":"mwakete_push", "event": { … } }` to the backend; it signs and forwards.
+
+Required Script Properties (all three, or the push fails closed): `MWAKETE_URL` (marketplace web-app `/exec` URL), `MWAKETE_CONN_ID` (the connection id from the marketplace's *Connect a system*, `conn_…`) and `MWAKETE_SECRET` (that connection's secret, shown once). On the marketplace side, the owner must set `POS_HUB=on` and create the connection first. Signature = hex HMAC-SHA256, key = secret, message = `connectionId + "." + timestamp + "." + payload`. Frontend wiring (enqueue a sale event on sync) is the next step; the backend signer and its tests (`tests/mwakete-push.test.js`) are in place.
+
 ## Data and privacy
 - Local browser data is stored in IndexedDB on the device.
 - Device users with access to the browser profile may be able to access local data. Add device-level protection and a secure local-data policy before production.
