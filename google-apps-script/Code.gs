@@ -26,6 +26,13 @@ function doPost(e) {
     const body = JSON.parse(raw);
     // TODO production: validate signed identity, tenant ownership and schema before anything below.
     // Never rely on a browser-supplied businessId or shared token as sole authorisation.
+    // Marketplace Integration Hub push: sign server-side and forward to mwakete.com.
+    // The connection secret stays in Script Properties, never in the browser.
+    if (body.type === "mwakete_push") {
+      const pushed = pushToMwakete_(body);
+      pushed.ok = true;
+      return json_(pushed);
+    }
     if (body.type !== "pos_sync") throw new Error("Unsupported request.");
     const out = processSync_(body);
     out.ok = true;
@@ -215,6 +222,58 @@ function validatePayment_(p) {
   if (p.method !== "cash") throw new Error("Only cash payments can be recorded.");
   if (!Number.isFinite(Number(p.createdAt))) throw new Error("Invalid payment date.");
   if (p.note !== undefined && String(p.note).length > 200) throw new Error("Payment note is too long.");
+}
+
+/* ---- Marketplace Integration Hub (signed sale/refund/stock push) -----------
+ * The POS frontend never holds the HMAC secret. It POSTs the raw event to THIS
+ * backend ({type:"mwakete_push", event:{...}}); the backend signs it with the
+ * per-business secret from Script Properties and forwards it to the marketplace
+ * Integration Hub (action=posPush). Off unless all three properties are set:
+ *   MWAKETE_URL       the marketplace web-app /exec URL
+ *   MWAKETE_CONN_ID   the connection id from "Connect a system" (conn_…)
+ *   MWAKETE_SECRET    that connection's secret (shown once)
+ * Signature = hex HMAC-SHA256, key=secret, message=connectionId + "." + ts +
+ * "." + payload, exactly as docs/pos-integration-setup.md specifies. */
+function mwaketeConfig_() {
+  const p = PropertiesService.getScriptProperties();
+  return {
+    url: p.getProperty("MWAKETE_URL") || "",
+    connectionId: p.getProperty("MWAKETE_CONN_ID") || "",
+    secret: p.getProperty("MWAKETE_SECRET") || "",
+  };
+}
+function mwaketeConfigured_() {
+  const c = mwaketeConfig_();
+  return !!(c.url && c.connectionId && c.secret);
+}
+function hmacHex_(message, secret) {
+  const bytes = Utilities.computeHmacSha256Signature(message, secret);
+  return bytes
+    .map(function (b) { return ("0" + (b & 0xff).toString(16)).slice(-2); })
+    .join("");
+}
+function pushToMwakete_(body) {
+  const cfg = mwaketeConfig_();
+  if (!cfg.url || !cfg.connectionId || !cfg.secret) throw new Error("Mwakete Integration Hub is not configured.");
+  const event = body && body.event;
+  if (!event || typeof event !== "object") throw new Error("No event to push.");
+  const payload = JSON.stringify(event);
+  if (payload.length > MAX_BODY) throw new Error("Event too large.");
+  const timestamp = Date.now();
+  const signature = hmacHex_(cfg.connectionId + "." + timestamp + "." + payload, cfg.secret);
+  const res = UrlFetchApp.fetch(cfg.url, {
+    method: "post",
+    contentType: "text/plain;charset=utf-8",
+    muteHttpExceptions: true,
+    followRedirects: true,
+    payload: JSON.stringify({ action: "posPush", connectionId: cfg.connectionId, timestamp: timestamp, payload: payload, signature: signature }),
+  });
+  const code = res.getResponseCode();
+  let data = {};
+  try { data = JSON.parse(res.getContentText()); } catch (err) { /* non-JSON body */ }
+  if (code < 200 || code >= 300) throw new Error("Mwakete returned HTTP " + code + ".");
+  if (data && data.ok === false) throw new Error(data.error || "Mwakete rejected the push.");
+  return { pushed: true, result: data };
 }
 
 function json_(value) { return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON); }
