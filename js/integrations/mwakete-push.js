@@ -1,0 +1,160 @@
+/* Marketplace Integration Hub push — frontend half (phase 2).
+ *
+ * After a sale is confirmed synced locally, forward it to the marketplace's
+ * Integration Hub so the in-store sale adjusts the shared marketplace stock.
+ * The frontend NEVER holds the HMAC secret: it posts the raw event to the POS's
+ * own Apps Script backend ({type:"mwakete_push", event}), which signs it with
+ * the per-business secret in Script Properties and forwards it (see
+ * google-apps-script/Code.gs pushToMwakete_).
+ *
+ * Opt-in and off by default: runs only when the Google Apps Script backend is
+ * configured AND the setting `mwaketeHubPush` is true. Idempotent: a sale is
+ * pushed once (marked mwaketePushedAt); the hub also de-dupes by sale id, so a
+ * retry after a failure is safe.
+ */
+
+/* Cash is received; card/mobile are only RECORDED by the seller, not verified
+ * (mirrors the POS/hub money-honesty rule). */
+function mwaketePaymentStatus(method) {
+  return String(method || "").toLowerCase() === "cash" ? "paid" : "recorded";
+}
+
+/* Pure: a POS sale + a product lookup -> the hub `sale` event. Item identifiers
+ * are sent for the hub to resolve (mapping > external id > SKU > unique barcode;
+ * never by name), so each line carries whatever the linked product has. */
+function buildSaleEvent(sale, getProduct) {
+  getProduct =
+    typeof getProduct === "function"
+      ? getProduct
+      : function () {
+          return null;
+        };
+  const items = Array.isArray(sale && sale.items) ? sale.items : [];
+  const lines = items.map(function (it) {
+    const p = getProduct(it.productId) || {};
+    const line = {
+      name: it.name || p.name || "",
+      qty: Number(it.quantity != null ? it.quantity : it.qty) || 0,
+      unitPrice: Number(it.unitPrice) || 0,
+    };
+    // Only include identifiers that exist, so the hub never matches on name.
+    if (p.mwaketeVariantId) line.externalVariantId = String(p.mwaketeVariantId);
+    const sku = it.sku || p.sku || "";
+    if (sku) line.sku = String(sku);
+    const barcode = it.barcode || p.barcode || "";
+    if (barcode) line.barcode = String(barcode);
+    const disc = Number(it.discount);
+    if (Number.isFinite(disc) && disc > 0) line.discount = disc;
+    return line;
+  });
+  const event = {
+    type: "sale",
+    id: String(sale && sale.id),
+    occurredAt: Number(sale && sale.createdAt) || Date.now(),
+    lines: lines,
+    total: Number(sale && sale.total) || 0,
+    payment: {
+      method: String((sale && sale.paymentMethod) || "cash"),
+      status: mwaketePaymentStatus(sale && sale.paymentMethod),
+    },
+  };
+  if (sale && sale.discount && Number(sale.discount.amount) > 0)
+    event.discount = Number(sale.discount.amount);
+  return event;
+}
+
+/* Push every synced-but-not-yet-pushed sale. Dependency-injected for tests:
+ *   all(store)        -> array of records      (default POSDB.all)
+ *   put(store, rec)   -> persist               (default POSDB.put)
+ *   getSetting(key)   -> settings value        (default POSDB.get("settings",key).value)
+ *   post(payload)     -> backend response      (default GoogleBackend.sync)
+ * Returns { pushed, failed, skipped, reason? }. Never throws for a routine
+ * "not configured / off" state; a network/backend error per sale is counted in
+ * `failed` and left for the next sync. */
+async function pushSyncedSales(opts) {
+  opts = opts || {};
+  const all =
+    opts.all || (typeof POSDB !== "undefined" ? POSDB.all.bind(POSDB) : null);
+  const put =
+    opts.put || (typeof POSDB !== "undefined" ? POSDB.put.bind(POSDB) : null);
+  const getSetting =
+    opts.getSetting ||
+    (typeof POSDB !== "undefined"
+      ? async function (k) {
+          const r = await POSDB.get("settings", k);
+          return r && r.value;
+        }
+      : async function () {
+          return undefined;
+        });
+  const post =
+    opts.post ||
+    (typeof GoogleBackend !== "undefined"
+      ? GoogleBackend.sync.bind(GoogleBackend)
+      : null);
+  if (!all || !put || !post)
+    return { pushed: 0, failed: 0, skipped: 0, reason: "unavailable" };
+
+  if (!(await getSetting("mwaketeHubPush")))
+    return { pushed: 0, failed: 0, skipped: 0, reason: "off" };
+  if (!(await getSetting("apiUrl")))
+    return { pushed: 0, failed: 0, skipped: 0, reason: "no-backend" };
+
+  const sales = (await all("sales")).filter(function (s) {
+    return s && s.syncStatus === "synced" && !s.mwaketePushedAt;
+  });
+  if (!sales.length) return { pushed: 0, failed: 0, skipped: 0 };
+
+  // One product lookup for the whole batch.
+  const products = await all("products");
+  const byId = new Map(
+    (products || []).map(function (p) {
+      return [p.id, p];
+    }),
+  );
+  const getProduct = function (id) {
+    return byId.get(id) || null;
+  };
+
+  let pushed = 0,
+    failed = 0,
+    skipped = 0;
+  for (const sale of sales) {
+    const event = buildSaleEvent(sale, getProduct);
+    let res;
+    try {
+      res = await post({ type: "mwakete_push", event: event });
+    } catch (e) {
+      failed++;
+      continue; // retried on the next sync; the hub de-dupes by id
+    }
+    if (res && res.configured === false) {
+      skipped++;
+      continue;
+    }
+    if (res && res.ok && res.pushed) {
+      // Re-read so a sale edited during the push is not clobbered.
+      const cur = (await all("sales")).find(function (s) {
+        return s.id === sale.id;
+      });
+      if (cur && (cur.updatedAt || 0) === (sale.updatedAt || 0)) {
+        await put(
+          "sales",
+          Object.assign({}, cur, { mwaketePushedAt: Date.now() }),
+        );
+      }
+      pushed++;
+    } else {
+      failed++; // {ok:false} from the hub/backend; leave for retry
+    }
+  }
+  return { pushed: pushed, failed: failed, skipped: skipped };
+}
+
+const MwaketePush = {
+  buildSaleEvent: buildSaleEvent,
+  mwaketePaymentStatus: mwaketePaymentStatus,
+  pushSyncedSales: pushSyncedSales,
+};
+
+if (typeof module !== "undefined") module.exports = MwaketePush;

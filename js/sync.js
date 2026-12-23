@@ -148,6 +148,17 @@ const POSSynchroniser = {
       const more = useFirebase
         ? await applyExtra(result, extra)
         : { synced: 0, rejected: 0 };
+      // Forward newly-synced sales to the marketplace Integration Hub (opt-in,
+      // off unless the Google backend is configured and mwaketeHubPush is on).
+      // Non-fatal and idempotent: a failure is retried on the next sync, and
+      // the hub de-dupes by sale id.
+      if (typeof MwaketePush !== "undefined") {
+        try {
+          await MwaketePush.pushSyncedSales();
+        } catch (e) {
+          /* never breaks the sync; retried next run */
+        }
+      }
       const synced =
         changes.sales.filter((s) => s.syncStatus === "synced").length +
         changes.payments.filter((p) => p.syncStatus === "synced").length +
