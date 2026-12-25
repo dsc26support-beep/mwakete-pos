@@ -491,6 +491,8 @@
           <label>When a sale needs more than the stock on this device<select name="stockGuard"><option value="warn">Warn, but allow the sale</option><option value="block">Do not allow the sale</option></select></label>
           <label>Round cash payments to the nearest<select name="cashRounding"><option value="0">No rounding</option><option value="0.05">5 cents</option><option value="0.1">10 cents</option></select></label>
           <label>Google Apps Script Web App URL<input name="apiUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+          <label class="check"><input name="mwaketeHubPush" type="checkbox"> Send in-store sales to my Mwakete online store, so selling in the shop also reduces the online stock</label>
+          <p class="hint">Needs the Google Apps Script URL above, and the Integration Hub connected on your mwakete.com store. The signing secret stays in your Google backend, never in this app.</p>
           <button class="button primary" type="submit">Save settings</button>
         </form>
         <div class="notice"><strong>Google connection safety</strong><p>Never enter your Google password here. The production Google sign-in and automatic spreadsheet / Apps Script provisioning flow requires a verified Google OAuth client and deployment configuration. This starter does not pretend that provisioning is already active.</p></div>

@@ -24,6 +24,7 @@ async function refresh() {
   $("settingsForm").elements.businessName.value = map.businessName || "";
   $("settingsForm").elements.currency.value = map.currency || "AUD";
   $("settingsForm").elements.apiUrl.value = map.apiUrl || "";
+  $("settingsForm").elements.mwaketeHubPush.checked = !!map.mwaketeHubPush;
   $("settingsForm").elements.cashRounding.value = String(map.cashRounding || 0);
   $("settingsForm").elements.stockGuard.value =
     map.stockGuard === "block" ? "block" : "warn";
@@ -429,6 +430,10 @@ $("settingsForm").addEventListener("submit", async (e) => {
     value: [0, 0.05, 0.1].includes(step) ? step : 0,
   });
   if (window.CheckoutUI) await CheckoutUI.loadRounding();
+  await POSDB.put("settings", {
+    key: "mwaketeHubPush",
+    value: !!f.get("mwaketeHubPush"),
+  });
   const url = String(f.get("apiUrl") || "").trim();
   if (url)
     try {
