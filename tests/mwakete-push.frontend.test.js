@@ -154,3 +154,26 @@ test("only synced sales are pushed (pending/rejected skipped)", async () => {
     ["c"],
   );
 });
+
+test("wiring: the Mwakete hub-push toggle is in Settings and saved/loaded", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+  const html = read("index.html");
+  const app = read("js/app.js");
+  const sw = read("service-worker.js");
+  // The checkbox is in the settings form.
+  assert.ok(html.includes('name="mwaketeHubPush"'), "checkbox present");
+  assert.ok(
+    html.indexOf('name="mwaketeHubPush"') > html.indexOf('id="settingsForm"'),
+    "checkbox lives inside the settings form",
+  );
+  // app.js loads the saved state into the form and writes it back on save.
+  assert.ok(
+    app.includes("elements.mwaketeHubPush.checked = !!map.mwaketeHubPush"),
+    "loads saved state",
+  );
+  assert.ok(app.includes('key: "mwaketeHubPush"'), "saves state");
+  // The shell cache was bumped so clients fetch the new index.html + app.js.
+  assert.ok(sw.includes("mwakete-pos-shell-v44"), "cache bumped");
+});
