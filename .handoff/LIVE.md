@@ -1,16 +1,16 @@
 # handoff: firebase-phase-a (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-26 05:12
+generated: 2026-12-26 05:20
 goal: Build Firebase Phase A — central multi-tenant vendor onboarding + stock on Firestore, FREE Spark only (no Blaze/Functions/new project). Spec: dsc26support-beep/simple-kiri-shop docs/firebase-phase-a-onboarding.md. Done = A1-A5 behind a default-OFF flag, emulator rule tests + unit tests green, draft PR open, do NOT enable for any real vendor.
 
 ## next-steps  <!-- resume here -->
-1. Nothing outstanding. PR #24 is draft, green, mergeable=clean on head 30313a5. Stay subscribed; wake on review/CI/merge.
-2. If woken: re-read PR at head, run BOTH suites (CI only deploys hosting, never runs tests), fix forward if red. ANOTHER claude session keeps merging advanced main into this branch (stock-sync, photos, refunds, shared stock, receipt printing) — each wake I ff-merge + re-verify; only push if red.
+1. PENDING USER DECISION: keep watching PR #24 vs unsubscribe now. Build is done; user asked "is this series done" — I explained the notification stream is just another session's repeated main-merges re-firing the preview deploy, and offered to unsubscribe. Await their pick before changing subscription.
+2. If woken: re-read PR at head, run BOTH suites (CI only deploys hosting, never runs tests), fix forward if red. ANOTHER claude session keeps merging advanced main into this branch (stock-sync, photos, refunds, shared stock, receipt printing, pairing) — each wake I ff-merge + re-verify; only push if red. Head eaf77bc (9 commits) NOT yet re-verified by me (its CI was mid-flight / mergeable_state unstable = non-blocking check pending, not a conflict).
 3. To run the owner's-shop pilot, ADMIN (admin@mwakete.com, owns GCP project) must: deploy firestore.rules + create one owner-invite doc (both free). See PR body + README "Firebase Phase A".
 
 ## state
-- COMPLETE. Branch claude/firebase-phase-a-17982466164048 @ 30313a5 (local==remote). Draft PR #24: https://github.com/dsc26support-beep/mwakete-pos/pull/24
+- COMPLETE. Branch claude/firebase-phase-a-17982466164048 @ eaf77bc (local==remote after ff). Draft PR #24: https://github.com/dsc26support-beep/mwakete-pos/pull/24. Last head I ran suites on: 30313a5 (green).
 - A1: stores/** + invites/** added to firestore.rules (businesses/** untouched). A2: js/integrations/firestore.js FirestoreBackend behind sync.js seam, DEFAULT OFF + reversible. A3: claimInvite(code). A4: transactional stock decrement (idempotent, clamp 0). A5: enablePilot/disablePilot + README/SECURITY.md.
 - 4th commit "Merge main into Phase A" pushed by ANOTHER claude session (brought stock-sync/photos/refunds from advanced main); merged clean, verified green.
 
