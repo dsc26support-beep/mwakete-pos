@@ -289,8 +289,11 @@ const FirebaseBackend = (() => {
       if (role === "cashier" && OWNER_ONLY_KINDS.includes(sub) && !canCatalogue)
         continue;
       const ok = (acceptedExtra[sub] = []);
-      for (const rec of records || [])
-        await write(sub, { ...rec, staffUid: uid }, (id) => ok.push(id));
+      for (const rec of records || []) {
+        // Only this device's note that a refund went to the store; the rules refuse unknown fields.
+        const { mwaketePushedAt, ...kept } = rec;
+        await write(sub, { ...kept, staffUid: uid }, (id) => ok.push(id));
+      }
     }
 
     if (attempted && transient && !done)

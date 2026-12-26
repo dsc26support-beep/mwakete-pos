@@ -1,4 +1,4 @@
-const CACHE = "mwakete-pos-shell-v45";
+const CACHE = "mwakete-pos-shell-v46";
 const FILES = [
   "./",
   "./index.html",
@@ -92,16 +92,16 @@ self.addEventListener("activate", (e) =>
 );
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  // Other sites (product photos, Google's scripts) are never kept here, so the browser loads
+  // them itself. Fetched from here, a photo would be refused by the page's connect-src rule.
+  if (new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
     caches.match(e.request).then(
       (cached) =>
         cached ||
         fetch(e.request)
           .then((response) => {
-            if (
-              response.ok &&
-              new URL(e.request.url).origin === location.origin
-            ) {
+            if (response.ok) {
               const copy = response.clone();
               caches.open(CACHE).then((c) => c.put(e.request, copy));
             }

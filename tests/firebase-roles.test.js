@@ -464,3 +464,19 @@ test("firestore.rules: verified email, roles, staff stamp and product ownership 
   assert.match(r, /hasRole\(businessId, \['manager', 'auditor'\]\)/);
   assert.match(r, /match \/staff\/\{staffId\}[\s\S]*allow delete: if false/);
 });
+
+test("a refund already sent to the online store is saved in the cloud without that device note", async () => {
+  const f = fakeFs();
+  const r = await syncWith(
+    f,
+    {},
+    "OWNER1",
+    { extra: { refunds: [{ id: "r1", saleId: "s1", mwaketePushedAt: 5 }] } },
+    { businessId: "OWNER1", role: "owner" },
+  );
+  assert.deepEqual(r.acceptedExtra.refunds, ["r1"]);
+  assert.equal(
+    "mwaketePushedAt" in f.store.get("businesses/OWNER1/refunds/r1"),
+    false,
+  );
+});
