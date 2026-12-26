@@ -37,6 +37,7 @@ const BackupCore = (() => {
     "invoiceSeq",
     "receiptSeq",
     "auditLog",
+    "auditSynced", // how far the cloud has this device's log
     "pinRecord",
     "pinFail",
     "approvalPin",

@@ -112,6 +112,16 @@ const POSSynchroniser = {
             taxNumber: c.taxNumber,
           });
       }
+      // The cloud copy of this device's activity log (cloud account only): what comes after the last confirmed entry.
+      let auditSent = [],
+        auditMark = null;
+      if (useFirebase && typeof AuditSync !== "undefined") {
+        const auditLog = (await POSDB.get("settings", "auditLog"))?.value || [];
+        const saved = (await POSDB.get("settings", "auditSynced"))?.value;
+        const business = FirebaseBackend.businessId();
+        auditMark = { business, hash: AuditSync.start(auditLog, saved, business) };
+        auditSent = AuditSync.pending(auditLog, auditMark.hash);
+      }
       const backend = useFirebase ? FirebaseBackend : GoogleBackend;
       const business = {
         name: (await POSDB.get("settings", "businessName"))?.value,
@@ -133,7 +143,12 @@ const POSSynchroniser = {
         customers,
         business,
         ...(useFirebase
-          ? { products, productDeletes: productDeletes.map((t) => t.id), extra }
+          ? {
+              products,
+              productDeletes: productDeletes.map((t) => t.id),
+              extra,
+              audit: auditSent,
+            }
           : {}),
       });
       if (result && result.configured === false)
@@ -158,6 +173,21 @@ const POSSynchroniser = {
           if (Number.isFinite(Number(amount)))
             cur[id] = { amount: Number(amount), at };
         await POSDB.put("settings", { key: "balances", value: cur });
+      }
+      // A refusal (the cloud rules do not have the log yet) is shown in Settings and never stops a sale.
+      if (auditMark) {
+        const hash = AuditSync.advance(
+          auditSent,
+          result.acceptedAudit,
+          auditMark.hash,
+        );
+        again =
+          hash !== auditMark.hash && auditSent.length === AuditSync.BATCH;
+        await POSDB.put("settings", {
+          key: "auditSynced",
+          value: { ...auditMark, hash, refused: !!result.auditDenied },
+        });
+        if (window.Audit && Audit.refreshCloud) Audit.refreshCloud();
       }
       const cloud = useFirebase
         ? await applyCloud(result, products, productDeletes)
@@ -185,7 +215,7 @@ const POSSynchroniser = {
         changes.payments.length -
         (synced - more.synced) +
         more.rejected;
-      again = left > 0 && synced + rej > 0; // nothing answered: wait for the next sync instead of asking in a loop
+      again = again || (left > 0 && synced + rej > 0); // nothing answered: wait for the next sync instead of asking in a loop
       if (rej)
         setSyncUI(
           "Sync needs attention",
