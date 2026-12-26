@@ -85,8 +85,28 @@ function wholeStock(n) {
   return Math.max(0, Math.floor(Number(n) || 0));
 }
 
+/* The marketplace taxonomy comes from MarketplaceCategories, which the POS
+ * keeps in step with mwakete.com's published list (single source of truth).
+ * In the browser it is a global loaded before this file; in Node it is required.
+ * If it cannot be loaded for any reason, marketplaceCategory() falls back to the
+ * small built-in MWAKETE_CATEGORIES map below so nothing breaks. */
+const MktCats = (function () {
+  if (typeof MarketplaceCategories !== "undefined" && MarketplaceCategories) return MarketplaceCategories;
+  if (typeof window !== "undefined" && window.MarketplaceCategories) return window.MarketplaceCategories;
+  if (typeof require === "function") {
+    try {
+      return require("../marketplace-categories.js");
+    } catch (e) {
+      return null;
+    }
+  }
+  return null;
+})();
+
 /* Marketplace categories a product can be listed in: id -> name on the site,
- * then other words a shop may already use. The POS category is free text. */
+ * then other words a shop may already use. The POS category is free text.
+ * FALLBACK ONLY (used when MktCats is unavailable); MarketplaceCategories holds
+ * the full, up-to-date list. */
 const MWAKETE_CATEGORIES = {
   food: "Food & Groceries",
   fashion: "Fashion & Beauty",
@@ -116,8 +136,13 @@ const CATEGORY_WORDS = {
 function marketplaceCategory(text) {
   const t = String(text || "").trim().toLowerCase();
   if (!t) return "";
-  for (const id of Object.keys(MWAKETE_CATEGORIES))
-    if (t === id || t === MWAKETE_CATEGORIES[id].toLowerCase()) return id;
+  if (MktCats && typeof MktCats.resolve === "function") {
+    const id = MktCats.resolve(t);
+    if (id) return id;
+  } else {
+    for (const id of Object.keys(MWAKETE_CATEGORIES))
+      if (t === id || t === MWAKETE_CATEGORIES[id].toLowerCase()) return id;
+  }
   return Object.prototype.hasOwnProperty.call(CATEGORY_WORDS, t)
     ? CATEGORY_WORDS[t]
     : "";
