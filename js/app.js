@@ -13,6 +13,12 @@ function uid() {
     ? crypto.randomUUID()
     : "pos-" + Date.now() + "-" + Math.random().toString(16).slice(2);
 }
+/* Products only: used after a background sync, so a half-typed settings form is left alone. */
+async function refreshProducts() {
+  products = await POSDB.all("products");
+  renderProducts();
+  renderProductTable();
+}
 async function refresh() {
   products = await POSDB.all("products");
   renderProducts();
@@ -377,8 +383,12 @@ async function doCheckout() {
   for (const line of cart) {
     const p = products.find((x) => x.id === (line.productId || line.id));
     if (p) {
-      p.stock = Math.max(0, p.stock - line.qty * (line.packUnits || 1));
-      await POSDB.put("products", p);
+      const units = line.qty * (line.packUnits || 1);
+      // The saved record is the truth: an online sale may have changed it since this screen was drawn.
+      await POSDB.update("products", p.id, (cur) => ({
+        ...cur,
+        stock: Math.max(0, (Number(cur.stock) || 0) - units),
+      }));
     }
   }
   cart = [];
@@ -430,6 +440,15 @@ $("settingsForm").addEventListener("submit", async (e) => {
     value: [0, 0.05, 0.1].includes(step) ? step : 0,
   });
   if (window.CheckoutUI) await CheckoutUI.loadRounding();
+  // Only sales made after the switch is turned on are sent: older ones are already out of the online count.
+  if (
+    f.get("mwaketeHubPush") &&
+    !(await POSDB.get("settings", "mwaketeHubPush"))?.value
+  )
+    await POSDB.put("settings", {
+      key: "mwaketeHubPushSince",
+      value: Date.now(),
+    });
   await POSDB.put("settings", {
     key: "mwaketeHubPush",
     value: !!f.get("mwaketeHubPush"),

@@ -77,6 +77,27 @@ const POSDB = (() => {
       r.onerror = () => rej(r.error);
     });
   }
+  /* Read, change and write one record in a single transaction, so two writers can never
+   * overwrite each other's change. fn(record) returns the new record, or null to leave it. */
+  function update(store, key, fn) {
+    return new Promise((res, rej) => {
+      const t = db.transaction(store, "readwrite");
+      const s = t.objectStore(store);
+      let out = null;
+      const r = s.get(key);
+      r.onsuccess = () => {
+        try {
+          out = r.result ? fn(r.result) || null : null;
+          if (out) s.put(out);
+        } catch (e) {
+          t.abort();
+          rej(e);
+        }
+      };
+      t.oncomplete = () => res(out);
+      t.onerror = () => rej(t.error);
+    });
+  }
   function remove(store, key) {
     return new Promise((res, rej) => {
       const r = tx(store, "readwrite").delete(key);
@@ -84,5 +105,5 @@ const POSDB = (() => {
       r.onerror = () => rej(r.error);
     });
   }
-  return { open, all, get, put, remove };
+  return { open, all, get, put, update, remove };
 })();

@@ -71,6 +71,9 @@ const POSSynchroniser = {
         }
       // A signed-in cloud account always syncs, even with nothing pending, so the catalogue is pulled.
       if (!useFirebase && !sales.length && !payments.length) {
+        // A sale that could not be forwarded last time is tried again.
+        if (typeof MwaketePush !== "undefined")
+          await MwaketePush.pushSyncedSales().catch(() => {});
         const rejected =
           (await POSDB.all("sales")).filter((s) => s.syncStatus === "rejected")
             .length +

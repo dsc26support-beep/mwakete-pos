@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-26 (later)
+- Product photos from mwakete.com now show in the live POS (its security settings blocked them). They need the internet; a photo added on the device is kept, and still shows offline, until the seller changes the photo online.
+- "Send in-store sales to my Mwakete online store" now sends refunds too. Goods put back on the shelf go back into online stock. Refunds of sales that were never sent are not sent.
+- The same switch now counts a pack as its single units: a pack of 24 takes 24 off online stock, not 1. Cache v46.
+
+## 2026-12-26
+- Stock is now shared with a connected mwakete.com store: an online order lowers the POS count (once the order is marked Fulfilled on mwakete.com), and a shop sale lowers the online count. Before, the POS count replaced the online one, which undid online sales. A lost reply is never applied twice. The first sync after this update still uses the POS count. Products with several varieties keep their stock online.
+- "Publish my products to Mwakete" lists new products with their price and stock, and no longer touches products already online. Before, it removed the price and stock of a listing that was already online; pressing Publish again repairs those from the POS price and stock. A product whose category is not one of the store's is not published, and the screen says which category names to use.
+- Stores with more than 20 products online are read in full.
+- "Send in-store sales to my Mwakete online store": sends only sales made after it is switched on, tries a failed one again, and pauses while the POS is connected to the store account, so a sale is never taken off twice. A device that already had it on before this update keeps sending its unsent sales. Cache v45.
+
 ## 2026-12-15 (later)
 - Keep your store name and logo in step with mwakete.com: in Business setup, paste the Connection ID and Secret from mwakete.com > POS & Integrations once. After that, whichever side was changed last wins, within a minute or two while the POS is open and online (also right after a change here, and when the device comes back online). The first time, the name and logo on mwakete.com are used where they differ; a store with no logo gets the POS logo. A logo from mwakete.com is shrunk to 256 px. Messages in plain words for a wrong secret, a wrong clock, a paused connection and being offline. Unlink at any time. Only the store name and logo are shared: no sales, products, customers or stock.
 - The Connection ID and Secret stay on the device and are never put in a backup (a backup file cannot plant a link either). Requests are signed in the browser (HMAC-SHA256) and go only to an Apps Script address on script.google.com.
