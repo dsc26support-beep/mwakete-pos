@@ -492,6 +492,13 @@ window.addEventListener("offline", connection);
 (async () => {
   await POSDB.open();
   $("year").textContent = new Date().getFullYear();
+  // Refresh the Mwakete marketplace category list in the background (cached for
+  // offline; bundled snapshot as a fallback). If it brings anything new, repaint
+  // the product screens so the category box shows it. Never blocks startup.
+  if (window.MarketplaceCategories)
+    MarketplaceCategories.refresh()
+      .then(() => (window.RetailUI ? RetailUI.render() : null))
+      .catch(() => {});
   // The edition is read first, so the right screens show from the first moment (also after an offline reload).
   await TierUI.init();
   await refresh();
