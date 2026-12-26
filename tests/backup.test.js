@@ -266,6 +266,23 @@ test("restoring an old file keeps a newer product or customer already on the dev
   assert.equal(B.keepExisting("products", old, now), false);
   assert.equal(B.keepExisting("products", null, old), false);
   assert.equal(B.keepExisting("products", now, { id: "p1" }), true);
-  assert.equal(B.keepExisting("sales", now, old), false);
+  // Same version: sales since the backup lowered the stock here without making a new version.
+  assert.equal(
+    B.keepExisting(
+      "products",
+      { ...now, stock: 3 },
+      { ...now, stock: 8 },
+    ),
+    true,
+  );
+  for (const s of ["suppliers", "purchaseOrders", "quotes"]) {
+    assert.equal(B.keepExisting(s, now, old), true, s);
+    assert.equal(B.keepExisting(s, old, now), false, s);
+  }
+  // A sale never changes: the one here knows whether the cloud has it.
+  for (const s of ["sales", "payments", "refunds", "registers", "stockMoves"]) {
+    assert.equal(B.keepExisting(s, { id: "x" }, { id: "x" }), true, s);
+    assert.equal(B.keepExisting(s, undefined, { id: "x" }), false, s);
+  }
   assert.equal(B.keepExisting("settings", now, old), false);
 });

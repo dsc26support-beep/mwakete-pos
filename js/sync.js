@@ -31,16 +31,30 @@ const SyncBackoff = {
     this.timer = null;
   },
 };
+/* What is confirmed is saved at the end of a round, so a restored backup with years of sales goes up in rounds: closing
+ * the app or losing the connection costs one round, not everything. Oldest first; the other records wait for the sales,
+ * because the cloud refuses a credit note whose sale it does not have yet. */
+const SYNC_ROUND = 200;
 const POSSynchroniser = {
   running: false,
   async run() {
     if (this.running) return;
     this.running = true;
+    let again = false;
     try {
       const open = (r) =>
         r.syncStatus !== "synced" && r.syncStatus !== "rejected";
-      const sales = (await POSDB.all("sales")).filter(open);
-      const payments = (await POSDB.all("payments")).filter(open);
+      let left = 0;
+      const round = (list) => {
+        left += Math.max(0, list.length - SYNC_ROUND);
+        return list.length <= SYNC_ROUND
+          ? list
+          : list
+              .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+              .slice(0, SYNC_ROUND);
+      };
+      const sales = round((await POSDB.all("sales")).filter(open));
+      const payments = round((await POSDB.all("payments")).filter(open));
       // Signed in to the cloud account -> Firebase. Otherwise the optional Google Apps Script backend.
       const useFirebase =
         typeof FirebaseBackend !== "undefined" && FirebaseBackend.isSignedIn();
@@ -54,9 +68,9 @@ const POSSynchroniser = {
         : [];
       // Credit notes, shifts, stock movements, purchase orders and quotes (cloud account only).
       const extra = {};
-      if (useFirebase)
+      if (useFirebase && !left)
         for (const store of EXTRA_STORES) {
-          const recs = (await POSDB.all(store)).filter(open);
+          const recs = round((await POSDB.all(store)).filter(open));
           if (recs.length) extra[store] = recs;
         }
       // A signed-in cloud account always syncs, even with nothing pending, so the catalogue is pulled.
@@ -171,6 +185,7 @@ const POSSynchroniser = {
         changes.payments.length -
         (synced - more.synced) +
         more.rejected;
+      again = left > 0 && synced + rej > 0; // nothing answered: wait for the next sync instead of asking in a loop
       if (rej)
         setSyncUI(
           "Sync needs attention",
@@ -211,6 +226,7 @@ const POSSynchroniser = {
       throw e;
     } finally {
       this.running = false;
+      if (again) setTimeout(() => this.run().catch(() => {}), 300);
     }
   },
 };

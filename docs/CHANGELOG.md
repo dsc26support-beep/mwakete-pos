@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 (safer backup restore)
+- Restored records wait for the cloud account to confirm them again; none comes back marked as synced. What the cloud already has is confirmed, even when another staff member sent it first.
+- A restore no longer replaces sales, payments, credit notes, shifts or stock changes that are on the device, and keeps the device's products, customers, suppliers, orders and quotes unless the file has a later version. Stock sold since the backup stays sold.
+- Products restored for a new cloud account are no longer removed again by its first sync.
+- Many waiting records are sent 200 at a time, so a lost connection costs one round. Started from draft PR 2 (step 4). Cache v51.
+
 ## 2026-12-26 (stronger PINs)
 - Lock and approval PINs are stored with a much slower hash (PBKDF2, at least 100,000 rounds, set to what the device can do in about 0.15 seconds), so a copied record takes far longer to guess. PINs in use keep working and are upgraded at the next correct entry.
 - "Forgot the PIN?" on the lock screen: enter the password of the account signed in on this device to remove the PIN. Sales and products are not touched. Needs the internet; without a signed-in account the PIN cannot be removed this way.

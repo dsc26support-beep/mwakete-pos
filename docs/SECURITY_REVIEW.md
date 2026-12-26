@@ -34,7 +34,7 @@ Fixed: unescaped ids/stock in till markup; backup files could carry odd settings
 Accepted / not changed (with reasons):
 - The device code (used in invoice, credit-note and stock numbers) is a label, not a secret; collisions are unlikely for a small shop.
 - PINs use a salted 10,000-round SHA-256 stored on the device; stronger hashing would need a migration of stored PINs and does not stop someone who controls the device.
-- A restore does not force records back to "pending": re-sending records the cloud already has would be refused by the append-only rules.
+- A restore sets records back to "pending". When the append-only rules refuse a re-send, the app reads the stored record: the same record counts as confirmed, a different one is refused. A cashier cannot read other people's records, so after a restore the owner should sync first.
 - Rules do not check that a payment's customer exists, and customers carry no `updatedAt` (cashiers can create customers locally that cannot sync); changing this needs client changes and would refuse some offline records.
 - CSP `script-src` still allows `www.gstatic.com` (Firebase and reCAPTCHA scripts) rather than only two paths; the narrower form could not be tested against reCAPTCHA from the build environment.
 - The reader in `vendor/` is cached on first use, not at install, to avoid adding megabytes to every install on slow links.
