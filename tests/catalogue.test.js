@@ -228,3 +228,28 @@ test("thumbnail sizing and image validation", () => {
   assert.equal(K.validImage("http://insecure.example/rice.jpg"), false); // not https
   assert.equal(K.validImage("https://" + "a".repeat(3000)), false); // over the URL cap
 });
+
+
+/* --- Add-product photo field contract ---
+ * The Add-product form stores the chosen picture on product.image as a
+ * size-capped base64 data URL (same pipeline as the edit dialog). This locks
+ * the contract the field relies on: such an image is a VALID product image AND
+ * is recognised by the Mwakete sync as a device photo to upload on Publish, so
+ * the photo reaches the online store without breaking the PR #26 photo sync. */
+test("a device photo set by the Add-product form is valid and uploadable", () => {
+  const M = require("../js/integrations/mwakete.js");
+  const photo = "data:image/jpeg;base64," + "A".repeat(1200); // readThumb output shape
+  // (a) valid product image -> renders as a thumbnail and is accepted on save
+  assert.equal(K.validImage(photo), true);
+  // (b) the sync treats an on-device base64 photo as uploadable on Publish
+  assert.equal(M.isUploadablePhoto(photo), true);
+  // an oversize / wrong-type / script string is NOT a usable product image
+  assert.equal(K.validImage("data:image/png;base64," + "A".repeat(30000)), false);
+  assert.equal(K.validImage("data:text/html;base64,AAAA"), false);
+  assert.equal(K.validImage("javascript:alert(1)"), false);
+  // an imported marketplace photo is an https cloud URL: valid to show, but the
+  // sync never re-uploads it (it already lives online), and absent is nothing.
+  assert.equal(K.validImage("https://res.cloudinary.com/x/rice.jpg"), true);
+  assert.equal(M.isUploadablePhoto("https://res.cloudinary.com/x/rice.jpg"), false);
+  assert.equal(M.isUploadablePhoto(""), false);
+});

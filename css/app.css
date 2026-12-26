@@ -114,3 +114,10 @@
    break the alignment. */
 .product-form .check,.settings-form .check{display:flex;align-items:center;gap:8px}
 .product-form .check input,.settings-form .check input{width:auto;display:inline-block;margin:0;flex:0 0 auto;accent-color:var(--purple)}
+
+/* Add-product photo field (first field) and name-ranked category quick-picks */
+.product-form .product-photo{grid-column:1/-1}
+#newProductImagePreview{display:block;width:72px;height:72px;object-fit:cover;border-radius:10px;margin-top:8px;border:1px solid var(--line)}
+.category-suggest{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}
+.category-suggest .cat-pick{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:600 12px 'DM Sans';color:var(--purple);cursor:pointer;min-height:32px}
+.category-suggest .cat-pick:hover,.category-suggest .cat-pick.active{background:#e7f0ff;border-color:var(--purple)}

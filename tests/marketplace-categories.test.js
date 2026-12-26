@@ -205,3 +205,56 @@ test("the Hub resolver (mwakete.js) now recognises the full marketplace list", (
   assert.equal(M.marketplaceCategory("constructor"), "");
   assert.equal(M.marketplaceCategory("other"), ""); // unchanged: Other is not a tag
 });
+
+
+/* --- Name-ranked category suggestions (quick-picks under the Category field) --- */
+
+const S = () => ({ storage: EMPTY });
+
+test("suggest() ranks the best marketplace category by the product NAME", () => {
+  const top = (n) => MC.suggest(n, S())[0].id;
+  assert.equal(top("Fiji Water"), "food"); // bottled drink -> Food & Groceries
+  assert.equal(top("bottled drinking water 1.5L"), "food");
+  assert.equal(top("Samsung phone charger"), "electronics");
+  assert.equal(top("mens t-shirt"), "fashion");
+  assert.equal(top("cement 20kg bag"), "building");
+  assert.equal(top("fishing hook pack"), "fishing");
+  assert.equal(top("school exercise book"), "education");
+  assert.equal(top("solar panel 100W"), "solar");
+});
+
+test("suggest() returns at most ~6, never Other, and no duplicates", () => {
+  const list = MC.suggest("phone charger cable", S());
+  assert.ok(list.length <= 6, "at most 6 by default");
+  assert.ok(!list.some((c) => c.id === "other"), "never suggests Other");
+  const ids = list.map((c) => c.id);
+  assert.equal(new Set(ids).size, ids.length, "no duplicate categories");
+  // honours an explicit limit
+  assert.equal(MC.suggest("phone", { storage: EMPTY, limit: 3 }).length, 3);
+});
+
+test("suggest() still offers helpful picks when the name does not match", () => {
+  // Empty name -> fall back to popular categories so the picks are never blank.
+  const empty = MC.suggest("", S());
+  assert.ok(empty.length >= 1 && empty.length <= 6);
+  assert.ok(
+    empty.every((c) => c.id !== "other"),
+    "fallback never includes Other",
+  );
+  assert.ok(
+    empty.some((c) => c.popular),
+    "fallback leads with popular categories",
+  );
+  // A name with no keyword at all still returns a full set (padded, never empty).
+  const none = MC.suggest("zzzqqq xyzzy", S());
+  assert.equal(none.length, 6);
+});
+
+test("suggest() leaves free text and the full list intact (ids resolve back)", () => {
+  // Every suggested label still resolves through the normal free-text resolver,
+  // so tapping a chip writes a value the Hub can map - and typing your own works.
+  for (const c of MC.suggest("fish net", S()))
+    assert.equal(MC.resolve(c.label, S()), c.id);
+  // The full pickable taxonomy is still reachable (suggest never shrinks it).
+  assert.equal(MC.pickable(S()).length, 16); // 17 bundled minus "Other"
+});

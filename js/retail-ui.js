@@ -225,6 +225,30 @@ const RetailUI = (() => {
     holder.remove();
   }
 
+  /* Name-ranked marketplace category quick-picks under the Category field.
+   * The plain datalist only matches the typed text, so it never relates to
+   * the product name; these chips rank MarketplaceCategories by the typed
+   * name (best ~6) as easy taps. Free text and the full datalist stay. */
+  function renderCategorySuggest() {
+    const box = $("categorySuggest");
+    if (!box || !window.MarketplaceCategories) return;
+    const nameEl = document.querySelector("#productForm [name=name]");
+    const catEl = document.querySelector("#productForm [name=category]");
+    const cur = catEl
+      ? String(catEl.value || "")
+          .trim()
+          .toLowerCase()
+      : "";
+    box.innerHTML = MarketplaceCategories.suggest(nameEl ? nameEl.value : "")
+      .map(
+        (c) =>
+          `<button type="button" class="cat-pick${
+            c.label.toLowerCase() === cur ? " active" : ""
+          }" data-cat="${R.esc(c.label)}">${R.esc(c.label)}</button>`,
+      )
+      .join("");
+  }
+
   async function init() {
     ["discountType", "discountValue"].forEach((id) =>
       $(id).addEventListener("input", () => afterCart(lastCart)),
@@ -298,6 +322,25 @@ const RetailUI = (() => {
         if (sale) showReceipt(sale);
       }
     });
+    const nameEl = document.querySelector("#productForm [name=name]");
+    if (nameEl) nameEl.addEventListener("input", renderCategorySuggest);
+    const catEl = document.querySelector("#productForm [name=category]");
+    if (catEl) catEl.addEventListener("input", renderCategorySuggest);
+    const suggestBox = $("categorySuggest");
+    if (suggestBox)
+      suggestBox.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-cat]");
+        if (!b) return;
+        const c = document.querySelector("#productForm [name=category]");
+        if (c) {
+          c.value = b.dataset.cat;
+          c.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      });
+    const pform = $("productForm");
+    if (pform)
+      pform.addEventListener("reset", () => setTimeout(renderCategorySuggest, 0));
+    renderCategorySuggest();
     await render();
   }
   return {

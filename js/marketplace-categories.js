@@ -276,6 +276,93 @@
     }
   }
 
+  /* Keywords that associate a typed PRODUCT NAME with a marketplace category id.
+   * Keyed by the SAME ids as the list above, so this never duplicates the
+   * taxonomy; it only RANKS suggestions. Free text and the full list stay
+   * available. Tuned for everyday Fiji small-business stock. */
+  const KEYWORDS = {
+    food: ["water","drink","drinks","juice","soda","soft","cola","beer","wine","milk","tea","coffee","sugar","salt","flour","rice","bread","noodle","noodles","biscuit","snack","snacks","chips","sweet","sweets","candy","chocolate","oil","egg","eggs","meat","chicken","fish","canned","can","tin","grocery","groceries","food","vegetable","fruit","banana","taro","cassava","dalo","yaqona","kava","spice","sauce","butter","cheese","yoghurt","cereal","pasta","bottle","bottled","drinking"],
+    fashion: ["shirt","tshirt","dress","skirt","trouser","trousers","pants","jeans","short","shorts","sulu","shoe","shoes","sandal","sandals","slipper","jandal","jandals","handbag","hat","cap","sunglasses","watch","jewellery","jewelry","necklace","ring","earring","bracelet","clothes","clothing","wear","fashion","beauty","makeup","lipstick","perfume","cosmetic","cosmetics","shampoo","soap","lotion","nail","hair"],
+    electronics: ["phone","smartphone","mobile","charger","cable","earphone","earphones","headphone","headphones","earbud","earbuds","speaker","battery","powerbank","laptop","computer","tablet","tv","television","radio","camera","usb","sim","memory","electronic","electronics","adapter","mouse","keyboard","printer","router","modem"],
+    home: ["chair","table","bed","mattress","sofa","couch","cushion","pillow","blanket","sheet","towel","curtain","mat","rug","plate","cup","mug","bowl","cutlery","spoon","fork","knife","pot","pan","kettle","cookware","bucket","broom","mop","fan","lamp","light","bulb","furniture","home","kitchen","cleaning","detergent","bleach","basin","container"],
+    building: ["cement","nail","nails","screw","screws","timber","wood","plank","pipe","pipes","paint","brush","roller","tool","tools","hammer","drill","saw","wire","roofing","iron","steel","sand","gravel","block","brick","tile","tiles","hardware","building","construction","plywood","bolt","hinge","lock","padlock"],
+    vehicles: ["car","truck","bus","van","motorbike","motorcycle","bike","bicycle","scooter","tyre","tire","tube","engine","brake","clutch","vehicle","vehicles","transport","outboard"],
+    fishing: ["fishing","hook","hooks","line","net","nets","reel","rod","bait","lure","sinker","float","dive","diving","snorkel","spear","speargun","mask","fin","fins","marine","boat","dinghy","anchor","buoy"],
+    agriculture: ["seed","seeds","seedling","fertiliser","fertilizer","pesticide","herbicide","weedkiller","farm","farming","agriculture","crop","plant","plants","livestock","feed","poultry","copra","coconut","garden","hoe","spade","machete","sele"],
+    handicrafts: ["handicraft","handicrafts","souvenir","souvenirs","craft","crafts","carving","carved","masi","tapa","shell","woven","basket","pottery","ornament","gift","traditional"],
+    property: ["house","apartment","flat","room","accommodation","property","land","lease","bure","homestay","lodge","motel"],
+    services: ["service","services","repair","repairs","delivery","consulting","labour","installation","maintenance","booking","printing","photocopy","laundry","barber","salon","mechanic","plumber","electrician"],
+    education: ["book","books","stationery","pen","pens","pencil","notebook","school","textbook","tuition","course","training","lesson","class","education","job","uniform"],
+    events: ["ticket","tickets","event","events","party","wedding","catering","decoration","balloon","tour","travel","holiday","trip","tent","marquee"],
+    solar: ["solar","panel","inverter","pv"],
+    hire: ["hire","equipment"],
+    rental: ["rental"],
+  };
+
+  /* Break a product name into lowercased word tokens. */
+  function tokens(name) {
+    return String(name == null ? "" : name)
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .split(/\s+/)
+      .filter(Boolean);
+  }
+
+  /* Score one category against the product-name tokens. A single-word keyword
+   * scores when it equals a token; a multi-word keyword when its phrase is in
+   * the joined name. Label words count too, so a name that contains the label
+   * still ranks. */
+  function scoreCategory(cat, toks, joined) {
+    const set = new Set(toks);
+    let score = 0;
+    const kws = KEYWORDS[cat.id] || [];
+    for (const kw of kws) {
+      if (kw.indexOf(" ") >= 0) {
+        if (joined.indexOf(kw) >= 0) score += 2;
+      } else if (set.has(kw)) score += 2;
+    }
+    for (const w of String(cat.label)
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}]+/u))
+      if (w.length > 2 && set.has(w)) score += 1;
+    return score;
+  }
+
+  /* Best marketplace categories for a typed PRODUCT NAME, most relevant first.
+   * Returns at most `limit` (default 6) category objects, never "Other". This
+   * only ranks the quick-picks; free text and the full list stay reachable. With
+   * no name or no match it falls back to the popular categories, then list
+   * order, so there are always helpful picks. opts.limit/storage are for tests. */
+  function suggest(name, opts) {
+    opts = opts || {};
+    const limit =
+      Number.isInteger(opts.limit) && opts.limit > 0 ? opts.limit : 6;
+    const cats = pickable(opts);
+    const toks = tokens(name);
+    const joined = toks.join(" ");
+    const chosen = toks.length
+      ? cats
+          .map((c) => ({ c: c, s: scoreCategory(c, toks, joined) }))
+          .filter((x) => x.s > 0)
+          .sort((a, b) => b.s - a.s || a.c.order - b.c.order)
+          .map((x) => x.c)
+      : [];
+    if (chosen.length < limit) {
+      const have = new Set(chosen.map((c) => c.id));
+      const rest = cats
+        .filter((c) => !have.has(c.id))
+        .sort(
+          (a, b) =>
+            (b.popular ? 1 : 0) - (a.popular ? 1 : 0) || a.order - b.order,
+        );
+      for (const c of rest) {
+        if (chosen.length >= limit) break;
+        chosen.push(c);
+      }
+    }
+    return chosen.slice(0, limit);
+  }
+
   const api = {
     URL,
     STORAGE_KEY,
@@ -289,6 +376,7 @@
     resolve,
     fresh,
     refresh,
+    suggest,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MarketplaceCategories = api;
