@@ -47,12 +47,15 @@ function buildSaleEvent(sale, getProduct) {
           return null;
         };
   const items = Array.isArray(sale && sale.items) ? sale.items : [];
-  const lines = items.map(function (it) {
+  const lines = items.map(function (it, i) {
     const p = getProduct(it.productId) || {};
+    // The hub counts single units: a pack of 24 takes 24 off, not 1.
+    const units = Number(it.packUnits) || 1;
     const line = {
+      lineId: String(i + 1),
       name: it.name || p.name || "",
-      qty: Number(it.quantity != null ? it.quantity : it.qty) || 0,
-      unitPrice: Number(it.unitPrice) || 0,
+      qty: (Number(it.quantity != null ? it.quantity : it.qty) || 0) * units,
+      unitPrice: (Number(it.unitPrice) || 0) / units,
     };
     // Only include identifiers that exist, so the hub never matches on name.
     if (p.mwaketeVariantId) line.externalVariantId = String(p.mwaketeVariantId);
@@ -80,7 +83,29 @@ function buildSaleEvent(sale, getProduct) {
   return event;
 }
 
-/* Push every synced-but-not-yet-pushed sale. Dependency-injected for tests:
+/* Pure: a POS credit note + the sale it belongs to -> the hub `refund` event.
+ * Lines point at the sale's lines; goods go back into online stock only if the
+ * cashier put them back on the shelf. */
+function buildRefundEvent(refund, sale) {
+  return {
+    type: "refund",
+    id: String(refund.id),
+    saleId: String(refund.saleId),
+    occurredAt: Number(refund.createdAt) || Date.now(),
+    amount: Number(refund.total) || 0,
+    reason: String(refund.reason || ""),
+    lines: (refund.items || []).map(function (it) {
+      return {
+        lineId: String(it.lineIndex + 1),
+        // Sales sent before packs were counted in units are refunded the way they were sent.
+        qty: it.quantity * ((sale.mwaketePushedUnits && Number(it.packUnits)) || 1),
+        restock: refund.restock === true,
+      };
+    }),
+  };
+}
+
+/* Push every synced-but-not-yet-pushed sale, then the refunds of pushed sales. Dependency-injected for tests:
  *   all(store)        -> array of records      (default POSDB.all)
  *   put(store, rec)   -> persist               (default POSDB.put)
  *   getSetting(key)   -> settings value        (default POSDB.get("settings",key).value)
@@ -129,7 +154,6 @@ async function pushSyncedSales(opts) {
       (Number(s.createdAt) || 0) >= since
     );
   });
-  if (!sales.length) return { pushed: 0, failed: 0, skipped: 0 };
 
   // One product lookup for the whole batch.
   const products = await all("products");
@@ -166,33 +190,83 @@ async function pushSyncedSales(opts) {
       if (cur && (cur.updatedAt || 0) === (sale.updatedAt || 0)) {
         await put(
           "sales",
-          Object.assign({}, cur, { mwaketePushedAt: Date.now() }),
+          Object.assign({}, cur, {
+            mwaketePushedAt: Date.now(),
+            mwaketePushedUnits: true,
+          }),
         );
       }
-      // This sale is now off the online count. Forget the count agreed with the
-      // account sync, or reconnecting would read it as an online order.
-      for (const it of sale.items || []) {
-        const p = getProduct(it.productId);
-        if (!p || p.mwaketeStockBase === undefined) continue;
-        const fresh = (await all("products")).find(function (x) {
-          return x.id === p.id;
-        });
-        if (!fresh || fresh.mwaketeStockBase === undefined) continue;
-        const next = Object.assign({}, fresh);
-        delete next.mwaketeStockBase;
-        delete next.mwaketeStockPending;
-        await put("products", next);
-      }
+      await forgetAgreedStock(sale.items);
       pushed++;
     } else {
       failed++; // {ok:false} from the hub/backend; leave for retry
     }
+  }
+
+  /* The online count moved because of the shop. Forget the count agreed with the
+   * account sync, or reconnecting would read the change as an online order. */
+  async function forgetAgreedStock(items) {
+    for (const it of items || []) {
+      const p = getProduct(it.productId);
+      if (!p || p.mwaketeStockBase === undefined) continue;
+      const fresh = (await all("products")).find(function (x) {
+        return x.id === p.id;
+      });
+      if (!fresh || fresh.mwaketeStockBase === undefined) continue;
+      const next = Object.assign({}, fresh);
+      delete next.mwaketeStockBase;
+      delete next.mwaketeStockPending;
+      await put("products", next);
+    }
+  }
+
+  // Refunds of sales the hub already has. One the cloud account refused is not real.
+  const sentSales = new Map(
+    (await all("sales"))
+      .filter(function (s) {
+        return s && s.mwaketePushedAt;
+      })
+      .map(function (s) {
+        return [s.id, s];
+      }),
+  );
+  const refunds = ((await all("refunds")) || []).filter(function (r) {
+    return (
+      r &&
+      r.syncStatus !== "rejected" &&
+      !r.mwaketePushedAt &&
+      sentSales.has(r.saleId) &&
+      (Number(r.createdAt) || 0) >= since
+    );
+  });
+  for (const refund of refunds) {
+    let res;
+    try {
+      res = await post({
+        type: "mwakete_push",
+        event: buildRefundEvent(refund, sentSales.get(refund.saleId)),
+      });
+    } catch (e) {
+      failed++;
+      continue;
+    }
+    if (res && res.configured === false) skipped++;
+    else if (res && res.ok && res.pushed) {
+      const cur = (await all("refunds")).find(function (r) {
+        return r.id === refund.id;
+      });
+      if (cur)
+        await put("refunds", Object.assign({}, cur, { mwaketePushedAt: Date.now() }));
+      if (refund.restock) await forgetAgreedStock(refund.items);
+      pushed++;
+    } else failed++;
   }
   return { pushed: pushed, failed: failed, skipped: skipped };
 }
 
 const MwaketePush = {
   buildSaleEvent: buildSaleEvent,
+  buildRefundEvent: buildRefundEvent,
   mwaketePaymentStatus: mwaketePaymentStatus,
   pushSyncedSales: pushSyncedSales,
 };

@@ -293,3 +293,19 @@ test("wiring: a sale lowers the saved stock, and a failed push is retried", () =
   const sync = read("js/sync.js");
   assert.equal(sync.split("MwaketePush.pushSyncedSales()").length - 1, 2);
 });
+
+test("a photo on the device is kept until the seller changes it online", () => {
+  const own = "data:image/png;base64,A";
+  const pic = (url) => listing(10, { imageUrl: url });
+  let pos = { ...M.posImportRecord(listing(10), null), image: own };
+  pos = M.reconcileSync([pos], [pic("https://res.cloudinary.com/a.jpg")]).catalogueUpdates[0];
+  assert.equal(pos.image, own);
+  assert.equal(M.reconcileSync([pos], [pic("https://res.cloudinary.com/a.jpg")]).catalogueUpdates.length, 0);
+  pos = M.reconcileSync([pos], [pic("https://res.cloudinary.com/b.jpg")]).catalogueUpdates[0];
+  assert.equal(pos.image, "https://res.cloudinary.com/b.jpg");
+});
+
+test("the live site lets the store's photos load, and only from its two photo hosts", () => {
+  const csp = JSON.stringify(JSON.parse(fs.readFileSync(path.join(__dirname, "../firebase.json"), "utf8")));
+  assert.match(csp, /img-src 'self' data: blob: https:\/\/res\.cloudinary\.com https:\/\/lh3\.googleusercontent\.com;/);
+});

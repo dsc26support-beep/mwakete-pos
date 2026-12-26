@@ -205,7 +205,8 @@ function posImportRecord(p, prev) {
       prev && prev.category && sameCategory(prev.category, p.category)
         ? prev.category // the shop's own wording for the same category
         : p.category || (prev && prev.category) || "",
-    image: p.image || (prev && prev.image) || "",
+    image: keepsOwnPhoto(prev, p) ? prev.image : p.image || (prev && prev.image) || "",
+    mwaketeImage: p.image || (prev && prev.mwaketeImage) || "", // the online photo last seen
     unit: (prev && prev.unit) || "each",
     // Kept so Milestone E can push stock back to exactly this marketplace
     // variant, and skip products the POS can't represent as one line.
@@ -214,6 +215,16 @@ function posImportRecord(p, prev) {
       p.variantCount != null ? p.variantCount : (prev && prev.mwaketeVariantCount) || 0,
     ),
   });
+}
+
+/* A photo stored on the device also shows offline, so it is kept until the
+ * seller changes the photo online. */
+function keepsOwnPhoto(prev, m) {
+  return !!(
+    prev &&
+    isUploadablePhoto(prev.image) &&
+    (!prev.mwaketeImage || !m.image || prev.mwaketeImage === m.image)
+  );
 }
 
 /* Whether a POS product's image can be uploaded to the marketplace photo store
@@ -318,7 +329,8 @@ function reconcileSync(posProducts, marketplaceItems) {
       String(p.name || "") !== String(m.name || "") ||
       Number(p.price) !== Number(m.price) ||
       (m.category && !sameCategory(p.category, m.category)) ||
-      (m.image && String(p.image || "") !== String(m.image));
+      (m.image &&
+        String((isUploadablePhoto(p.image) ? p.mwaketeImage : p.image) || "") !== String(m.image));
     if (differs) plan.catalogueUpdates.push(posImportRecord(m, p));
   });
   return plan;
