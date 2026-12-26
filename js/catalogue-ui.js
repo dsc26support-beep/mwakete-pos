@@ -239,7 +239,39 @@ const CatalogueUI = (() => {
     toast(r.changed.length + " product(s) updated.");
   }
 
+  /* Add-product form photo: live preview via the same readThumb pipeline the
+   * edit dialog uses, so a chosen picture is a valid, size-capped product
+   * image kept on this device (and uploaded on Publish like any device photo). */
+  function bindNewProductImage() {
+    const input = $("newProductImage"),
+      prev = $("newProductImagePreview"),
+      form = $("productForm");
+    if (!input) return;
+    const clear = () => {
+      if (prev) {
+        prev.removeAttribute("src");
+        prev.classList.add("hidden");
+      }
+    };
+    input.addEventListener("change", async () => {
+      const file = input.files && input.files[0];
+      if (!file) return clear();
+      const url = await readThumb(file);
+      if (!url) {
+        input.value = "";
+        clear();
+        return toast("That picture could not be used. Try a smaller photo.");
+      }
+      if (prev) {
+        prev.src = url;
+        prev.classList.remove("hidden");
+      }
+    });
+    if (form) form.addEventListener("reset", clear);
+  }
+
   function bind() {
+    bindNewProductImage();
     for (const id of ["prodFilterText", "prodFilterCat", "prodFilterAvail"])
       $(id).addEventListener("input", renderTable);
     $("productTable").addEventListener("click", (e) => {
@@ -305,6 +337,6 @@ const CatalogueUI = (() => {
   async function init() {
     bind();
   }
-  return { init, render };
+  return { init, render, readThumb };
 })();
 if (typeof window !== "undefined") window.CatalogueUI = CatalogueUI;

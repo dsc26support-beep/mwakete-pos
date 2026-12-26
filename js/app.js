@@ -317,6 +317,16 @@ $("productForm").addEventListener("submit", async (e) => {
     return toast("Check product details.");
   const ex = window.RetailUI ? RetailUI.productExtras(f) : {};
   if (!ex) return;
+  // Optional product photo, kept on this device as a size-capped data URL and
+  // uploaded on the existing Publish path (like any device photo). Same
+  // thumbnail/validation pipeline as the edit dialog.
+  let image;
+  const imgEl = $("newProductImage");
+  if (imgEl && imgEl.files && imgEl.files[0] && window.CatalogueUI) {
+    image = await CatalogueUI.readThumb(imgEl.files[0]);
+    if (!image)
+      return toast("That picture could not be used. Try a smaller photo.");
+  }
   await POSDB.put("products", {
     id: uid(),
     name,
@@ -324,6 +334,7 @@ $("productForm").addEventListener("submit", async (e) => {
     stock,
     sku: String(f.get("sku") || "").trim(),
     updatedAt: Date.now(),
+    ...(image ? { image } : {}),
     ...ex,
   });
   $("productForm").reset();

@@ -266,6 +266,71 @@ const PNG = Buffer.from(
   );
 
   eq(errors, [], "no page errors");
+  console.log("Add-product: photo field (first) + name-ranked category picks");
+  await page.click('[data-view="products"]');
+  // Fix 1: the photo input is the FIRST field in the Add-product form.
+  const firstInputId = await page.evaluate(
+    () => document.querySelector("#productForm input")?.id || "",
+  );
+  eq(
+    firstInputId,
+    "newProductImage",
+    "photo input is the first field in the Add-product form",
+  );
+  // Fix 2: the category helper paragraph was removed.
+  ok(
+    !(await page.content()).includes("Your own wording still works."),
+    "category helper text removed",
+  );
+  // Fix 3: typing a name ranks the marketplace categories as quick-picks.
+  await page.fill('#productForm [name="name"]', "Fiji Water");
+  await page.fill('#productForm [name="price"]', "2");
+  await page.fill('#productForm [name="stock"]', "10");
+  await page.waitForTimeout(100);
+  eq(
+    (
+      await page.locator("#categorySuggest .cat-pick").first().innerText()
+    ).trim(),
+    "Food & Groceries",
+    "best category for 'Fiji Water' is suggested first",
+  );
+  ok(
+    (await page.locator("#categorySuggest .cat-pick").count()) <= 6,
+    "at most six category quick-picks",
+  );
+  await page.locator("#categorySuggest .cat-pick").first().click();
+  eq(
+    await page.inputValue('#productForm [name="category"]'),
+    "Food & Groceries",
+    "tapping a quick-pick fills the Category field",
+  );
+  // Photo: choose a picture, see the preview, submit, keep it on the device.
+  await page.setInputFiles("#newProductImage", {
+    name: "w.png",
+    mimeType: "image/png",
+    buffer: PNG,
+  });
+  await page.waitForTimeout(300);
+  ok(
+    (await page
+      .locator("#newProductImagePreview")
+      .evaluate((el) => el.classList.contains("hidden"))) === false,
+    "a chosen photo shows a preview",
+  );
+  await page.click('#productForm button[type="submit"]');
+  await page.waitForTimeout(400);
+  const added = await page.evaluate(async () => {
+    const all = await POSDB.all("products");
+    return all.find((p) => p.name === "Fiji Water") || null;
+  });
+  ok(
+    !!added &&
+      typeof added.image === "string" &&
+      added.image.startsWith("data:image/jpeg;base64,"),
+    "new product saved with a device photo",
+  );
+  eq(added.category, "Food & Groceries", "new product saved with the picked category");
+
   await browser.close();
   server.close();
   console.log("\n" + passed + " browser checks passed");
