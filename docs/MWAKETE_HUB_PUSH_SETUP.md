@@ -61,6 +61,9 @@ complete.
 
 ## Notes
 
+- **Not together with "Connect to Mwakete".** While the POS is connected to the
+  store account, that sync keeps online stock right and this push is paused.
+- **Only new sales.** Sales made before the switch was turned on are not sent.
 - **Idempotent.** Each sale is pushed once (stamped `mwaketePushedAt`); the hub
   also de-dupes by sale id, so a retry after a dropped connection is safe.
 - **Money honesty.** Cash is reported `paid`; card/mobile are `recorded` (not

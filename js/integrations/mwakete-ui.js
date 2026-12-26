@@ -204,6 +204,7 @@ const MwaketeUI = (() => {
         await POSDB.put("products", MwaketeIntegration.posImportRecord(it, prev));
         prev ? updated++ : added++;
       }
+      if (typeof refreshProducts === "function") await refreshProducts();
       const summary =
         items.length === 0
           ? "Your online store has no products to import yet."
@@ -225,68 +226,114 @@ const MwaketeUI = (() => {
     }
   }
 
-  // Milestone D: push the vendor's POS catalogue UP to the marketplace. For
-  // each non-archived product: createProduct (creates a listing, or updates the
-  // one it is already linked to via mwaketeProductId), remember the returned id
-  // for idempotent future pushes, then upload an on-device photo (never a
-  // cloud URL - an imported listing's photo already lives on the marketplace).
+  // Milestone D: list the vendor's POS products on the marketplace. Only
+  // products that are not online yet are created; one already online is managed
+  // there and left alone (publishStep). A photo goes up only if the listing has
+  // none, so publishing again never adds it twice.
   async function onPublish() {
-    if (!ownerSession) return;
+    if (!ownerSession || syncing) return;
+    syncing = true; // never while a sync is reading the same listings
     $("mwPublish").disabled = true;
     const status = $("mwPublishStatus");
     const note = (m) => {
       if (status) status.textContent = m;
     };
     note("Publishing your products to Mwakete\u2026");
+    let published = 0;
     try {
-      const all = await POSDB.all("products");
-      const toPublish = all.filter((p) => p && !p.archived && p.name);
-      let pushed = 0;
+      const listings = new Map(
+        (await MwaketeIntegration.listOwnerProducts(ownerSession.ownerToken)).map(
+          (m) => [String(m.mwaketeProductId), m],
+        ),
+      );
+      const toPublish = (await POSDB.all("products")).filter(
+        (p) => p && !p.archived && p.name,
+      );
       let photos = 0;
-      let failed = 0;
+      let online = 0;
+      let gone = 0;
+      const failed = [];
       for (const p of toPublish) {
+        const listing = listings.get(String(p.mwaketeProductId || ""));
+        const step = MwaketeIntegration.publishStep(p, listing);
+        if (step === "gone") {
+          gone++;
+          continue;
+        }
         try {
-          const id = await MwaketeIntegration.createProduct(ownerSession.ownerToken, p);
-          if (!id) {
-            failed++;
-            continue;
+          let id = String(p.mwaketeProductId || "");
+          if (step === "online") online++;
+          else {
+            if (step === "create" && !MwaketeIntegration.marketplaceCategory(p.category))
+              throw new Error(
+                "set its category to one of: " +
+                  Object.values(MwaketeIntegration.MWAKETE_CATEGORIES).join(", "),
+              );
+            // A repair keeps what the seller wrote online.
+            const from =
+              step === "repair"
+                ? {
+                    ...p,
+                    category: listing.category || p.category,
+                    description: listing.description || p.description,
+                  }
+                : p;
+            id = String(
+              (await MwaketeIntegration.createProduct(ownerSession.ownerToken, from)) || "",
+            );
+            if (!id) throw new Error("Mwakete did not confirm it.");
+            // Link the saved record; the sync below sets the agreed stock count.
+            await POSDB.update("products", p.id, (cur) => {
+              const next = { ...cur, mwaketeProductId: id };
+              delete next.mwaketeVariantId;
+              delete next.mwaketeStockBase;
+              delete next.mwaketeStockPending;
+              return next;
+            });
+            published++;
           }
-          if (String(p.mwaketeProductId || "") !== String(id)) {
-            p.mwaketeProductId = String(id);
-            await POSDB.put("products", p);
-          }
-          if (MwaketeIntegration.isUploadablePhoto(p.image)) {
+          if (
+            !(listing && listing.image) &&
+            MwaketeIntegration.isUploadablePhoto(p.image)
+          ) {
             await MwaketeIntegration.uploadProductPhoto(ownerSession.ownerToken, id, p.image);
             photos++;
           }
-          pushed++;
         } catch (e) {
-          failed++;
+          failed.push(p.name + ": " + ((e && e.message) || "could not be published"));
         }
       }
+      const parts = [published + " published"];
+      if (photos) parts.push(photos + " photo(s) added");
+      if (online) parts.push(online + " already online");
+      if (gone) parts.push(gone + " removed online, not listed again");
+      if (failed.length) parts.push(failed.length + " not published");
       note(
         toPublish.length === 0
           ? "You have no products to publish yet. Add some in Products first."
-          : pushed +
-              " published" +
-              (photos ? ", " + photos + " with photos" : "") +
-              (failed ? ", " + failed + " failed" : "") +
-              ".",
+          : parts.join(", ") +
+              "." +
+              (failed.length
+                ? " " +
+                  failed.slice(0, 3).join(" | ") +
+                  (failed.length > 3 ? " | and " + (failed.length - 3) + " more" : "")
+                : ""),
       );
-      toast("Published " + pushed + " product(s) to Mwakete.");
+      toast("Published " + published + " product(s) to Mwakete.");
     } catch (e) {
       note((e && e.message) || "Could not publish your products. Please try again.");
       toast("Could not publish your products.");
     } finally {
+      syncing = false;
       $("mwPublish").disabled = false;
     }
+    if (published) await runSync({ silent: true });
   }
 
   // Milestone E-1: a manual reconcile. Pull marketplace catalogue changes DOWN
-  // first (so POS name/price match online), then push POS stock UP to each
-  // single-variant product's marketplace variant. Honours the authority split
-  // (POS = stock, marketplace = catalogue); multi-variant products are reported,
-  // not touched.
+  // first (so POS name/price match online), then merge stock both ways: what
+  // sold online comes off the POS count, what sold in the shop comes off the
+  // online count (mergeStock). Multi-variant products are reported, not touched.
   // One reconcile pass. `silent` (automatic runs) updates only the status line;
   // a loud run (the button) also toasts and disables the button. The `syncing`
   // guard means overlapping triggers never double-run.
@@ -306,32 +353,69 @@ const MwaketeUI = (() => {
       const plan = MwaketeIntegration.reconcileSync(posProducts, marketplaceItems);
 
       // 1) Catalogue DOWN first.
+      const listings = new Map(marketplaceItems.map((m) => [String(m.mwaketeProductId), m]));
       for (const rec of plan.catalogueUpdates) {
-        await POSDB.put("products", rec);
+        // Onto the record as saved now, so a sale made meanwhile keeps its stock change.
+        await POSDB.update("products", rec.id, (cur) =>
+          MwaketeIntegration.posImportRecord(listings.get(String(rec.mwaketeProductId)), cur),
+        );
       }
-      // 2) Stock UP.
+      // 2) Stock, one product at a time: online sales onto the POS count, then
+      // the shop's own change up. The count is saved as pending before it is
+      // sent, so a lost answer is never applied twice (mergeStock).
+      let pulled = 0;
       let pushed = 0;
       let failed = 0;
-      for (const s of plan.stockPushes) {
+      for (const { id, listing } of plan.stockMerges) {
+        if (!ownerSession) break; // disconnected meanwhile
+        let merged = null;
+        await POSDB.update("products", id, (cur) => {
+          merged = MwaketeIntegration.mergeStock(cur, listing);
+          return merged.record;
+        });
+        if (!merged) continue; // removed meanwhile
+        if (merged.online) pulled++;
+        if (merged.push === null) continue;
         try {
-          await MwaketeIntegration.setVariantStock(ownerSession.ownerToken, s.variantId, s.stock);
+          await MwaketeIntegration.setVariantStock(
+            ownerSession.ownerToken,
+            listing.mwaketeVariantId,
+            merged.push,
+          );
+          await POSDB.update("products", id, (cur) => {
+            const next = { ...cur, mwaketeStockBase: merged.push };
+            delete next.mwaketeStockPending;
+            return next;
+          });
           pushed++;
         } catch (e) {
-          failed++;
+          failed++; // stays pending; the next sync works out whether it arrived
         }
       }
 
       const parts = [
         plan.catalogueUpdates.length + " updated from online",
+        pulled + " stock changed by online orders or edits",
         pushed + " stock pushed up",
       ];
       if (failed) parts.push(failed + " failed");
+      if (plan.needsRepublish.length)
+        parts.push(
+          plan.needsRepublish.length +
+            " online without a price (press Publish to repair): " +
+            plan.needsRepublish.slice(0, 3).join(", "),
+        );
       if (plan.multiVariantStockSkipped.length)
         parts.push(plan.multiVariantStockSkipped.length + " multi-variety (stock managed online)");
       note(parts.join(", ") + ".");
       if (!silent) toast("Synced with Mwakete.");
       if (
-        plan.catalogueUpdates.length &&
+        (plan.catalogueUpdates.length || pulled) &&
+        typeof refreshProducts === "function"
+      )
+        await refreshProducts();
+      if (
+        (plan.catalogueUpdates.length || pulled) &&
         window.CatalogueUI &&
         typeof CatalogueUI.render === "function"
       ) {
@@ -390,6 +474,8 @@ const MwaketeUI = (() => {
   async function onDisconnect() {
     ownerSession = null;
     pendingToken = null;
+    // Sales up to now were covered by the account sync: the hub push starts after them.
+    await POSDB.put("settings", { key: "mwaketeHubPushSince", value: Date.now() });
     clearPersisted(); // stop silent reconnect on the next launch too
     await MwaketeIntegration.disconnect();
     say("Disconnected. Your POS data is untouched.");
