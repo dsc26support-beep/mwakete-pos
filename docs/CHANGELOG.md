@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 (stronger PINs)
+- Lock and approval PINs are stored with a much slower hash (PBKDF2, at least 100,000 rounds, set to what the device can do in about 0.15 seconds), so a copied record takes far longer to guess. PINs in use keep working and are upgraded at the next correct entry.
+- "Forgot the PIN?" on the lock screen: enter the password of the account signed in on this device to remove the PIN. Sales and products are not touched. Needs the internet; without a signed-in account the PIN cannot be removed this way.
+- Brought over from the earlier draft PR 2. Its rule for changing the approval settings was already live. Cache v50.
+
 ## 2026-12-26 (link a till with a code)
 - A till is linked with a one-time code: on mwakete.com, POS & Integrations, Add a till, then type the code in Business setup. No Connection ID or Secret to copy. Each till gets a key of its own, kept so that it can sign but never be read or copied, and can be removed on its own on mwakete.com. The key works for stock, name and logo only.
 - An owner connected to the store can press "Keep this till linked" instead of typing a code.
