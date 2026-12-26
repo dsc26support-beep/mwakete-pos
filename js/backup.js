@@ -6,7 +6,8 @@
  * Restoring is cautious:
  *  - the file is checked record by record; a bad record is skipped and listed, it never reaches the database;
  *  - only the known record kinds are read, whatever else the file contains is ignored;
- *  - a record with the same ID is replaced, nothing else is deleted;
+ *  - nothing is deleted, and a record already on the device is only replaced by a newer version of it;
+ *  - restored records wait for the cloud account to confirm them again;
  *  - device-specific settings (document number counters, the device code, the cloud sign-in link, the unfinished cart, an open
  *    register, the error log) are NEVER copied, so restoring onto a new device cannot create duplicate invoice numbers.
  */
@@ -139,6 +140,20 @@ const BackupCore = (() => {
     return { app: APP, format: FORMAT, exportedAt: now, counts, stores };
   }
 
+  /* This device's cloud account has not confirmed a record that comes from a file, so it never comes back as "synced" (or
+   * refused for an old reason). It waits, and the next sync asks the cloud: a record the cloud already has is accepted,
+   * a missing one is added. For a product the same is said by cloudSyncedAt: with it kept, an account that does not have
+   * the product would take it for one the owner deleted, and remove it again. */
+  function unconfirmed(store, r) {
+    if (store === "products" && r.cloudSyncedAt !== undefined) {
+      const { cloudSyncedAt, ...rest } = r;
+      return rest;
+    }
+    if (r.syncStatus === undefined) return r;
+    const { syncError, ...rest } = r;
+    return { ...rest, syncStatus: "pending" };
+  }
+
   // -> {ok, stores (valid records only), counts, skipped:[{store, key, reason}], ignoredStores, exportedAt} | {ok:false, error}
   function parse(text) {
     if (typeof text !== "string" || !text.trim())
@@ -200,7 +215,7 @@ const BackupCore = (() => {
           continue;
         }
         if (name === "settings" && SKIP_SETTINGS.has(r.key)) continue; // never restored
-        stores[name].push(r);
+        stores[name].push(unconfirmed(name, r));
       }
       counts[name] = stores[name].length;
     }
@@ -240,14 +255,32 @@ const BackupCore = (() => {
       .map(([s, n]) => n + " " + (LABELS[s] || s))
       .join(", ");
 
-  /* Restoring an old file must not turn today's price or stock back into last month's: a product or customer that is
-   * already on this device with a LATER updatedAt is kept as it is. */
-  const NEWER_WINS = new Set(["products", "customers"]);
+  /* Restoring an old file must not turn today's price, stock or order back into last month's.
+   *  - Sales, payments, credit notes, shifts and stock changes never change once made: the one on this device is kept,
+   *    with what is known here about whether the cloud has it.
+   *  - The others are kept unless the file has a LATER version. Same version: a sale lowers a product's stock without
+   *    making a new version, so the count on this device is the right one. */
+  const NEVER_CHANGE = new Set([
+    "sales",
+    "payments",
+    "refunds",
+    "registers",
+    "stockMoves",
+  ]);
+  const NEWER_WINS = new Set([
+    "products",
+    "customers",
+    "suppliers",
+    "purchaseOrders",
+    "quotes",
+  ]);
   function keepExisting(store, existing, incoming) {
-    if (!NEWER_WINS.has(store) || !existing || !incoming) return false;
+    if (!existing || !incoming) return false;
+    if (NEVER_CHANGE.has(store)) return true;
+    if (!NEWER_WINS.has(store)) return false;
     const a = Number(existing.updatedAt),
       b = Number(incoming.updatedAt);
-    return Number.isFinite(a) && a > (Number.isFinite(b) ? b : 0);
+    return Number.isFinite(a) && a >= (Number.isFinite(b) ? b : 0);
   }
 
   return {

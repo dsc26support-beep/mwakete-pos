@@ -31,6 +31,10 @@ function fakeFs({ failWith = {}, existing = {} } = {}) {
         throw Object.assign(new Error("x"), { code: failWith[id] });
       store.delete(ref);
     },
+    getDoc: async (ref) => ({
+      exists: () => store.has(ref),
+      data: () => store.get(ref),
+    }),
     getDocs: async (q) => ({
       docs: [...store.entries()]
         .filter(
