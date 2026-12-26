@@ -259,6 +259,64 @@ const PNG = Buffer.from(
     /Only 5 of Tea in stock/.test(await page.innerText("#toast")),
     "going past the stock count warns (does not block)",
   );
+  console.log("Add-product form: photo is the first field, stored on the device");
+  await page.click('[data-view="products"]');
+  // The photo picker is the very first field in the add-product form.
+  const firstField = await page.evaluate(() => {
+    const el = document.querySelector("#productForm label input");
+    return el ? el.name : null;
+  });
+  eq(firstField, "imageFile", "photo picker is the first field");
+
+  await page.fill('#productForm [name="name"]', "Tuna Can");
+  await page.fill('#productForm [name="price"]', "6");
+  await page.fill('#productForm [name="stock"]', "12");
+  await page.setInputFiles('#productForm [name="imageFile"]', {
+    name: "tuna.png",
+    mimeType: "image/png",
+    buffer: PNG,
+  });
+  await page.waitForTimeout(300);
+  ok(
+    (await page.locator("#productPhotoPreview img").count()) === 1,
+    "a preview shows after choosing a photo",
+  );
+  await page.click('#productForm button[type="submit"]');
+  await page.waitForTimeout(500);
+  const added = await page.evaluate(async () => {
+    const all = await POSDB.all("products");
+    return all.find((p) => p.name === "Tuna Can") || null;
+  });
+  ok(added && added.stock === 12, "new product saved with its stock");
+  ok(
+    added &&
+      typeof added.image === "string" &&
+      added.image.startsWith("data:image/jpeg;base64,"),
+    "photo saved on the device as a small base64 JPEG (uploads on Publish)",
+  );
+  ok(
+    (await page.evaluate(() => document.getElementById("productPhotoPreview").innerHTML)) === "",
+    "the preview clears after the product is added",
+  );
+
+  console.log("Add-product form: category suggestions ranked by name");
+  eq(
+    (await page.content()).includes("Your own wording still works"),
+    false,
+    "the old category helper paragraph is gone",
+  );
+  await page.fill('#productForm [name="name"]', "Fiji Water");
+  await page.waitForTimeout(100);
+  const chips = await page.locator("#categorySuggest .cat-chip").allInnerTexts();
+  ok(chips.length >= 1 && chips.length <= 6, "between 1 and 6 quick-picks shown");
+  eq(chips[0], "Food & Groceries", "best match for 'Fiji Water' leads");
+  await page.locator('#categorySuggest .cat-chip', { hasText: "Food & Groceries" }).first().click();
+  eq(
+    await page.inputValue('#productForm [name="category"]'),
+    "Food & Groceries",
+    "tapping a quick-pick fills the category box",
+  );
+
   eq(
     await page.evaluate(() => cart[0].qty),
     7,

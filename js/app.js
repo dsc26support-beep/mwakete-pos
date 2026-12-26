@@ -317,6 +317,13 @@ $("productForm").addEventListener("submit", async (e) => {
     return toast("Check product details.");
   const ex = window.RetailUI ? RetailUI.productExtras(f) : {};
   if (!ex) return;
+  let image;
+  const photo = f.get("imageFile");
+  if (photo && photo.size && window.CatalogueUI && CatalogueUI.readThumb) {
+    image = await CatalogueUI.readThumb(photo);
+    if (!image)
+      return toast("That picture could not be used. Try a smaller photo.");
+  }
   await POSDB.put("products", {
     id: uid(),
     name,
@@ -324,11 +331,27 @@ $("productForm").addEventListener("submit", async (e) => {
     stock,
     sku: String(f.get("sku") || "").trim(),
     updatedAt: Date.now(),
+    ...(image ? { image } : {}),
     ...ex,
   });
   $("productForm").reset();
+  const photoPreview = $("productPhotoPreview");
+  if (photoPreview) photoPreview.innerHTML = "";
   await refresh();
   toast("Product saved on this device.");
+});
+// Show a bounded preview of the chosen photo (the same thumbnail the record keeps).
+$("productForm").elements.imageFile.addEventListener("change", async (e) => {
+  const box = $("productPhotoPreview");
+  if (!box) return;
+  const file = e.target.files && e.target.files[0];
+  const url =
+    file && window.CatalogueUI && CatalogueUI.readThumb
+      ? await CatalogueUI.readThumb(file)
+      : null;
+  box.innerHTML = url
+    ? '<img alt="Product photo preview" src="' + url + '">'
+    : "";
 });
 async function doCheckout() {
   if (!cart.length) return;

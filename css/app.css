@@ -114,3 +114,5 @@
    break the alignment. */
 .product-form .check,.settings-form .check{display:flex;align-items:center;gap:8px}
 .product-form .check input,.settings-form .check input{width:auto;display:inline-block;margin:0;flex:0 0 auto;accent-color:var(--purple)}
+
+.cat-suggest{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cat-chip{border:1px solid var(--line);background:#f3f7fd;color:var(--purple);border-radius:99px;padding:5px 10px;font:600 11px 'DM Sans';cursor:pointer}.cat-chip:hover{background:#e7f0ff;border-color:var(--purple)}.product-photo .photo-preview{display:block;margin-top:6px}.photo-preview img{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
