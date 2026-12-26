@@ -28,6 +28,10 @@ function fakeFs({ failWith = {}, existing = {} } = {}) {
       fail(ref);
       store.set(ref, data);
     },
+    getDoc: async (ref) => ({
+      exists: () => store.has(ref),
+      data: () => store.get(ref),
+    }),
     deleteDoc: async (ref) => {
       fail(ref);
       store.delete(ref);

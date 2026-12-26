@@ -100,7 +100,8 @@ const eq = (a, b, m) => {
       total: 5,
       paymentMethod: "cash",
       paymentVerified: true,
-      syncStatus: "pending",
+      // The cloud confirmed it on the old device. A restore must not trust that.
+      syncStatus: "synced",
     });
     await POSDB.put("settings", { key: "businessName", value: "Corner Shop" });
     await POSDB.put("settings", { key: "deviceCode", value: "OLD1" });
@@ -191,7 +192,7 @@ const eq = (a, b, m) => {
   eq(
     (await all("sales")).map((s) => [s.id, s.syncStatus]),
     [["s1", "pending"]],
-    "the sale is back and still pending, so it will sync",
+    "the sale is back and waits to be confirmed again (it was synced before)",
   );
   eq(
     (await page.evaluate(() => POSDB.get("settings", "businessName"))).value,
@@ -202,6 +203,92 @@ const eq = (a, b, m) => {
     (await page.evaluate(() => POSDB.get("settings", "deviceCode"))).value,
     "NEW1",
     "this device keeps its own device code (no duplicate invoice numbers)",
+  );
+
+  console.log("Restoring over newer work on the same device");
+  await page.evaluate(async () => {
+    const p = await POSDB.get("products", "p1");
+    await POSDB.put("products", { ...p, stock: 3 }); // sold since; a sale does not make a new version
+    const s = await POSDB.get("sales", "s1");
+    await POSDB.put("sales", { ...s, syncStatus: "synced" });
+  });
+  await page.click('[data-view="setup"]');
+  await page.setInputFiles("#backupFile", file);
+  await page.waitForSelector("#backupRestore");
+  await Promise.all([page.waitForNavigation(), page.click("#backupRestore")]);
+  await page.waitForSelector("#year");
+  eq(
+    [(await all("products"))[0].stock, (await all("sales"))[0].syncStatus],
+    [3, "synced"],
+    "today's stock count stays, and the sale here is still known to be synced",
+  );
+
+  await page.evaluate(async () => {
+    const s = await POSDB.get("sales", "s1");
+    await POSDB.put("sales", { ...s, syncStatus: "pending" }); // as after the first restore
+  });
+
+  console.log("A big restore is sent in rounds");
+  const rounds = await page.evaluate(async () => {
+    const got = [];
+    const real = {
+      sync: FirebaseBackend.sync,
+      isSignedIn: FirebaseBackend.isSignedIn,
+      role: FirebaseBackend.role,
+    };
+    for (let i = 0; i < 450; i++)
+      await POSDB.put("sales", {
+        id: "big" + i,
+        createdAt: 1000 + i,
+        items: [],
+        total: 1,
+        syncStatus: "pending",
+      });
+    await POSDB.put("refunds", {
+      id: "rf1",
+      saleId: "big449",
+      number: "CN-1",
+      items: [],
+      total: 1,
+      createdAt: 2000,
+      syncStatus: "pending",
+    });
+    FirebaseBackend.isSignedIn = () => true;
+    FirebaseBackend.role = () => "owner";
+    FirebaseBackend.sync = async (p) => {
+      got.push([p.transactions.length, (p.extra.refunds || []).length]);
+      return {
+        acceptedIds: p.transactions.map((s) => s.id),
+        acceptedPaymentIds: [],
+        acceptedExtra: { refunds: (p.extra.refunds || []).map((r) => r.id) },
+        rejected: [],
+      };
+    };
+    await POSSynchroniser.run();
+    for (let i = 0; i < 100 && got.length < 3; i++)
+      await new Promise((r) => setTimeout(r, 100));
+    await new Promise((r) => setTimeout(r, 900));
+    Object.assign(FirebaseBackend, real);
+    const open = (await POSDB.all("sales")).filter(
+      (s) => s.syncStatus === "pending",
+    ).length;
+    for (let i = 0; i < 450; i++) await POSDB.remove("sales", "big" + i);
+    await POSDB.remove("refunds", "rf1");
+    const s1 = await POSDB.get("sales", "s1");
+    await POSDB.put("sales", { ...s1, syncStatus: "pending" });
+    return { got, open };
+  });
+  eq(
+    rounds,
+    {
+      got: [
+        [200, 0],
+        [200, 0],
+        [51, 1],
+      ],
+      open: 0,
+    },
+    "200 at a time, the credit note after its sale, then it stops",
   );
 
   console.log("Bad files are refused");

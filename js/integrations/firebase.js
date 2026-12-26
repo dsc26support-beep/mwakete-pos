@@ -43,6 +43,29 @@ const FirebaseBackend = (() => {
     for (const k of Object.keys(clean)) if (clean[k] === null) delete clean[k];
     return clean;
   }
+  // Notes this device keeps on a sale or refund it passed on to mwakete.com. The cloud copy was made before them.
+  function withoutNotes(rec) {
+    const { mwaketePushedAt, mwaketePushedUnits, ...kept } = rec;
+    return kept;
+  }
+  // The same record, whoever sent it and whatever its sync state? (Firestore does not keep the order of fields.)
+  function sameRecord(a, b) {
+    const sorted = (v) =>
+      Array.isArray(v)
+        ? v.map(sorted)
+        : v && typeof v === "object"
+          ? Object.fromEntries(
+              Object.keys(v)
+                .sort()
+                .map((k) => [k, sorted(v[k])]),
+            )
+          : v;
+    const text = (r) => {
+      const { staffUid, syncStatus, syncError, ...rest } = withoutNotes(r);
+      return JSON.stringify(sorted(toRecord(rest)));
+    };
+    return text(a) === text(b);
+  }
   const cents = (n) => Math.round(Number(n || 0) * 100);
   // Balance owed by a customer = invoices on account minus payments, in integer cents.
   // Credit notes with method "account" reduce it as well.
@@ -234,6 +257,26 @@ const FirebaseBackend = (() => {
         onDeny || ((id) => rejected.push({ id, ...denyReason })),
       );
 
+    /* A ledger record. The rules accept a re-send only from the person who sent it first, so after a backup is restored
+     * the owner is refused a cashier's sale that is already there. Before calling that a refusal, look: if the cloud has
+     * this very record, it is confirmed. */
+    const ledger = (sub, record, onOk) =>
+      run(
+        async () => {
+          const ref = fs.doc(dbRef, ...base, sub, record.id);
+          try {
+            await fs.setDoc(ref, toRecord(record));
+          } catch (e) {
+            if (!e || e.code !== "permission-denied") throw e;
+            const snap = await fs.getDoc(ref); // not allowed to read it: refused, as before
+            if (!snap.exists() || !sameRecord(snap.data(), record)) throw e;
+          }
+        },
+        record.id,
+        onOk,
+        (id) => rejected.push({ id, ...denyReason }),
+      );
+
     // Catalogue: the owner, plus managers (everything) and inventory staff (products only), as the rules allow.
     const staffRole = opts.staffRole || "cashier";
     const canCatalogue =
@@ -275,11 +318,11 @@ const FirebaseBackend = (() => {
     }
     // Everyone: the ledger. Each record carries the writer's uid.
     for (const s of payload.transactions || [])
-      await write("sales", { ...s, staffUid: uid }, (id) =>
+      await ledger("sales", { ...withoutNotes(s), staffUid: uid }, (id) =>
         acceptedIds.push(id),
       );
     for (const p of payload.payments || [])
-      await write("payments", { ...p, staffUid: uid }, (id) =>
+      await ledger("payments", { ...p, staffUid: uid }, (id) =>
         acceptedPaymentIds.push(id),
       );
     // Credit notes, register shifts, stock movements, purchase orders, quotes (always AFTER the sales they refer to).
@@ -290,9 +333,10 @@ const FirebaseBackend = (() => {
         continue;
       const ok = (acceptedExtra[sub] = []);
       for (const rec of records || []) {
-        // Only this device's note that a refund went to the store; the rules refuse unknown fields.
-        const { mwaketePushedAt, ...kept } = rec;
-        await write(sub, { ...kept, staffUid: uid }, (id) => ok.push(id));
+        // The rules refuse unknown fields.
+        await ledger(sub, { ...withoutNotes(rec), staffUid: uid }, (id) =>
+          ok.push(id),
+        );
       }
     }
 

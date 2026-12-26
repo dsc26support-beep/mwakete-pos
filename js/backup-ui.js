@@ -57,7 +57,7 @@ const BackupUI = (() => {
               .join("; "),
           )}${skipped > 3 ? "…" : ""}</p>`
         : "") +
-      '<p class="muted">Records with the same ID are replaced by the ones in the file. Nothing is deleted.</p><button class="button primary" type="button" id="backupRestore">Restore these records</button>';
+      '<p class="muted">Sales and newer records already on this device are kept. Nothing is deleted. If you use a cloud account, sign in as the owner before you sync, so the restored records can be checked against it.</p><button class="button primary" type="button" id="backupRestore">Restore these records</button>';
   }
 
   async function restore() {
@@ -66,7 +66,7 @@ const BackupUI = (() => {
       !confirm(
         "Restore " +
           B.summary(pending.counts) +
-          " from this backup?\n\nRecords with the same ID will be replaced.",
+          " from this backup?\n\nSales and newer records already on this device are kept.",
       )
     )
       return;
@@ -87,12 +87,12 @@ const BackupUI = (() => {
     if (window.Audit)
       await Audit.log(
         "backup-restore",
-        n + " records restored" + (kept ? ", " + kept + " newer kept" : ""),
+        n + " records restored" + (kept ? ", " + kept + " already here kept" : ""),
       );
     toast(
       n +
         " records restored" +
-        (kept ? " (" + kept + " newer ones on this device were kept)" : "") +
+        (kept ? " (" + kept + " already on this device were kept)" : "") +
         ". Reloading…",
     );
     setTimeout(() => location.reload(), 900); // the simplest way to redraw every screen from the restored data
