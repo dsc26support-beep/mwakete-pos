@@ -445,6 +445,150 @@ service cloud.firestore {
     }
 
     // ===============================================================
+    // Phase A helpers & validators: central multi-tenant stores (free Spark plan)
+    // ===============================================================
+    //
+    // A SECOND, independent data model lives under /stores (and /invites), added for the
+    // Firebase Phase A onboarding plan. It does NOT touch the /businesses model above.
+    //
+    //   stores/{storeId}                     name, ownerUid, currency, createdAt, inviteCode
+    //   stores/{storeId}/members/{uid}       role: owner | manager | cashier, active
+    //   stores/{storeId}/products/{id}       name, sku, barcode, stock, price, archived
+    //   stores/{storeId}/sales/{id}          items[], total, paymentMethod, createdAt, cashierUid
+    //   invites/{code}                       kind: owner|staff, storeId, role, active  (admin/owner issue)
+    //
+    // Security model (rules ARE the whole boundary in Phase A):
+    //   - A verified user may read/write stores/{s}/** ONLY if they are an active member of {s}.
+    //   - Store CREATION needs a valid, active OWNER invite the admin issued (no open sign-up).
+    //   - A user may create only their OWN owner membership, and only for a store whose
+    //     immutable ownerUid already equals their uid (so a second user cannot seize ownership).
+    //   - Staff may join via a valid, active STAFF invite for that store (owner/admin issued).
+    //   - The Mwakete admin (admin@mwakete.com, or an 'admin' custom claim) can READ every
+    //     store for central ownership, but has NO blanket write.
+
+    // Central ownership. The project/admin account reads across all stores. Set EITHER a custom
+    // claim admin==true on that account OR rely on the verified email allowlist below.
+    function isAdmin() {
+      return isVerified()
+        && (request.auth.token.get('admin', false) == true
+            || request.auth.token.email == 'admin@mwakete.com');
+    }
+
+    function storeMemberPath(storeId) {
+      return /databases/$(database)/documents/stores/$(storeId)/members/$(request.auth.uid);
+    }
+    // An active membership document is the key to a store. The owner has one too (role 'owner').
+    function isStoreMember(storeId) {
+      return isVerified()
+        && exists(storeMemberPath(storeId))
+        && get(storeMemberPath(storeId)).data.active == true;
+    }
+    function isStoreOwner(storeId) {
+      return isStoreMember(storeId)
+        && get(storeMemberPath(storeId)).data.role == 'owner';
+    }
+
+    function storePath(storeId) {
+      return /databases/$(database)/documents/stores/$(storeId);
+    }
+    function invitePath(code) {
+      return /databases/$(database)/documents/invites/$(code);
+    }
+    // An invite is a capability: the caller must know the (high-entropy) code, which is the document ID.
+    function ownerInviteOk(code, storeId) {
+      return code is string
+        && exists(invitePath(code))
+        && get(invitePath(code)).data.active == true
+        && get(invitePath(code)).data.kind == 'owner'
+        && get(invitePath(code)).data.storeId == storeId;
+    }
+    function staffInviteOk(code, storeId, role) {
+      return code is string
+        && exists(invitePath(code))
+        && get(invitePath(code)).data.active == true
+        && get(invitePath(code)).data.kind == 'staff'
+        && get(invitePath(code)).data.storeId == storeId
+        && get(invitePath(code)).data.role == role;
+    }
+
+    // A plain id used as a document key and drawn into pages: letters, digits, _ and - only.
+    function isPlainId(value, maxLen) {
+      return value is string && value.size() >= 1 && value.size() <= maxLen
+        && value.matches('^[A-Za-z0-9_-]+$');
+    }
+
+    function validStore(storeId) {
+      let d = request.resource.data;
+      return d.keys().hasAll(['name', 'ownerUid', 'createdAt', 'inviteCode'])
+        && d.keys().hasOnly(['name', 'ownerUid', 'createdAt', 'inviteCode', 'currency', 'updatedAt'])
+        && isShortString(d.name, 100)
+        && d.ownerUid is string && d.ownerUid.size() <= 128
+        && isShortString(storeId, 128)
+        && validTime(d.createdAt)
+        && d.inviteCode is string && d.inviteCode.size() >= 1 && d.inviteCode.size() <= 128
+        && (!('currency' in d) || (d.currency is string && d.currency.size() <= 8))
+        && (!('updatedAt' in d) || d.updatedAt is number);
+    }
+
+    function validMember(uid) {
+      let d = request.resource.data;
+      return d.keys().hasAll(['uid', 'role', 'active', 'createdAt'])
+        && d.keys().hasOnly(['uid', 'role', 'active', 'createdAt', 'name', 'inviteCode'])
+        && d.uid == uid
+        && isShortString(uid, 128)
+        && d.role in ['owner', 'manager', 'cashier']
+        && d.active is bool
+        && validTime(d.createdAt)
+        && (!('name' in d) || (d.name is string && d.name.size() <= 100))
+        && (!('inviteCode' in d) || (d.inviteCode is string && d.inviteCode.size() <= 128));
+    }
+
+    function validStoreProduct(productId) {
+      let d = request.resource.data;
+      return d.keys().hasAll(['id', 'name', 'price', 'stock', 'updatedAt'])
+        && d.keys().hasOnly(['id', 'name', 'price', 'stock', 'updatedAt', 'sku', 'barcode', 'category', 'archived'])
+        && d.id == productId
+        && isPlainId(productId, 64)
+        && isShortString(d.name, 100)
+        && isMoney(d.price)
+        && d.stock is number && d.stock >= 0 && d.stock <= 1000000000
+        && validTime(d.updatedAt)
+        && (!('sku' in d) || (d.sku is string && d.sku.size() <= 64))
+        && (!('barcode' in d) || (d.barcode is string && d.barcode.size() <= 80))
+        && (!('category' in d) || (d.category is string && d.category.size() <= 64))
+        && (!('archived' in d) || d.archived is bool);
+    }
+
+    function validStoreSale(saleId) {
+      let d = request.resource.data;
+      return d.keys().hasAll(['id', 'items', 'total', 'paymentMethod', 'createdAt', 'cashierUid'])
+        && d.keys().hasOnly(['id', 'items', 'total', 'paymentMethod', 'createdAt', 'cashierUid', 'currency'])
+        && d.id == saleId
+        && isShortString(saleId, 64)
+        && d.items is list && d.items.size() >= 1 && d.items.size() <= 200
+        && isMoney(d.total)
+        && isShortString(d.paymentMethod, 30)
+        && validTime(d.createdAt)
+        && d.cashierUid is string && d.cashierUid.size() <= 128
+        && (!('currency' in d) || (d.currency is string && d.currency.size() <= 8));
+    }
+
+    function validInvite(code) {
+      let d = request.resource.data;
+      return d.keys().hasAll(['kind', 'storeId', 'role', 'active', 'createdAt'])
+        && d.keys().hasOnly(['kind', 'storeId', 'role', 'active', 'createdAt', 'label'])
+        && d.kind in ['owner', 'staff']
+        && d.storeId is string && d.storeId.size() >= 1 && d.storeId.size() <= 128
+        && d.role in ['owner', 'manager', 'cashier']
+        && (d.kind != 'owner' || d.role == 'owner')
+        && (d.kind != 'staff' || d.role in ['cashier', 'manager'])
+        && d.active is bool
+        && validTime(d.createdAt)
+        && isShortString(code, 128)
+        && (!('label' in d) || (d.label is string && d.label.size() <= 100));
+    }
+
+    // ===============================================================
     // Rules (default deny: anything not listed below is refused)
     // ===============================================================
 
@@ -571,6 +715,104 @@ service cloud.firestore {
                   && (isOwner(businessId) || resource.data.staffUid == request.auth.uid)));
         allow delete: if false;
       }
+    }
+
+    // ===============================================================
+    // Phase A: central multi-tenant stores + invites (free Spark plan)
+    // Independent of /businesses above. Isolation here is the whole security boundary.
+    // ===============================================================
+
+    match /stores/{storeId} {
+      // Members read their store; the Mwakete admin reads every store (central ownership, read-only).
+      allow read: if isStoreMember(storeId) || isAdmin();
+
+      // A verified user creates a store ONLY with a valid active OWNER invite (no open sign-up),
+      // and only as its own owner. The invite pins storeId, so one invite yields at most one store.
+      allow create: if isVerified()
+        && validStore(storeId)
+        && request.resource.data.ownerUid == request.auth.uid
+        && ownerInviteOk(request.resource.data.inviteCode, storeId);
+
+      // The owner can rename / set currency; identity fields are immutable; no deletes.
+      allow update: if isStoreOwner(storeId)
+        && validStore(storeId)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.inviteCode == resource.data.inviteCode;
+      allow delete: if false;
+
+      match /members/{uid} {
+        // A user always sees their own membership (to confirm access); members see the roster; admin reads all.
+        allow get: if (isVerified() && request.auth.uid == uid) || isStoreMember(storeId) || isAdmin();
+        allow list: if isStoreMember(storeId) || isAdmin();
+
+        // You may create only your OWN membership, and in exactly two ways:
+        //   owner : the store exists and its immutable ownerUid is you (bootstraps the store you just created).
+        //   staff : a valid active STAFF invite for this store grants the exact role you claim.
+        allow create: if isVerified()
+          && validMember(uid)
+          && request.auth.uid == uid
+          && (
+               (request.resource.data.role == 'owner'
+                 && exists(storePath(storeId))
+                 && get(storePath(storeId)).data.ownerUid == request.auth.uid)
+               || (request.resource.data.role in ['cashier', 'manager']
+                 && staffInviteOk(request.resource.data.inviteCode, storeId, request.resource.data.role))
+             );
+
+        // The owner manages staff (activate/deactivate, switch cashier<->manager). The owner
+        // membership itself is immutable here, so nobody is demoted or locked out.
+        allow update: if isStoreOwner(storeId)
+          && validMember(uid)
+          && resource.data.role != 'owner'
+          && request.resource.data.role in ['cashier', 'manager']
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if false;
+      }
+
+      match /products/{productId} {
+        allow read: if isStoreMember(storeId) || isAdmin();
+        allow create: if isStoreMember(storeId) && validStoreProduct(productId);
+        // Any member may write stock (a sale decrements it in a transaction). No roll-back to an
+        // older version and no stamping far in the future; stock can never go negative.
+        allow update: if isStoreMember(storeId) && validStoreProduct(productId)
+          && request.resource.data.updatedAt >= resource.data.updatedAt
+          && request.resource.data.updatedAt <= request.time.toMillis() + 604800000;
+        allow delete: if isStoreOwner(storeId);
+      }
+
+      match /sales/{saleId} {
+        // Append-only ledger. An identical re-send is accepted (idempotent retry); a stored sale
+        // can never be altered or deleted. Every sale carries the writer's uid (audit trail).
+        allow read: if isStoreMember(storeId) || isAdmin();
+        allow create: if isStoreMember(storeId)
+          && validStoreSale(saleId)
+          && request.resource.data.cashierUid == request.auth.uid;
+        allow update: if isStoreMember(storeId)
+          && request.resource.data == resource.data;
+        allow delete: if false;
+      }
+    }
+
+    // Invite codes are capabilities: a caller must know the (high-entropy) code, which is the
+    // document ID. Only the admin may enumerate them. The admin issues owner invites (new vendors)
+    // and staff invites; a store owner may also issue/deactivate staff invites for their own store.
+    match /invites/{code} {
+      allow get: if isVerified();
+      allow list: if isAdmin();
+      allow create: if validInvite(code)
+        && (isAdmin()
+            || (request.resource.data.kind == 'staff' && isStoreOwner(request.resource.data.storeId)));
+      // Only `active` and `label` may change; kind, storeId, role and createdAt are immutable.
+      allow update: if validInvite(code)
+        && request.resource.data.kind == resource.data.kind
+        && request.resource.data.storeId == resource.data.storeId
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (isAdmin()
+            || (resource.data.kind == 'staff' && isStoreOwner(resource.data.storeId)));
+      allow delete: if isAdmin();
     }
   }
 }
