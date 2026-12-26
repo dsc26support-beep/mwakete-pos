@@ -566,6 +566,13 @@ const eq = (a, b, m) => {
   await page.waitForSelector('[data-view="accounts"].hidden', {
     state: "attached",
   });
+  // The till is redrawn a moment after the tabs. If the option stays, the check below still fails.
+  await page
+    .waitForSelector('#paymentMethod option[value="account"]', {
+      state: "detached",
+      timeout: 5000,
+    })
+    .catch(() => {});
   eq(
     await page.locator('#paymentMethod option[value="account"]').count(),
     0,

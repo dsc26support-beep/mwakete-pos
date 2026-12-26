@@ -55,13 +55,23 @@ const POSSynchroniser = {
       };
       const sales = round((await POSDB.all("sales")).filter(open));
       const payments = round((await POSDB.all("payments")).filter(open));
-      // Signed in to the cloud account -> Firebase. Otherwise the optional Google Apps Script backend.
-      const useFirebase =
-        typeof FirebaseBackend !== "undefined" && FirebaseBackend.isSignedIn();
-      const owner = useFirebase && FirebaseBackend.role() === "owner";
+      // Phase A (default OFF): when the central Firestore "stores" backend is active on this device
+      // (settings flag on + an onboarded store), route the cloud sync through it. Otherwise the
+      // signed-in FirebaseBackend, else the optional Google Apps Script backend. With the flag off
+      // CloudBackend === FirebaseBackend and behaviour is exactly as before.
+      const fsOn =
+        typeof FirestoreBackend !== "undefined" &&
+        (await FirestoreBackend.isActive());
+      const CloudBackend = fsOn
+        ? FirestoreBackend
+        : typeof FirebaseBackend !== "undefined"
+          ? FirebaseBackend
+          : undefined;
+      const useFirebase = !!CloudBackend && (fsOn || CloudBackend.isSignedIn());
+      const owner = useFirebase && CloudBackend.role() === "owner";
       // Catalogue changes still to be pushed (owner only) and product removals still to be confirmed.
       const products = owner
-        ? (await POSDB.all("products")).filter(FirebaseBackend.isDirty)
+        ? (await POSDB.all("products")).filter(CloudBackend.isDirty)
         : [];
       const productDeletes = owner
         ? (await POSDB.get("settings", "productTombstones"))?.value || []
@@ -112,17 +122,17 @@ const POSSynchroniser = {
             taxNumber: c.taxNumber,
           });
       }
-      // The cloud copy of this device's activity log (cloud account only): what comes after the last confirmed entry.
+      // The cloud copy of this device's activity log (the shop's own cloud account only): what comes after the last confirmed entry.
       let auditSent = [],
         auditMark = null;
-      if (useFirebase && typeof AuditSync !== "undefined") {
+      if (useFirebase && !fsOn && typeof AuditSync !== "undefined") {
         const auditLog = (await POSDB.get("settings", "auditLog"))?.value || [];
         const saved = (await POSDB.get("settings", "auditSynced"))?.value;
         const business = FirebaseBackend.businessId();
         auditMark = { business, hash: AuditSync.start(auditLog, saved, business) };
         auditSent = AuditSync.pending(auditLog, auditMark.hash);
       }
-      const backend = useFirebase ? FirebaseBackend : GoogleBackend;
+      const backend = useFirebase ? CloudBackend : GoogleBackend;
       const business = {
         name: (await POSDB.get("settings", "businessName"))?.value,
         currency: (await POSDB.get("settings", "currency"))?.value,
@@ -190,7 +200,7 @@ const POSSynchroniser = {
         if (window.Audit && Audit.refreshCloud) Audit.refreshCloud();
       }
       const cloud = useFirebase
-        ? await applyCloud(result, products, productDeletes)
+        ? await applyCloud(result, products, productDeletes, CloudBackend)
         : null;
       const more = useFirebase
         ? await applyExtra(result, extra)
@@ -306,7 +316,7 @@ async function applyExtra(result, extra) {
 }
 /* Apply what the cloud confirmed. Local products are marked cloudSyncedAt ONLY for ids the server accepted;
  * a product removal tombstone is cleared ONLY when the server confirmed the delete. */
-async function applyCloud(result, sentProducts, sentDeletes) {
+async function applyCloud(result, sentProducts, sentDeletes, CloudBackend) {
   const accepted = new Map(
     (result.acceptedProducts || []).map((p) => [p.id, p.updatedAt]),
   );
@@ -334,7 +344,10 @@ async function applyCloud(result, sentProducts, sentDeletes) {
         (t) => t.id,
       ),
     );
-    const { upserts, removes, conflicts } = FirebaseBackend.mergeProducts(
+    const mergeProducts =
+      (CloudBackend && CloudBackend.mergeProducts) ||
+      (typeof FirebaseBackend !== "undefined" && FirebaseBackend.mergeProducts);
+    const { upserts, removes, conflicts } = mergeProducts(
       await POSDB.all("products"),
       result.cloudProducts.filter((c) => !tomb.has(c.id)),
     );

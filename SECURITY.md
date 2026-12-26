@@ -51,6 +51,36 @@ Before production:
 - **Test-only emulator switch:** the app connects to local emulators only when the page is served from `localhost` with `?emulator=1`. It cannot be triggered on the real site.
 - **Known limits (production blockers):** rules cannot verify that a sale's total equals its line items, so the owner's own app (and a cashier's app) is trusted for prices and totals; the business and staff codes are guessable only by someone who knows the account ID; a cashier's device keeps its local data after access is removed (sign out and clear site data on a lost device); the rules are tested against the Firestore emulator (`tests/rules`, 25 tests) and the owner/cashier flows against the Auth and Firestore emulators, but only with the cases written there, and have had no independent security review; no App Check; no per-device revocation; no rate limiting beyond Firebase's defaults.
 
+## Firebase Phase A: central multi-tenant stores (experimental, default OFF)
+A second, independent backend (`js/integrations/firestore.js`, `FirestoreBackend`) adds the central
+multi-tenant model — `stores/{id}` with `members`, `products` and `sales`, onboarded by invite codes
+at `invites/{code}`. It is **OFF by default** (per-device settings flag `firestoreBackend`), fully
+reversible (`FirestoreBackend.disablePilot()`), stays on the **free Spark plan** (no Cloud Functions),
+and does **not** change the `businesses/**` rules, the Apps Script hub push, or any existing account.
+Security here rests entirely on `firestore.rules` (the `stores/**` and `invites/**` blocks):
+
+- **Tenant isolation is the whole boundary.** A verified user may read or write `stores/{s}/**` only
+  when an **active** `stores/{s}/members/{uid}` document exists for them. Everything else is denied by
+  default. 66 Firestore-emulator rule tests (`tests/rules/stores.test.js`) prove that vendor A cannot
+  read or write vendor B, in both directions and for anonymous callers.
+- **Onboarding cannot be forged.** Creating a store requires a valid, **active owner invite** the
+  admin issued (no open sign-up), and the store's `ownerUid` is fixed to the creator and immutable —
+  so even a leaked owner code cannot let a second user seize an existing store. Staff join only with
+  an active **staff invite** that grants the exact role claimed; a user can create only their own
+  membership and can never self-assign `owner`. Invite codes are capabilities: readable only by
+  someone who knows the (high-entropy) code, and only the admin may enumerate them.
+- **Central ownership, read-only.** The Mwakete admin (`admin@mwakete.com`, or an `admin` custom
+  claim) can **read** every store; the rules grant the admin **no blanket write**.
+- **Append-only, idempotent sales** stamped with the writer's `cashierUid` (impersonation refused).
+  Stock is written by a client-side Firestore **transaction**; a re-sent sale is confirmed without
+  decrementing again, and the rules refuse negative stock.
+- **Synced means confirmed**, exactly as the `businesses/**` backend: IndexedDB stays the offline
+  queue and a record is marked synced only after Firestore confirms the write.
+- **Phase A trust assumptions (same as today, hardened in Phase B):** stock decrements and totals are
+  client-trusted — the till operator's app writes them. Server-authoritative money/stock needs Cloud
+  Functions (Blaze) and is deliberately deferred. On an oversell the transaction clamps stock to 0
+  rather than block a completed sale; Phase B reconciles.
+
 ## Controls added with the full feature set
 - **Link to mwakete.com (store name and logo only):** the owner pastes the Connection ID and Secret of a POS connection made on mwakete.com (POS & Integrations). They are kept in the local settings store (`brandLink`) like the rest of the device data (not encrypted), are never put in a backup and cannot be planted by a restored file (both `brandLink` and `brandMeta` are on the backup skip list), and are never written to `localStorage`, logged or shown again. The Secret only signs requests (HMAC-SHA256 over `connectionId.timestamp.payload`, checked by mwakete.com inside a 5 minute window); it is never sent. Requests go only to an address that must be `https://script.google.com/macros/s/<id>/exec` (checked before saving and before every call), with no cookies (`credentials: omit`). The reply's logo is accepted only as a PNG/JPEG/WebP data URL of at most about 2.3 million characters and is then shrunk to 256 px before it is stored. A change is applied only if it is newer than the stamp already held, so a replayed request cannot undo a newer change. Sales, products, customers and stock are never sent through this link. Anyone with the device can read the Secret from the browser profile, as with all local data; a lost phone should be signed out, and the connection can be given a new secret or disconnected on mwakete.com.
 - **Marketplace category list (read-only, public):** the product form suggests the Mwakete marketplace categories. The list is a single source published on mwakete.com; the POS fetches `https://mwakete.com/assets/data/marketplace-categories.json` with a plain `GET`, no cookies and no credentials, sends nothing of the shop's, and reads only an array of `{id, label, order, popular, types}`. Malformed or unreachable responses are ignored. The result is cached in the local settings area (`mwk_marketplace_categories_v1`) and refreshed at most once a day; a bundled snapshot ships in the app, so the picker works fully offline and on first run and never needs the network. It only populates a suggestion list — it never changes products, stock or any stored data on its own.
@@ -98,5 +128,10 @@ Do not rely on this app for real money without supervision until these are close
 10. **Manual accessibility testing** with a screen reader, large text and the keyboard alone is still to do.
 11. **Roles stop at the rules, not at the screen.** A manager can change catalogue prices and customers by design; the activity log and screen lock are device-local and protect against casual misuse only (see "Roles, screen lock and activity log").
 12. *(closed)* The throwaway smoke-test account and its data were deleted; the project now has no test users.
+13. **Phase A stores backend is client-trusted and unpiloted.** The `stores/**` backend (OFF by
+    default) relies entirely on `firestore.rules` for isolation; stock and totals are client-trusted
+    (same as blocker 1), server-authoritative writes are deferred to Phase B (Blaze). It must be
+    piloted on the owner's own shop and isolation re-verified before any real vendor is onboarded,
+    and enabled for exactly one device/store at a time via `FirestoreBackend.enablePilot`.
 
 Report vulnerabilities privately to the repository owner. Do not publish exploit details before a fix is available.

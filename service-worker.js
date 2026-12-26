@@ -71,6 +71,7 @@ const FILES = [
   "./js/integrations/mwakete-ui.js",
   "./js/integrations/firebase-config.js",
   "./js/integrations/firebase.js",
+  "./js/integrations/firestore.js",
   "./js/cloud-ui.js",
   "./assets/icon.svg",
 ];

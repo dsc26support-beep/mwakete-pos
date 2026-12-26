@@ -58,7 +58,7 @@ No build step or dependencies. Requires Node 20+:
 npm test
 ```
 
-`npm test` runs the unit tests in `tests/*.test.js` (385 at the last run): guides/reports/support contacts, tier rules, discount/receipt/report/customer logic, sync and roles, backups, scanning, receipt sharing, App Check wiring, vendored-file hashes, and the real `Code.gs` loaded with stubbed Google services (validation, idempotency, header upgrade). Besides these there are 25 browser suites (`npm run test:e2e`), an accessibility scan (`tests/a11y`), 50 Firestore rules tests (`tests/rules`, emulator) and a cloud emulator flow (`tests/e2e/firebase-cloud.e2e.js`).
+`npm test` runs the unit tests in `tests/*.test.js` (455 at the last run): guides/reports/support contacts, tier rules, discount/receipt/report/customer logic, sync and roles, backups, scanning, receipt sharing, App Check wiring, the Phase A `FirestoreBackend` adapter, vendored-file hashes, and the real `Code.gs` loaded with stubbed Google services (validation, idempotency, header upgrade). Besides these there are 25 browser suites (`npm run test:e2e`), an accessibility scan (`tests/a11y`), 66 Firestore rules tests (`tests/rules`, emulator — the `businesses/**` model plus the Phase A `stores/**` model) and a cloud emulator flow (`tests/e2e/firebase-cloud.e2e.js`).
 
 Browser test (optional, needs Playwright + Chromium; not part of `npm test`):
 
@@ -73,9 +73,9 @@ Run everything with these (each prints its own pass/fail count):
 
 | What | Command | Needs |
 | --- | --- | --- |
-| Unit tests (411) | `npm test` | Node 20+ |
+| Unit tests (455) | `npm test` | Node 20+ |
 | Browser suites (19: tiers, wholesale, invoices, refunds, register, stock, trade, CSV, resilience, backup, checkout, catalogue, transactions, delivery, analytics, security, scan, PWA, onboarding) | `NODE_PATH=$(npm root -g) npm run test:e2e` | Playwright + Chromium |
-| Firestore rules, emulator (50, including staff roles) | `cd tests/rules && npm install && npm test` | Java 11+ |
+| Firestore rules, emulator (66: `businesses/**`, staff roles, and the Phase A `stores/**` model) | `cd tests/rules && npm install && npm test` | Java 25+ for `firebase-tools@latest`; on an older JDK pin an older CLI, e.g. `npx firebase-tools@13.35.1 emulators:exec --only firestore --project demo-mwakete-pos "node --test *.test.js"` (verified on Java 21) |
 | Cloud flows, owner + cashier, emulators | `NODE_PATH=$(npm root -g) npx -y firebase-tools@latest emulators:exec --only auth,firestore --project mwakete-pos "node tests/e2e/firebase-cloud.e2e.js"` | Playwright, Java 11+ |
 | Accessibility scan (axe, WCAG 2.1 A/AA, every screen and business type, plus keyboard checks on dialogs) | `cd tests/a11y && npm install && NODE_PATH=$(npm root -g) node a11y.e2e.js` | Playwright |
 
@@ -178,3 +178,38 @@ The frontend (`js/integrations/mwakete-push.js`) forwards each newly-synced sale
 - **Product sync:** the owner's catalogue changes (name, price, SKU, category, reorder level, price lists, pack sizes, tax-exempt flag) are pushed; every device pulls. Newest edit wins. **Stock is per device**: it is copied from the cloud only when a product is new on that device, so two tills never overwrite each other's counts. A product the owner deletes is removed from synced devices. Owner-created trade customers are copied to cashier devices (existing local customers are never overwritten).
 - **Tests:** see "Full test inventory" above. The app only connects to the Firebase emulators on `http://localhost:<port>/?emulator=1`.
 - **Not built yet:** App Check (needs a reCAPTCHA key from the Firebase console), multi-device stock sync, customer sync beyond owner-created trade customers, removing a business or account from the app. See `SECURITY.md`.
+
+## Firebase Phase A: central multi-tenant stores (experimental, default OFF)
+
+A second cloud backend (`js/integrations/firestore.js`, `FirestoreBackend`) implements the
+central, multi-tenant model from
+[`simple-kiri-shop/docs/firebase-phase-a-onboarding.md`](https://github.com/dsc26support-beep/simple-kiri-shop/blob/main/docs/firebase-phase-a-onboarding.md):
+one Firestore project, each vendor a `stores/{id}` document, onboarded by an **invite code** the
+Mwakete admin issues. It stays entirely on the **free Spark plan** — no Cloud Functions, no Blaze.
+It is **OFF by default and fully reversible**, and it does **not** touch the existing
+`businesses/**` backend, the Apps Script hub push, or any existing account.
+
+- **Model:** `stores/{id}` (`name, ownerUid, currency, createdAt, inviteCode`) with `members/{uid}`
+  (`role: owner|manager|cashier`), `products/{id}` and an append-only `sales/{id}`. Invite codes
+  live at `invites/{code}`. See the `stores/**` and `invites/**` blocks in `firestore.rules`.
+- **Isolation is the whole boundary:** a verified user can read/write a store only as an active
+  member of it; the Mwakete admin (`admin@mwakete.com` or an `admin` custom claim) can **read**
+  every store (central ownership) but has **no blanket write**. Proven by 66 emulator rule tests.
+- **Onboarding:** `FirestoreBackend.claimInvite(code)` — an owner invite creates the store and the
+  owner membership; a staff invite joins an existing store with the granted role.
+- **Stock:** a sale is written in a Firestore **transaction** that also decrements each line's
+  stock; a re-sent sale is confirmed without decrementing again (idempotent); stock clamps at 0.
+  IndexedDB stays the offline queue — a record is marked synced only when Firestore confirms it.
+- **Enable the owner's-shop pilot** (do not enable it for a real vendor yet):
+  1. As the project admin, create an owner invite in Firestore:
+     `invites/<CODE> = {kind:"owner", storeId:"<ownerStoreId>", role:"owner", active:true, createdAt:<nowMs>}`.
+  2. The owner signs in to the POS (existing Firebase email sign-in) and verifies their email.
+  3. In the browser console on the POS:
+     `await FirestoreBackend.claimInvite("<CODE>", {name:"My shop", currency:"FJD"})`
+     then `await FirestoreBackend.enablePilot("<ownerStoreId>")`.
+  4. That device now syncs to the central store. **Roll back** any time with
+     `await FirestoreBackend.disablePilot()` — the app returns to the existing backend untouched.
+- **Deferred to Phase B (needs Blaze):** server-authoritative money/stock (Cloud Functions),
+  moving the marketplace hub push off Apps Script, payment verification, and importing existing
+  Apps Script vendors. Payments and the `businesses/**` "extra" ledgers are **not** synced by the
+  Phase A stores backend; they stay pending until Phase B.
