@@ -3,6 +3,7 @@
 | Problem | What to do |
 |---|---|
 | "Verify your email" and nothing syncs | Open Business setup -> Cloud account, press the link in the verification email, then Sync now. |
+| The activity log says "Cloud copy: not enabled yet" | The cloud rules do not have the activity log yet. Publish the current `firestore.rules` (Firebase console, Firestore, Rules). Nothing is lost: the log stays on the device and is sent afterwards. Selling and syncing are not affected. |
 | A sale shows "refused by the cloud" | The rules refused a field. Open the sale details; fix the cause (for example a very old device clock) and Retry. The sale is still safe on the device. |
 | Cashier cannot see Products / Purchasing | By design. Only the owner and managers (and inventory staff for products) can manage them. |
 | "Your staff role cannot make sales" | The owner gave this account the Inventory or Auditor role. Ask the owner to change it in Staff. |

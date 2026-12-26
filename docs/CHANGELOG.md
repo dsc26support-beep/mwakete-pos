@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 (activity log in the cloud)
+- While a cloud account is signed in, each device's activity log is copied to the business's cloud, where nobody can change or delete it. Business setup shows how far it is. **Needs the new `firestore.rules` published**; until then the app says so and works as before.
+- One refused entry no longer blocks the rest, and a business that signs in later does not receive the entries of the one before.
+- Brought over from draft PR 2 (step 8), without its administrator role. Cache v52.
+
 ## 2026-12-26 (safer backup restore)
 - Restored records wait for the cloud account to confirm them again; none comes back marked as synced. What the cloud already has is confirmed, even when another staff member sent it first.
 - A restore no longer replaces sales, payments, credit notes, shifts or stock changes that are on the device, and keeps the device's products, customers, suppliers, orders and quotes unless the file has a later version. Stock sold since the backup stays sold.

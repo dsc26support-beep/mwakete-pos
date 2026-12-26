@@ -340,6 +340,36 @@ const FirebaseBackend = (() => {
       }
     }
 
+    /* A copy of this device's activity log, oldest first, stamped with the writer; an auditor writes nothing.
+     * One refused entry can be there already: it arrived, the answer got lost, and someone else has signed in since. If
+     * the entry after it is accepted, the cloud does take the log, so the refused one is passed over instead of holding
+     * up the log for good. Two refusals in a row: the cloud rules do not have the log yet. Never fatal. */
+    const acceptedAudit = [];
+    let auditDenied = false;
+    if (staffRole !== "auditor") {
+      let doubt = null;
+      for (const e of payload.audit || []) {
+        let answer = "lost";
+        await run(
+          () =>
+            fs.setDoc(
+              fs.doc(dbRef, ...base, "audit", e.id),
+              toRecord({ ...e, staffUid: uid, createdAt: e.at }),
+            ),
+          e.id,
+          () => (answer = "ok"),
+          () => (answer = "refused"),
+        );
+        if (answer === "ok") {
+          if (doubt) acceptedAudit.push(doubt);
+          acceptedAudit.push(e.id);
+          doubt = null;
+        } else if (answer === "refused" && !doubt) doubt = e.id;
+        else break;
+      }
+      auditDenied = !!doubt && !acceptedAudit.length;
+    }
+
     if (attempted && transient && !done)
       throw new Error(
         "Could not reach the cloud (" +
@@ -409,6 +439,8 @@ const FirebaseBackend = (() => {
       acceptedIds,
       acceptedPaymentIds,
       acceptedExtra,
+      acceptedAudit,
+      auditDenied,
       rejected,
       balances,
       acceptedProducts,
