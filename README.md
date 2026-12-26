@@ -135,6 +135,9 @@ The intended model is one Google-owned data environment per independent business
 ## Mwakete integration
 Mwakete sellers must use the existing Mwakete identity, customer and inventory services. Implement the adapter in `js/integrations/mwakete.js` only after inspecting the current Mwakete repository and confirming the actual API contracts. Do not create a second source of truth for marketplace stock or customers.
 
+### Store account link: catalogue and stock
+Setup > "Connect to Mwakete" signs in to the seller's own store (`js/integrations/mwakete-ui.js`). The catalogue is managed online and copied down. Stock of single-variety products is merged both ways (`mergeStock` in `js/integrations/mwakete.js`): each product keeps the online count both sides last agreed on, so online orders and shop sales both count, once. The count is sent as an absolute number, so an order fulfilled online in the moment between reading and sending can still be overwritten. While this link is on, the hub push below sends nothing.
+
 ### Integration Hub push (server-side signed) — backend ready
 The per-business Apps Script backend (`google-apps-script/Code.gs`) can forward a signed sale/refund/stock/ping event to the marketplace's Integration Hub (`action=posPush`), so an in-store sale adjusts the shared marketplace stock. The HMAC secret stays in the backend's Script Properties and never reaches the browser. POST `{ "type":"mwakete_push", "event": { … } }` to the backend; it signs and forwards.
 

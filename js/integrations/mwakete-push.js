@@ -11,7 +11,24 @@
  * configured AND the setting `mwaketeHubPush` is true. Idempotent: a sale is
  * pushed once (marked mwaketePushedAt); the hub also de-dupes by sale id, so a
  * retry after a failure is safe.
+ *
+ * Only sales made since it was switched on are sent (setting
+ * `mwaketeHubPushSince`). While the POS is connected to the store account
+ * ("Connect to Mwakete"), nothing is sent: that sync already keeps the online
+ * stock right, and doing both would take every sale off twice.
  */
+
+/* Connected to the store account on this device (set by mwakete-ui.js). */
+function accountSyncOn() {
+  try {
+    return (
+      typeof localStorage !== "undefined" &&
+      localStorage.getItem("mwaketeAutoConnect") === "1"
+    );
+  } catch (e) {
+    return false;
+  }
+}
 
 /* Cash is received; card/mobile are only RECORDED by the seller, not verified
  * (mirrors the POS/hub money-honesty rule). */
@@ -100,8 +117,17 @@ async function pushSyncedSales(opts) {
   if (!(await getSetting("apiUrl")))
     return { pushed: 0, failed: 0, skipped: 0, reason: "no-backend" };
 
+  if ((opts.accountSyncOn || accountSyncOn)())
+    return { pushed: 0, failed: 0, skipped: 0, reason: "account-sync" };
+
+  const since = Number(await getSetting("mwaketeHubPushSince")) || 0;
   const sales = (await all("sales")).filter(function (s) {
-    return s && s.syncStatus === "synced" && !s.mwaketePushedAt;
+    return (
+      s &&
+      s.syncStatus === "synced" &&
+      !s.mwaketePushedAt &&
+      (Number(s.createdAt) || 0) >= since
+    );
   });
   if (!sales.length) return { pushed: 0, failed: 0, skipped: 0 };
 
@@ -142,6 +168,20 @@ async function pushSyncedSales(opts) {
           "sales",
           Object.assign({}, cur, { mwaketePushedAt: Date.now() }),
         );
+      }
+      // This sale is now off the online count. Forget the count agreed with the
+      // account sync, or reconnecting would read it as an online order.
+      for (const it of sale.items || []) {
+        const p = getProduct(it.productId);
+        if (!p || p.mwaketeStockBase === undefined) continue;
+        const fresh = (await all("products")).find(function (x) {
+          return x.id === p.id;
+        });
+        if (!fresh || fresh.mwaketeStockBase === undefined) continue;
+        const next = Object.assign({}, fresh);
+        delete next.mwaketeStockBase;
+        delete next.mwaketeStockPending;
+        await put("products", next);
       }
       pushed++;
     } else {
