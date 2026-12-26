@@ -135,6 +135,9 @@ The intended model is one Google-owned data environment per independent business
 ## Mwakete integration
 Mwakete sellers must use the existing Mwakete identity, customer and inventory services. Implement the adapter in `js/integrations/mwakete.js` only after inspecting the current Mwakete repository and confirming the actual API contracts. Do not create a second source of truth for marketplace stock or customers.
 
+### Marketplace category tags (single source of truth)
+The product add/edit form's **Category** box suggests the Mwakete marketplace categories, so a POS item tags onto the same list shoppers browse on mwakete.com and the Integration Hub can match it cleanly. The list is **one source**: mwakete.com publishes it at `https://mwakete.com/assets/data/marketplace-categories.json` (generated there from a single array). `js/marketplace-categories.js` fetches and caches it (refreshed at most once a day), falling back to a bundled snapshot so the picker works fully offline and on first run — a category added on the marketplace reaches the POS with no POS release. The box still accepts the shop's own wording; `MwaketeIntegration.marketplaceCategory()` maps a chosen marketplace label to its id for the hub push. This replaced the POS's old hardcoded (and incomplete) category list.
+
 ### Shared stock
 `js/stock-link.js` keeps one stock count for the store and all linked tills through the marketplace action `posStockSync` (signed connection) or `posStockSyncOwner` (connected store account). The rules are in the file header; the marketplace side is `apps-script/PosStockSync.gs`.
 

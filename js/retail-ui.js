@@ -33,9 +33,16 @@ const RetailUI = (() => {
       POSDB.get("settings", "currency"),
     ]);
     $("lowStockList").innerHTML = R.lowStockPanel(R.lowStock(products));
-    const cats = [
-      ...new Set(products.map((p) => p.category).filter(Boolean)),
-    ].sort();
+    // The category box suggests the Mwakete MARKETPLACE categories first (so a
+    // POS item tags onto the same list shoppers browse, and the Integration Hub
+    // can match it), then any extra wording this shop already uses. The
+    // marketplace list is the published single source, cached for offline use.
+    const mkt = window.MarketplaceCategories
+      ? MarketplaceCategories.pickable().map((c) => c.label)
+      : [];
+    const own = [...new Set(products.map((p) => p.category).filter(Boolean))];
+    const extra = own.filter((c) => !mkt.includes(c)).sort();
+    const cats = [...mkt, ...extra];
     $("categoryList").innerHTML = cats
       .map((c) => `<option value="${R.esc(c)}"></option>`)
       .join("");

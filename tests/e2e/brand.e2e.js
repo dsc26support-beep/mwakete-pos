@@ -250,7 +250,9 @@ const eq = (a, b, m) => {
     "logo is gone from the device",
   );
 
-  eq(outbound, [], "no request left this page for the logo (app's own fonts and Firebase scripts aside)");
+  // The shared category list (js/marketplace-categories.js): a plain download, nothing is sent.
+  const LIST = "GET https://mwakete.com/assets/data/marketplace-categories.json";
+  eq(outbound.filter((r) => r !== LIST), [], "no request left this page for the logo (app's own fonts and Firebase scripts aside)");
   eq(errors, [], "no page errors");
   await browser.close();
   server.close();
