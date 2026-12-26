@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-26 (link a till with a code)
+- A till is linked with a one-time code: on mwakete.com, POS & Integrations, Add a till, then type the code in Business setup. No Connection ID or Secret to copy. Each till gets a key of its own, kept so that it can sign but never be read or copied, and can be removed on its own on mwakete.com. The key works for stock, name and logo only.
+- An owner connected to the store can press "Keep this till linked" instead of typing a code.
+- Tills linked with a Connection ID and Secret keep working. Needs the mwakete.com update `postill1-2026-12-26`. Cache v48.
+
+## 2026-12-26 (one stock count, receipt printers)
+- One stock count for the mwakete.com store and every linked till. In Business setup, link the till (Connection ID and Secret) and tick "Share stock". A sale lowers the online count within a second or so; online orders and other tills' sales show within about 5 seconds while the till is in use, 15 when idle. Tills send what changed, never a count, so nobody's sale is overwritten, and a lost answer is never counted twice. Offline sales wait and are sent later. Works for cashiers too: no store sign-in is needed on the till.
+- "Connect to Mwakete" uses the same way. Until mwakete.com has its update (`posstock1-2026-12-26`), the earlier sync keeps working.
+- Products with varieties: each variety is now its own product on the till, with its own price, barcode and stock. An older single product for all of them is archived.
+- Units held for online orders that are not fulfilled yet show at the till, with a warning when a sale would use them.
+- Direct receipt printing to 58 mm and 80 mm ESC/POS printers by Bluetooth, USB or serial, with a test page and "print after every sale". Not possible in iPhone and iPad browsers. Tested with a simulated printer only. Cache v47.
+
 ## 2026-12-26 (later)
 - Product photos from mwakete.com now show in the live POS (its security settings blocked them). They need the internet; a photo added on the device is kept, and still shows offline, until the seller changes the photo online.
 - "Send in-store sales to my Mwakete online store" now sends refunds too. Goods put back on the shelf go back into online stock. Refunds of sales that were never sent are not sent.

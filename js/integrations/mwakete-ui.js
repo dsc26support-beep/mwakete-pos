@@ -95,6 +95,7 @@ const MwaketeUI = (() => {
     show("mwImportRow", connected);
     show("mwPublishRow", connected);
     show("mwSyncRow", connected);
+    show("mwLinkRow", connected && !(await BrandSyncUI.linked()));
     // The marketplace API is known now (funnel Milestones A/B), so there is no
     // "what the team must supply" list any more.
     if ($("mwNeeds")) $("mwNeeds").innerHTML = "";
@@ -190,6 +191,16 @@ const MwaketeUI = (() => {
     };
     note("Fetching your online catalogue…");
     try {
+      try {
+        const r = await StockLink.round({ all: true });
+        if (r) {
+          note(r.added + " added, " + r.changed + " updated. Open Products to see them.");
+          toast("Catalogue imported: " + r.added + " added.");
+          return;
+        }
+      } catch (e) {
+        if (!e.unsupported || StockLink.everSupported()) throw e;
+      }
       const items = await MwaketeIntegration.listOwnerProducts(ownerSession.ownerToken);
       const existing = await POSDB.all("products");
       const byMw = new Map();
@@ -348,6 +359,28 @@ const MwaketeUI = (() => {
     if (!silent) $("mwSync").disabled = true;
     note(silent ? "Checking Mwakete\u2026" : "Syncing with Mwakete\u2026");
     try {
+      try {
+        const r = await StockLink.round();
+        if (r) {
+          note(
+            "In step with Mwakete. " +
+              r.changed +
+              " product(s) updated here." +
+              (r.missing.length
+                ? " " +
+                  r.missing.length +
+                  " not for sale online, or online without a price (press Publish to repair): " +
+                  r.missing.slice(0, 3).join(", ") +
+                  "."
+                : ""),
+          );
+          if (!silent) toast("Synced with Mwakete.");
+          return;
+        }
+      } catch (e) {
+        // The older way below only until the store has been updated once.
+        if (!e.unsupported || StockLink.everSupported()) throw e;
+      }
       const marketplaceItems = await MwaketeIntegration.listOwnerProducts(ownerSession.ownerToken);
       const posProducts = await POSDB.all("products");
       const plan = MwaketeIntegration.reconcileSync(posProducts, marketplaceItems);
@@ -526,8 +559,32 @@ const MwaketeUI = (() => {
     else attemptSilentConnect();
   }
 
+  /* One tap for a signed-in owner: makes the code and uses it here. The till then stays linked after the owner
+   * signs out, with its own key and no access to the store account. */
+  async function onLinkTill() {
+    if (!ownerSession) return;
+    const b = $("mwLinkTill");
+    b.disabled = true;
+    try {
+      const r = await MwaketeIntegration.call("createPosTillCode", { token: ownerSession.ownerToken });
+      const store = await BrandSyncUI.pair(r.code, $("pairForm").elements.till.value, true);
+      say("This till is linked to " + store + " and shares its stock. It stays linked when you sign out.");
+      toast("This till is linked.");
+    } catch (e) {
+      say(
+        /^Unknown action/.test(e.message)
+          ? "mwakete.com needs its update before tills can be linked this way."
+          : e.message,
+      );
+    } finally {
+      b.disabled = false;
+      await render();
+    }
+  }
+
   async function init() {
     await render();
+    $("mwLinkTill").addEventListener("click", onLinkTill);
     $("mwConnect").addEventListener("click", onConnect);
     $("mwDisconnect").addEventListener("click", onDisconnect);
     const v = $("mwVerify");
@@ -546,6 +603,8 @@ const MwaketeUI = (() => {
     startAuto();
   }
 
-  return { init, render };
+  // The connected store session, for StockLink. Held in memory only.
+  const ownerToken = () => (ownerSession && ownerSession.ownerToken) || "";
+  return { init, render, ownerToken };
 })();
 if (typeof window !== "undefined") window.MwaketeUI = MwaketeUI;

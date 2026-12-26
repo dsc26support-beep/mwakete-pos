@@ -11,7 +11,8 @@
  * bridges to an owner session (ownerFromCustomer) for the vendor's own store.
  *
  * The marketplace owns the catalogue (name, price, category, photo). Stock is
- * shared: a sale on either side lowers both counts (see mergeStock). Every
+ * shared by js/stock-link.js; mergeStock / reconcileSync are the older way,
+ * used only until the marketplace has the posStockSync action. Every
  * method is a thin wrapper over an existing marketplace action.
  */
 const MWAKETE_API_URL =
@@ -219,7 +220,7 @@ function posImportRecord(p, prev) {
   // First import: both sides hold the same count, so later online sales can be told apart.
   const seed = !prev && p.stockTracked ? { mwaketeStockBase: Number(p.stock) || 0 } : {};
   return Object.assign({}, prev || {}, seed, {
-    id: (prev && prev.id) || "mw_" + String(p.mwaketeProductId || ""),
+    id: (prev && prev.id) || p.recordId || "mw_" + String(p.mwaketeProductId || ""),
     mwaketeProductId: String(p.mwaketeProductId || ""),
     name: p.name || "",
     price: Number(p.price) || 0,
@@ -307,6 +308,17 @@ function mergeStock(p, m) {
   return { record: changed ? rec : null, push: push, online: moved };
 }
 
+/* Whether the listing's name, price, category or photo is not what the POS record has. */
+function catalogueDiffers(p, m) {
+  return !!(
+    String(p.name || "") !== String(m.name || "") ||
+    Number(p.price) !== Number(m.price) ||
+    (m.category && !sameCategory(p.category, m.category)) ||
+    (m.image &&
+      String((isUploadablePhoto(p.image) ? p.mwaketeImage : p.image) || "") !== String(m.image))
+  );
+}
+
 /* Milestone E reconciliation (pure, unit-tested). For LINKED products:
  *   - the marketplace is the CATALOGUE authority -> when name/price/category/
  *     image differ, pull them DOWN (posImportRecord, which keeps POS stock and
@@ -350,13 +362,7 @@ function reconcileSync(posProducts, marketplaceItems) {
       if (s.online)
         plan.stockPulls.push({ id: p.id, change: s.online, name: p.name || "" });
     }
-    const differs =
-      String(p.name || "") !== String(m.name || "") ||
-      Number(p.price) !== Number(m.price) ||
-      (m.category && !sameCategory(p.category, m.category)) ||
-      (m.image &&
-        String((isUploadablePhoto(p.image) ? p.mwaketeImage : p.image) || "") !== String(m.image));
-    if (differs) plan.catalogueUpdates.push(posImportRecord(m, p));
+    if (catalogueDiffers(p, m)) plan.catalogueUpdates.push(posImportRecord(m, p));
   });
   return plan;
 }
@@ -379,6 +385,7 @@ const MwaketeIntegration = {
   isUploadablePhoto: isUploadablePhoto,
   reconcileSync: reconcileSync,
   mergeStock: mergeStock,
+  catalogueDiffers: catalogueDiffers,
   publishStep: publishStep,
   marketplaceCategory: marketplaceCategory,
   MWAKETE_CATEGORIES: MWAKETE_CATEGORIES,

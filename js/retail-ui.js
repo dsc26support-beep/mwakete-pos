@@ -137,7 +137,8 @@ const RetailUI = (() => {
     $("discountValue").value = "";
     $("saleCustomer").value = "";
     if (window.WholesaleUI) WholesaleUI.afterSale();
-    if (T.has(tier, "receipts")) showReceipt(sale);
+    if (T.has(tier, "receipts"))
+      showReceipt(sale).then(() => PrinterUI.afterSale(lastReceipt));
   }
 
   async function showReceipt(sale) {
@@ -266,7 +267,9 @@ const RetailUI = (() => {
     $("receiptClose").addEventListener("click", () =>
       $("receiptPanel").classList.add("hidden"),
     );
-    $("receiptPrint").addEventListener("click", () => window.print());
+    $("receiptPrint").addEventListener("click", () =>
+      PrinterUI.onPrint(lastReceipt),
+    );
     $("receiptCopy").addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(lastReceipt);
