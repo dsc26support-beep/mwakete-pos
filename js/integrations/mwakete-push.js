@@ -23,7 +23,8 @@ function accountSyncOn() {
   try {
     return (
       typeof localStorage !== "undefined" &&
-      localStorage.getItem("mwaketeAutoConnect") === "1"
+      (localStorage.getItem("mwaketeAutoConnect") === "1" ||
+        localStorage.getItem("mwaketeStockLink") === "1") // js/stock-link.js
     );
   } catch (e) {
     return false;

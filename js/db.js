@@ -53,6 +53,11 @@ const POSDB = (() => {
       req.onerror = () => reject(req.error);
     });
   }
+  // Tells StockLink that a product may have changed, so the store hears of a sale at once.
+  function stockEvent() {
+    if (typeof document !== "undefined")
+      document.dispatchEvent(new CustomEvent("pos:stock"));
+  }
   function tx(store, mode = "readonly") {
     return db.transaction(store, mode).objectStore(store);
   }
@@ -73,7 +78,10 @@ const POSDB = (() => {
   function put(store, value) {
     return new Promise((res, rej) => {
       const r = tx(store, "readwrite").put(value);
-      r.onsuccess = () => res(value);
+      r.onsuccess = () => {
+        res(value);
+        if (store === "products") stockEvent();
+      };
       r.onerror = () => rej(r.error);
     });
   }
@@ -94,7 +102,10 @@ const POSDB = (() => {
           rej(e);
         }
       };
-      t.oncomplete = () => res(out);
+      t.oncomplete = () => {
+        res(out);
+        if (out && store === "products") stockEvent();
+      };
       t.onerror = () => rej(t.error);
     });
   }

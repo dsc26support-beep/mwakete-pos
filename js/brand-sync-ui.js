@@ -247,14 +247,16 @@ const BrandSyncUI = (() => {
   async function unlink() {
     if (
       !window.confirm(
-        "Stop keeping your store name and logo in step with mwakete.com? Your name and logo stay as they are.",
+        "Stop keeping your store name, logo and stock in step with mwakete.com? Everything here stays as it is.",
       )
     )
       return;
     await POSDB.remove("settings", "brandLink");
     await POSDB.remove("settings", "brandMeta");
+    await POSDB.remove("settings", "stockLink");
     lastError = "";
     await render();
+    if (window.StockLink) await StockLink.render();
     toast("Unlinked from mwakete.com.");
   }
 
