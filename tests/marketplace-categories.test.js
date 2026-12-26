@@ -205,3 +205,60 @@ test("the Hub resolver (mwakete.js) now recognises the full marketplace list", (
   assert.equal(M.marketplaceCategory("constructor"), "");
   assert.equal(M.marketplaceCategory("other"), ""); // unchanged: Other is not a tag
 });
+
+test("suggest ranks marketplace categories by the typed product name", () => {
+  const o = { storage: EMPTY }; // uses the bundled snapshot
+  const ids = (name, n) => MC.suggest(name, o, n).map((c) => c.id);
+
+  // A clear everyday name puts the right category first.
+  assert.equal(ids("Fiji Water")[0], "food");
+  assert.equal(ids("Samsung phone charger")[0], "electronics");
+  assert.equal(ids("Solar panel")[0], "solar");
+  assert.equal(ids("Fishing hook")[0], "fishing");
+  assert.equal(ids("School exercise book")[0], "education");
+  assert.equal(ids("Ladies dress")[0], "fashion");
+
+  // Exactly ~6 quick-picks, drawn only from the real pickable list.
+  const picks = MC.suggest("Fiji Water", o, 6);
+  assert.equal(picks.length, 6);
+  const pickableIds = MC.pickable(o).map((c) => c.id);
+  for (const c of picks) {
+    assert.ok(typeof c.id === "string" && typeof c.label === "string");
+    assert.ok(pickableIds.includes(c.id), c.id + " is a real category");
+  }
+});
+
+test("suggest never offers Other and never duplicates", () => {
+  const o = { storage: EMPTY };
+  for (const name of ["", "Fiji Water", "zzz nothing matches", "Solar panel"]) {
+    const picks = MC.suggest(name, o, 6);
+    const seen = new Set();
+    for (const c of picks) {
+      assert.notEqual(c.id, "other", "Other is browse-only, never suggested");
+      assert.ok(!seen.has(c.id), "no duplicate: " + c.id);
+      seen.add(c.id);
+    }
+  }
+});
+
+test("suggest always fills quick-picks, even with no name or no match", () => {
+  const o = { storage: EMPTY };
+  // Empty / non-matching names still return prominent picks so there is always
+  // something to tap; the most popular categories lead.
+  assert.equal(MC.suggest("", o, 6).length, 6);
+  assert.equal(MC.suggest("qwxyz", o, 6).length, 6);
+  assert.equal(MC.suggest("", o, 6)[0].id, "food"); // most prominent (order 1, popular)
+  // The limit is honoured.
+  assert.equal(MC.suggest("Fiji Water", o, 3).length, 3);
+  assert.equal(MC.suggest("Fiji Water", o, 1)[0].id, "food");
+});
+
+test("suggest matches whole words, not misleading substrings", () => {
+  const o = { storage: EMPTY };
+  // "tea" is a Food keyword, but "steam" must not match it by substring, so
+  // "Steam iron" is driven by "iron" (Building), not forced to Food.
+  const ids = MC.suggest("Steam iron", o, 6).map((c) => c.id);
+  assert.equal(ids.length, 6);
+  assert.ok(ids.includes("building"), "iron -> Building & Hardware");
+  assert.notEqual(ids[0], "food", "no false Food match from 'steam'");
+});

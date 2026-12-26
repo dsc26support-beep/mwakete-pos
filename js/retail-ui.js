@@ -23,6 +23,20 @@ const RetailUI = (() => {
     return { type: $("discountType").value, value: $("discountValue").value };
   }
 
+  /* Name-ranked marketplace category quick-picks under the add-product form's
+   * Category box. Clicking one fills the box; free text and the full datalist
+   * stay available. Ranking lives in MarketplaceCategories.suggest (unit-tested). */
+  function renderCatSuggest(name) {
+    const box = $("categorySuggest");
+    if (!box || !window.MarketplaceCategories) return;
+    box.innerHTML = MarketplaceCategories.suggest(name, {}, 6)
+      .map(
+        (c) =>
+          `<button type="button" class="cat-chip" data-cat="${R.esc(c.label)}">${R.esc(c.label)}</button>`,
+      )
+      .join("");
+  }
+
   async function render() {
     tier = await T.getTier(POSDB);
     if (!retail()) return;
@@ -46,6 +60,7 @@ const RetailUI = (() => {
     $("categoryList").innerHTML = cats
       .map((c) => `<option value="${R.esc(c)}"></option>`)
       .join("");
+    renderCatSuggest($('productForm').elements.name.value);
     $("customerList").innerHTML = customers.length
       ? customers
           .map((c) =>
@@ -298,6 +313,20 @@ const RetailUI = (() => {
         if (sale) showReceipt(sale);
       }
     });
+    const prodName = document.querySelector('#productForm [name="name"]');
+    if (prodName)
+      prodName.addEventListener("input", () => renderCatSuggest(prodName.value));
+    const catSuggest = $("categorySuggest");
+    if (catSuggest)
+      catSuggest.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-cat]");
+        if (!b) return;
+        const cat = document.querySelector('#productForm [name="category"]');
+        if (cat) {
+          cat.value = b.dataset.cat;
+          cat.dispatchEvent(new Event("input"));
+        }
+      });
     await render();
   }
   return {

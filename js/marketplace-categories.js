@@ -276,6 +276,94 @@
     }
   }
 
+  /* Keyword hints that map everyday product words to a marketplace category id.
+   * These are RANKING AIDS for the name-based suggestions below, NOT a second
+   * copy of the taxonomy: the categories themselves still come only from the one
+   * list above (BUNDLED / the live cache), and suggest() never returns an id that
+   * is not in that list. Adding a category on the marketplace still needs no POS
+   * change; at worst a brand-new id has no hints yet and simply ranks lower. */
+  const KEYWORDS = {
+    food: ["water", "drink", "drinks", "soda", "juice", "milk", "rice", "sugar", "flour", "bread", "snack", "biscuit", "tea", "coffee", "oil", "salt", "noodle", "noodles", "can", "canned", "grocery", "groceries", "food", "beer", "wine", "cola", "chips", "egg", "eggs", "meat", "sauce", "spice", "beverage", "bottle", "bottled"],
+    fashion: ["clothes", "clothing", "shirt", "tshirt", "dress", "shoe", "shoes", "sandal", "sandals", "beauty", "makeup", "cosmetic", "cosmetics", "perfume", "bag", "handbag", "jewel", "jewellery", "jewelry", "watch", "hat", "fabric", "cloth", "lipstick", "cream", "hair", "sunglasses"],
+    electronics: ["phone", "mobile", "smartphone", "charger", "cable", "laptop", "computer", "tv", "television", "radio", "speaker", "headphone", "headphones", "earphone", "earphones", "earbuds", "battery", "batteries", "electronic", "electronics", "tablet", "camera", "usb", "memory", "powerbank", "power bank", "fan", "appliance"],
+    home: ["furniture", "chair", "table", "bed", "mattress", "kitchen", "cookware", "pot", "pan", "plate", "cup", "mug", "bucket", "broom", "mat", "curtain", "pillow", "towel", "detergent", "soap", "home", "decor", "lamp", "utensil", "blanket", "sheet"],
+    building: ["cement", "timber", "nail", "nails", "paint", "pipe", "tool", "tools", "hammer", "screw", "hardware", "roofing", "iron", "steel", "wood", "plywood", "brick", "sand", "gravel", "drill", "saw", "wire", "tile"],
+    vehicles: ["car", "truck", "bike", "motorbike", "motorcycle", "scooter", "tyre", "tire", "vehicle", "engine", "bicycle", "fuel", "transport", "helmet", "spare part"],
+    fishing: ["fishing", "hook", "net", "reel", "bait", "tackle", "line", "marine", "boat", "outboard", "anchor", "rod", "lure"],
+    agriculture: ["seed", "seeds", "plant", "crop", "fertilizer", "fertiliser", "farm", "agriculture", "livestock", "pig", "chicken", "copra", "taro", "cassava", "vegetable", "fruit", "produce", "coconut"],
+    handicrafts: ["handicraft", "souvenir", "craft", "carving", "shell", "weave", "woven", "handmade", "artisan", "necklace"],
+    property: ["property", "house", "land", "accommodation", "apartment", "lodge", "guesthouse", "room"],
+    services: ["service", "services", "repair", "install", "installation", "consulting", "labour", "labor"],
+    education: ["book", "books", "education", "school", "course", "training", "stationery", "pen", "pencil", "notebook", "tuition", "exercise book"],
+    events: ["event", "events", "ticket", "travel", "tour", "party", "catering", "wedding", "flight", "decoration"],
+    solar: ["solar", "panel", "inverter", "pv", "photovoltaic", "solar panel", "solar light"],
+    hire: ["hire", "hiring"],
+    rental: ["rental", "rent", "lease"],
+  };
+
+  /* Lowercase words of a product name, length >= 2 (drops "a", stray letters). */
+  function nameTokens(name) {
+    return String(name == null ? "" : name)
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length > 1);
+  }
+
+  /* How well one category fits a typed product name. Exact label match wins;
+   * then a token that equals a label word; then a keyword hit (single-word
+   * keywords match whole tokens, allowing a simple plural "s"; multi-word
+   * keywords match against the whole name). Substring matching is avoided so
+   * "steam" never matches "tea". */
+  function scoreCategory(c, toks, full) {
+    let s = 0;
+    const label = String(c.label || "").toLowerCase();
+    const labelWords = label.split(/[^a-z0-9]+/).filter(Boolean);
+    if (full && label && full.includes(label)) s += 5;
+    for (const t of toks) if (labelWords.includes(t)) s += 3;
+    const kws = KEYWORDS[c.id] || [];
+    for (const kw of kws) {
+      if (kw.indexOf(" ") >= 0) {
+        if (full && full.includes(kw)) s += 3;
+      } else if (toks.some((t) => t === kw || t === kw + "s" || t + "s" === kw)) {
+        s += 2;
+      }
+    }
+    return s;
+  }
+
+  /* The best few marketplace categories to offer as quick-picks for a typed
+   * product name, best first (e.g. "Fiji Water" -> Food & Groceries). Ranked by
+   * fit, then by popularity, then by the taxonomy order. Always returns up to
+   * `limit` (default 6) PICKABLE categories: when the name matches few or none,
+   * the list is topped up with the most prominent categories so there is always
+   * something useful to tap. Free text and the full datalist stay available in
+   * the UI; this only surfaces likely matches. */
+  function suggest(name, opts, limit) {
+    const n = Math.max(1, Number(limit) || 6);
+    const cats = pickable(opts);
+    const toks = nameTokens(name);
+    const full = String(name == null ? "" : name)
+      .toLowerCase()
+      .trim();
+    const prominence = (a, b) =>
+      Number(b.popular) - Number(a.popular) || a.order - b.order;
+    const scored = cats
+      .map((c) => ({ c: c, s: toks.length ? scoreCategory(c, toks, full) : 0 }))
+      .sort((a, b) => b.s - a.s || prominence(a.c, b.c));
+    const out = [];
+    for (const x of scored) {
+      if (x.s <= 0) break;
+      out.push(x.c);
+      if (out.length >= n) return out;
+    }
+    const rest = cats.filter((c) => !out.includes(c)).sort(prominence);
+    for (const c of rest) {
+      out.push(c);
+      if (out.length >= n) break;
+    }
+    return out;
+  }
+
   const api = {
     URL,
     STORAGE_KEY,
@@ -284,6 +372,7 @@
     clean,
     list,
     pickable,
+    suggest,
     byId,
     labelOf,
     resolve,

@@ -305,6 +305,6 @@ const CatalogueUI = (() => {
   async function init() {
     bind();
   }
-  return { init, render };
+  return { init, render, readThumb };
 })();
 if (typeof window !== "undefined") window.CatalogueUI = CatalogueUI;
