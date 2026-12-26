@@ -95,6 +95,7 @@ const MwaketeUI = (() => {
     show("mwImportRow", connected);
     show("mwPublishRow", connected);
     show("mwSyncRow", connected);
+    show("mwLinkRow", connected && !(await BrandSyncUI.linked()));
     // The marketplace API is known now (funnel Milestones A/B), so there is no
     // "what the team must supply" list any more.
     if ($("mwNeeds")) $("mwNeeds").innerHTML = "";
@@ -558,8 +559,32 @@ const MwaketeUI = (() => {
     else attemptSilentConnect();
   }
 
+  /* One tap for a signed-in owner: makes the code and uses it here. The till then stays linked after the owner
+   * signs out, with its own key and no access to the store account. */
+  async function onLinkTill() {
+    if (!ownerSession) return;
+    const b = $("mwLinkTill");
+    b.disabled = true;
+    try {
+      const r = await MwaketeIntegration.call("createPosTillCode", { token: ownerSession.ownerToken });
+      const store = await BrandSyncUI.pair(r.code, $("pairForm").elements.till.value, true);
+      say("This till is linked to " + store + " and shares its stock. It stays linked when you sign out.");
+      toast("This till is linked.");
+    } catch (e) {
+      say(
+        /^Unknown action/.test(e.message)
+          ? "mwakete.com needs its update before tills can be linked this way."
+          : e.message,
+      );
+    } finally {
+      b.disabled = false;
+      await render();
+    }
+  }
+
   async function init() {
     await render();
+    $("mwLinkTill").addEventListener("click", onLinkTill);
     $("mwConnect").addEventListener("click", onConnect);
     $("mwDisconnect").addEventListener("click", onDisconnect);
     const v = $("mwVerify");

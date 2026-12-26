@@ -170,6 +170,9 @@ function handle(body) {
       k,
     );
   const link = async (id, secret, url) => {
+    await page.evaluate(() => {
+      document.querySelector("#pairBox details").open = true;
+    });
     await page.fill('#brandLinkForm [name="connectionId"]', id);
     await page.fill('#brandLinkForm [name="secret"]', secret);
     await page.fill('#brandLinkForm [name="url"]', url || "");
@@ -189,7 +192,7 @@ function handle(body) {
     });
 
   console.log("Before linking");
-  ok(await page.isVisible("#brandLinkForm"), "the link form is shown");
+  ok(await page.isVisible("#pairForm"), "the link form is shown");
   ok(await page.isHidden("#brandLinked"), "the linked panel is hidden");
   ok(
     /Not linked/.test(await page.innerText("#brandLinkState")),

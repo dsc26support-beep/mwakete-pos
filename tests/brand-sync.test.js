@@ -342,12 +342,16 @@ test("source rules: no secrets in code, no markup injection, one signed request 
   const core = read("js/brand-sync.js");
   assert.ok(!/innerHTML/.test(ui + core));
   assert.ok(!/console\./.test(ui + core), "nothing is logged");
-  assert.equal((ui.match(/fetch\(/g) || []).length, 1);
-  assert.ok(
-    /fetch\(lk\.url/.test(ui),
-    "only the validated link address is called",
+  assert.deepEqual(
+    ui.match(/fetch\([^,]+/g).sort(),
+    ["fetch(C.DEFAULT_URL", "fetch(lk.url"],
+    "only the validated link address, and the fixed one a till's code is swapped at",
   );
-  assert.ok(/credentials: "omit"/.test(ui));
+  assert.equal((ui.match(/credentials: "omit"/g) || []).length, 2);
+  assert.ok(
+    !/secret/.test(ui.slice(ui.indexOf("async function pair("), ui.indexOf("async function onPair(")).replace("C.lockKey(crypto.subtle, res.secret)", "")),
+    "the key of a till linked with a code is locked at once and kept nowhere else",
+  );
   assert.ok(
     !/localStorage/.test(ui + core),
     "the secret is never copied to localStorage",

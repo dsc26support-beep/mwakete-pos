@@ -48,7 +48,9 @@
         ok: false,
         error: "Paste the Connection ID from mwakete.com exactly as shown.",
       };
-    if (!/^[A-Za-z0-9_-]{16,128}$/.test(secret))
+    // A till linked with a code has its own key, which the browser will not hand out again.
+    const key = i.key && i.key.type === "secret" ? i.key : null;
+    if (!key && !/^[A-Za-z0-9_-]{16,128}$/.test(secret))
       return {
         ok: false,
         error: "Paste the Secret from mwakete.com exactly as shown.",
@@ -58,22 +60,38 @@
         ok: false,
         error: "That mwakete.com address is not right. Leave it as it was.",
       };
-    return { ok: true, value: { connectionId, secret, url } };
+    return {
+      ok: true,
+      value: key ? { connectionId, key, url } : { connectionId, secret, url },
+    };
   }
 
   const signedText = (connectionId, timestamp, payloadText) =>
     connectionId + "." + timestamp + "." + payloadText;
 
-  /* subtle: crypto.subtle. Returns lowercase hex. */
-  async function sign(subtle, secret, text) {
-    const enc = new TextEncoder();
-    const key = await subtle.importKey(
+  /* The secret as a key that can sign but can never be read back, copied or exported. */
+  function lockKey(subtle, secret) {
+    return subtle.importKey(
       "raw",
-      enc.encode(String(secret)),
+      new TextEncoder().encode(String(secret)),
       { name: "HMAC", hash: "SHA-256" },
       false,
       ["sign"],
     );
+  }
+  /* A code as typed: 8 letters and digits, any case, spaces and dashes ignored. "" when it cannot be one. */
+  function cleanCode(raw) {
+    const c = String(raw == null ? "" : raw)
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "");
+    return c.length === 8 ? c : "";
+  }
+
+  /* subtle: crypto.subtle. secret: the text, or a key from lockKey. Returns lowercase hex. */
+  async function sign(subtle, secret, text) {
+    const enc = new TextEncoder();
+    const key =
+      typeof secret === "string" ? await lockKey(subtle, secret) : secret;
     const sig = await subtle.sign("HMAC", key, enc.encode(String(text)));
     return Array.from(new Uint8Array(sig))
       .map((b) => b.toString(16).padStart(2, "0"))
@@ -169,8 +187,10 @@
   }
 
   /* Plain-language message for an error reply from mwakete.com. */
-  function errorText(res) {
+  function errorText(res, paired) {
     const code = res && res.code;
+    if (code === "invalid_signature" && paired)
+      return "This till was removed on mwakete.com. Unlink it here, then link it again with a new code.";
     if (code === "invalid_signature")
       return "mwakete.com did not accept this Connection ID and Secret. Check them, or make a new secret on mwakete.com.";
     if (code === "not_enabled")
@@ -207,6 +227,8 @@
     validateLink,
     signedText,
     sign,
+    lockKey,
+    cleanCode,
     buildPayload,
     plan,
     errorText,

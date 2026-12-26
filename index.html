@@ -375,6 +375,7 @@
         <div id="mwTwoFA" class="row-actions hidden"><input id="mwCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Email code" aria-label="One-time code from your email"><button id="mwVerify" class="button primary" type="button">Verify code</button></div>
         <div id="mwImportRow" class="row-actions hidden"><button id="mwImport" class="button secondary" type="button">Import my online catalogue</button><span id="mwImportStatus" class="muted" aria-live="polite"></span></div>
         <div id="mwPublishRow" class="row-actions hidden"><button id="mwPublish" class="button secondary" type="button">Publish my products to Mwakete</button><span id="mwPublishStatus" class="muted" aria-live="polite"></span></div>
+        <div id="mwLinkRow" class="row-actions hidden"><button id="mwLinkTill" class="button primary" type="button">Keep this till linked</button><span class="muted">Shares stock on this till even after you sign out. No code or secret needed.</span></div>
         <div id="mwSyncRow" class="row-actions hidden"><button id="mwSync" class="button primary" type="button">Sync now with Mwakete</button><span id="mwSyncStatus" class="muted" aria-live="polite"></span></div>
       </div>
       <div class="panel setup-panel" id="syncPanel">
@@ -470,6 +471,16 @@
           <div class="link-body">
             <strong>Keep in step with mwakete.com</strong>
             <p class="muted" id="brandLinkState" role="status">Not linked. Your name and logo stay on this device only.</p>
+            <div id="pairBox">
+              <form id="pairForm" class="settings-form" novalidate>
+                <p class="hint">On mwakete.com open <strong>POS &amp; Integrations</strong>, press <strong>Add a till</strong>, and type the code here. It works once. If your name or logo differ, the ones on mwakete.com are used.</p>
+                <label>Code<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="ABCD-2345"></label>
+                <label>Name for this till<input name="till" autocomplete="off" maxlength="40" placeholder="Front counter"></label>
+                <label class="check"><input name="stock" type="checkbox" checked> Share stock with my store and other tills. Products with the same barcode or SKU take the online count, so check your online stock first.</label>
+                <p id="pairError" class="form-error" role="alert"></p>
+                <button class="button primary" type="submit">Link this till</button>
+              </form>
+              <details><summary>I have a Connection ID and Secret instead</summary>
             <form id="brandLinkForm" class="settings-form" novalidate>
               <p class="hint">On mwakete.com open <strong>POS &amp; Integrations</strong>, add a connection, and copy its Connection ID and Secret here. If your name or logo differ, the ones on mwakete.com are used. After that, whichever you change last wins, within a minute or two while the POS is open and online.</p>
               <label>Connection ID<input name="connectionId" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60"></label>
@@ -478,14 +489,16 @@
               <p id="brandLinkError" class="form-error" role="alert"></p>
               <button class="button primary" type="submit">Link to mwakete.com</button>
             </form>
+              </details>
+            </div>
             <div id="brandLinked" class="hidden">
               <button class="button secondary" type="button" id="brandSyncNow">Check now</button>
               <button class="button secondary" type="button" id="brandUnlink">Unlink</button>
               <label class="check"><input id="stockLinkOn" type="checkbox"> Share stock with my mwakete.com store and my other linked tills</label>
               <p class="muted" id="stockLinkState" role="status"></p>
               <button class="button secondary hidden" type="button" id="stockLinkImport">Add my online products to this till</button>
-              <p class="hint">A sale here lowers the online count straight away, and an online order or another till's sale shows here within about 5 to 15 seconds while the POS is open and online. Each variety of a product is its own product here. Link and tick this on every till.</p>
-              <p class="hint">Your Connection ID and Secret are kept on this device only and are never included in a backup.</p>
+              <p class="hint">A sale here lowers the online count straight away, and an online order or another till's sale shows here within about 5 to 15 seconds while the POS is open and online. Each variety of a product is its own product here. Do this on every till.</p>
+              <p class="hint">The link is kept on this device only and is never included in a backup. If this device is lost, remove it on mwakete.com.</p>
             </div>
           </div>
         </div>
