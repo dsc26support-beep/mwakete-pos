@@ -239,5 +239,5 @@ test("wiring: the Mwakete hub-push toggle is in Settings and saved/loaded", () =
   );
   assert.ok(app.includes('key: "mwaketeHubPush"'), "saves state");
   // The shell cache was bumped so clients fetch the new index.html + app.js.
-  assert.ok(sw.includes("mwakete-pos-shell-v47"), "cache bumped");
+  assert.ok(sw.includes("mwakete-pos-shell-v48"), "cache bumped");
 });

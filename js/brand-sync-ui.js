@@ -1,7 +1,7 @@
 /* BrandSyncUI — links the POS to the owner's mwakete.com store and keeps the store name and logo in step.
- * The owner pastes the Connection ID and Secret once (from mwakete.com ▸ POS & Integrations). They are kept on this
- * device only, like the rest of the POS data, and are never put in a backup. The secret is only used to sign
- * requests; it is never sent. Whichever side changed last wins. Checked about every 90 seconds while the POS is
+ * The till is linked once, with a one-time code from mwakete.com ▸ POS & Integrations ▸ Add a till, which it swaps for
+ * a key of its own; or, the older way, with a Connection ID and Secret. The link is kept on this device only and is
+ * never put in a backup. The key is only used to sign requests; it is never sent. Whichever side changed last wins. Checked about every 90 seconds while the POS is
  * open and online, after every change here, and when the device comes back online. */
 const BrandSyncUI = (() => {
   const C = window.BrandSyncCore;
@@ -68,6 +68,7 @@ const BrandSyncUI = (() => {
     const lk = await link();
     const m = await meta();
     $("brandLinkForm").classList.toggle("hidden", !!lk);
+    $("pairBox").classList.toggle("hidden", !!lk);
     $("brandLinked").classList.toggle("hidden", !lk);
     const st = $("brandLinkState");
     if (!lk) {
@@ -121,7 +122,7 @@ const BrandSyncUI = (() => {
       const ts = Date.now();
       const signature = await C.sign(
         crypto.subtle,
-        lk.secret,
+        lk.key || lk.secret,
         C.signedText(lk.connectionId, ts, payloadText),
       );
       const ctrl = new AbortController();
@@ -147,7 +148,7 @@ const BrandSyncUI = (() => {
         clearTimeout(timer);
       }
       if (!res || res.ok !== true) {
-        lastError = C.errorText(res);
+        lastError = C.errorText(res, !!lk.key);
         return { ok: false, error: lastError, code: res && res.code };
       }
       const p = C.plan(res, sent, await local());
@@ -244,6 +245,66 @@ const BrandSyncUI = (() => {
     await render();
   }
 
+  /* Swaps a one-time code from mwakete.com for this till's own key, and links it. Throws a readable error. */
+  async function pair(rawCode, name, shareStock) {
+    const code = C.cleanCode(rawCode);
+    if (!code) throw new Error("Type the 8 letters and numbers shown on mwakete.com.");
+    let res;
+    try {
+      const r = await fetch(C.DEFAULT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "pairPosTill", code, name: String(name || "").trim() }),
+        credentials: "omit",
+      });
+      res = await r.json();
+    } catch (e) {
+      throw new Error("Could not reach mwakete.com. If it does not work again, make a new code.");
+    }
+    if (!res || res.ok !== true)
+      throw new Error(
+        /^Unknown action/.test((res && res.error) || "")
+          ? "mwakete.com needs its update before tills can be linked with a code."
+          : C.errorText(res),
+      );
+    await POSDB.put("settings", {
+      key: "brandLink",
+      value: {
+        connectionId: res.connectionId,
+        key: await C.lockKey(crypto.subtle, res.secret),
+        url: C.DEFAULT_URL,
+      },
+    });
+    await POSDB.put("settings", {
+      key: "brandMeta",
+      value: { nameAt: 0, logoAt: 0, logoSentAt: 0, lastSyncAt: 0, note: "", fresh: true },
+    });
+    lastError = "";
+    await syncNow();
+    await render();
+    if (shareStock) await StockLink.turnOn();
+    else await StockLink.render();
+    return res.storeName || "your store";
+  }
+  async function onPair(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const err = $("pairError");
+    err.textContent = "";
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      const f = form.elements;
+      const store = await pair(f.code.value, f.till.value, f.stock.checked);
+      form.reset();
+      toast("Linked to " + store + ".");
+    } catch (x) {
+      err.textContent = x.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function unlink() {
     if (
       !window.confirm(
@@ -277,6 +338,7 @@ const BrandSyncUI = (() => {
     const form = $("brandLinkForm");
     if (!form) return;
     form.addEventListener("submit", onLink);
+    $("pairForm").addEventListener("submit", onPair);
     $("brandSyncNow").addEventListener("click", async () => {
       const r = await syncNow();
       if (r.ok) toast("Checked mwakete.com.");
@@ -286,7 +348,7 @@ const BrandSyncUI = (() => {
     start(); // render() waits for the app to call it once the database is open
   }
 
-  return { init, render, syncNow, touch };
+  return { init, render, syncNow, touch, pair, linked: async () => !!(await link()) };
 })();
 window.BrandSyncUI = BrandSyncUI;
 BrandSyncUI.init();

@@ -201,9 +201,9 @@ const StockLink = (() => {
       url = src.link.url;
       const payload = JSON.stringify({ type: "stock", changes, rev });
       const timestamp = Date.now();
-      const { connectionId, secret } = src.link;
+      const { connectionId, secret, key } = src.link;
       const text = BrandSyncCore.signedText(connectionId, timestamp, payload);
-      const signature = await BrandSyncCore.sign(crypto.subtle, secret, text);
+      const signature = await BrandSyncCore.sign(crypto.subtle, key || secret, text);
       body = {
         action: "posStockSync",
         connectionId,
@@ -238,7 +238,7 @@ const StockLink = (() => {
         new Error(
           old
             ? "mwakete.com needs its update before stock can be shared this way."
-            : BrandSyncCore.errorText(res),
+            : BrandSyncCore.errorText(res, !!(src.link && src.link.key)),
         ),
         { unsupported: old },
       );
@@ -408,21 +408,23 @@ const StockLink = (() => {
       )
     )
       return render();
-    await POSDB.put("settings", { key: "stockLink", value: on });
+    if (on) return turnOn();
+    await POSDB.put("settings", { key: "stockLink", value: false });
     // Sales covered by this link are not sent again by "Send in-store sales".
-    await POSDB.put("settings", {
-      key: "mwaketeHubPushSince",
-      value: Date.now(),
-    });
+    await POSDB.put("settings", { key: "mwaketeHubPushSince", value: Date.now() });
     lastError = "";
     await render();
-    if (on)
-      try {
-        await round();
-        toast("Stock is now shared with mwakete.com.");
-      } catch (err) {
-        toast(err.message);
-      }
+  }
+  async function turnOn() {
+    await POSDB.put("settings", { key: "stockLink", value: true });
+    lastError = "";
+    await render();
+    try {
+      await round();
+      toast("Stock is now shared with mwakete.com.");
+    } catch (err) {
+      toast(err.message);
+    }
   }
   async function onImport() {
     const b = $("stockLinkImport");
@@ -457,7 +459,7 @@ const StockLink = (() => {
     render().catch(() => {});
   }
 
-  return { start, round, render, everSupported: () => ls(NEW) === "1" };
+  return { start, round, render, turnOn, everSupported: () => ls(NEW) === "1" };
 })();
 if (typeof window !== "undefined") window.StockLink = StockLink;
 if (typeof module !== "undefined") module.exports = StockLinkCore;
