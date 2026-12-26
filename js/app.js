@@ -41,6 +41,7 @@ async function refresh() {
   if (window.PwaUI) await PwaUI.render();
   if (window.BrandUI) await BrandUI.render();
   if (window.BrandSyncUI) await BrandSyncUI.render();
+  if (window.StockLink) await StockLink.render();
   if (window.RegisterUI) await RegisterUI.render();
   if (window.StockUI) await StockUI.render();
   if (window.QuotesUI) await QuotesUI.render();
@@ -65,8 +66,11 @@ function repriceLine(line) {
 function stockWarn(p, line) {
   if (!p || !line) return;
   const need = line.qty * (line.packUnits || 1);
+  const held = Number(p.mwaketeHeld) || 0; // promised to online orders
   if (Number.isFinite(Number(p.stock)) && need > Number(p.stock))
     toast("Only " + p.stock + " of " + p.name + " in stock on this device.");
+  else if (held && need > Number(p.stock) - held)
+    toast(held + " of " + p.name + " are held for online orders.");
 }
 function renderProducts() {
   const q = $("productSearch").value.toLowerCase().trim(),
@@ -92,7 +96,7 @@ function renderProducts() {
     shown
       .map(
         (p) =>
-          `<button class="product-card" data-add="${esc(p.id)}"><strong>${esc(p.name)}</strong><span>${money(p.price)}</span><small>${p.stock > 0 ? esc(p.stock) + " in stock" : '<span class="badge out">Out of stock</span>'}</small></button>`,
+          `<button class="product-card" data-add="${esc(p.id)}"><strong>${esc(p.name)}</strong><span>${money(p.price)}</span><small>${p.stock > 0 ? esc(p.stock) + " in stock" + (p.mwaketeHeld ? ", " + esc(p.mwaketeHeld) + " held online" : "") : '<span class="badge out">Out of stock</span>'}</small></button>`,
       )
       .join("") +
     (items.length > shown.length
@@ -510,6 +514,8 @@ window.addEventListener("offline", connection);
   await PwaUI.init();
   await OnboardingUI.init();
   await MwaketeUI.init();
+  StockLink.start();
+  await PrinterUI.init();
   await RefundsUI.init();
   await RegisterUI.init();
   await StockUI.init();

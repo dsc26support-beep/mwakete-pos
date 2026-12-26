@@ -1,0 +1,463 @@
+/* StockLink — one stock count for the mwakete.com store and every till linked to it.
+ *
+ * A till never sends a count. It sends what changed on it since the last answer ("2 fewer") and gets the
+ * current counts back (marketplace action posStockSync, apps-script/PosStockSync.gs). Changes from several
+ * tills and from online orders add up; none overwrites another.
+ *
+ * On each linked product:
+ *   mwaketeStockBase   the online count this till last received
+ *   mwaketeSend        {id, delta}: a change on its way. Saved before it is sent and sent again with the same
+ *                      id until answered; the store counts an id once, so a lost answer is harmless.
+ *   mwaketeStockAdopt  take the online count at the next answer (a copy of a product with no count of its own)
+ *   mwaketeHeld        units held online for orders that are not fulfilled yet
+ * The POS keeps one stock per product, so each variety of an online product is its own POS product.
+ *
+ * StockLinkCore is pure (unit-tested in Node); StockLink does the talking. */
+const StockLinkCore = (() => {
+  const MAX_CHANGES = 200; // the store takes at most this many at a time
+  const whole = (n) => Math.max(0, Math.floor(Number(n) || 0));
+  const has = (n) => Number.isFinite(n);
+  const code = (s) =>
+    String(s || "")
+      .trim()
+      .toLowerCase();
+
+  /* The store's answer -> listings in the shape posImportRecord expects. */
+  function listings(items) {
+    const count = {};
+    for (const i of items || [])
+      count[i.productId] = (count[i.productId] || 0) + 1;
+    return (items || []).map((i) => {
+      const many = count[i.productId] > 1;
+      return {
+        recordId: "mw_" + i.productId + (many ? "_" + i.variantId : ""),
+        mwaketeProductId: String(i.productId),
+        mwaketeVariantId: String(i.variantId),
+        name: many && i.label ? i.name + " - " + i.label : i.name,
+        price: Number(i.price) || 0,
+        stock: whole(i.stock),
+        stockTracked: i.stock !== null && i.stock !== undefined,
+        held: whole(i.held),
+        barcode: i.sku || i.barcode || "",
+        category: i.category || "",
+        image: i.imageUrl || "",
+        variantCount: 1,
+        siblings: count[i.productId],
+      };
+    });
+  }
+
+  /* What this till still has to tell the store about one product. Returns the record to save, or null. */
+  function prepare(p, newId) {
+    if (!p.mwaketeVariantId || p.mwaketeSend || p.mwaketeStockPending)
+      return null;
+    if (!has(p.mwaketeStockBase)) return null;
+    const delta = whole(p.stock) - p.mwaketeStockBase;
+    return delta ? { ...p, mwaketeSend: { id: newId(), delta } } : null;
+  }
+
+  /* Put the store's answer on one product. sentIds: the change ids the answer already includes.
+   * Whatever was sold here since the change was saved stays on top of the answer and goes out next round. */
+  function settle(p, m, sentIds) {
+    const send = p.mwaketeSend;
+    if (send && !sentIds.has(send.id)) return null; // the answer may or may not include it: wait for its own
+    const next = {
+      ...p,
+      mwaketeProductId: m.mwaketeProductId,
+      mwaketeVariantId: m.mwaketeVariantId,
+    };
+    const pending = p.mwaketeStockPending; // left by the earlier absolute-count sync (MwaketeIntegration.mergeStock)
+    delete next.mwaketeSend;
+    delete next.mwaketeStockPending;
+    delete next.mwaketeStockAdopt;
+    if (m.held) next.mwaketeHeld = m.held;
+    else delete next.mwaketeHeld;
+    if (!m.stockTracked) {
+      // "Not counted" online: nothing to share. If counting is switched on later, that count is used.
+      delete next.mwaketeStockBase;
+      next.mwaketeStockAdopt = true;
+      return next;
+    }
+    const here = Number(p.stock) || 0;
+    let base = p.mwaketeStockBase;
+    if (pending && has(pending.count)) {
+      const arrived =
+        !has(pending.from) ||
+        (pending.count < pending.from
+          ? m.stock <= pending.count
+          : m.stock > pending.from);
+      base = arrived ? pending.count : pending.from;
+    }
+    if (has(base))
+      next.stock = Math.max(0, m.stock + here - base - (send ? send.delta : 0));
+    else if (p.mwaketeStockAdopt) next.stock = m.stock;
+    // else: linked with a count of its own. It is kept, and the difference goes up next round.
+    next.mwaketeStockBase = m.stock;
+    return next;
+  }
+
+  /* Which POS product stands for which online variety.
+   * Returns { pairs: [[posId, listing]], creates: [listing], archives: [posId] }.
+   * all = also create products this till does not have yet. */
+  function match(products, list, all) {
+    const live = (products || []).filter(Boolean);
+    const byVariant = new Map();
+    const byProduct = new Map();
+    const free = new Map(); // not linked yet, by id
+    const codes = new Map(); // barcode or SKU -> not-linked products with it
+    for (const p of live) {
+      if (p.mwaketeVariantId) byVariant.set(String(p.mwaketeVariantId), p);
+      if (p.mwaketeProductId) {
+        const k = String(p.mwaketeProductId);
+        byProduct.set(k, [...(byProduct.get(k) || []), p]);
+      } else {
+        free.set(p.id, p);
+        if (!p.archived)
+          for (const c of new Set([code(p.barcode), code(p.sku)]))
+            if (c) codes.set(c, [...(codes.get(c) || []), p]);
+      }
+    }
+    const online = new Map(); // how many varieties carry a code
+    for (const m of list)
+      if (m.barcode)
+        online.set(code(m.barcode), (online.get(code(m.barcode)) || 0) + 1);
+    const out = { pairs: [], creates: [], archives: [] };
+    const used = new Set();
+    for (const m of list) {
+      const mine = byProduct.get(m.mwaketeProductId) || [];
+      const whole = mine.find((p) => !p.mwaketeVariantId); // one record for the whole product
+      let p =
+        byVariant.get(m.mwaketeVariantId) ||
+        (m.siblings === 1 ? whole : null) ||
+        free.get(m.recordId);
+      if (!p && m.barcode && online.get(code(m.barcode)) === 1) {
+        const c = codes.get(code(m.barcode)) || [];
+        if (c.length === 1) p = c[0];
+      }
+      if (p && !used.has(p.id)) {
+        used.add(p.id);
+        out.pairs.push([p.id, m]);
+      } else if (!p && (all || mine.length)) out.creates.push(m);
+      // A product that has varieties: each is now its own POS product, so the old single one is put away.
+      if (m.siblings > 1 && whole && !out.archives.includes(whole.id))
+        out.archives.push(whole.id);
+    }
+    return out;
+  }
+
+  return { MAX_CHANGES, listings, prepare, settle, match };
+})();
+
+const StockLink = (() => {
+  const EVERY_MS = 15000; // how often an open till asks for online changes
+  const BUSY_MS = 5000; // ... while someone is using it
+  const SOON_MS = 600; // after a sale or stock change here
+  const TIMEOUT_MS = 25000;
+  const FLAG = "mwaketeStockLink"; // this device shares stock through the link (read by mwakete-push.js)
+  const NEW = "mwaketeStockShared"; // the store supports this; never go back to the old sync
+  const $ = (id) => document.getElementById(id);
+  const val = async (k) => (await POSDB.get("settings", k))?.value;
+  const ls = (k, v) => {
+    try {
+      if (v === undefined) return localStorage.getItem(k);
+      if (v === null) localStorage.removeItem(k);
+      else localStorage.setItem(k, v);
+    } catch (e) {
+      /* storage blocked */
+    }
+    return null;
+  };
+  const newId = () =>
+    crypto.randomUUID
+      ? crypto.randomUUID()
+      : "c-" + Date.now() + "-" + Math.random().toString(36).slice(2, 12);
+
+  let started = false;
+  let running = null; // the round in progress
+  let again = false;
+  let timer = null;
+  let failures = 0;
+  let cache = { key: "", rev: "", items: null };
+  let lastOk = 0;
+  let touched = 0; // last tap or key on this page
+  let lastError = "";
+
+  /* How this till proves who it is: the saved link, else the store account it is connected to. */
+  async function source() {
+    if (await val("stockLink")) {
+      const v = BrandSyncCore.validateLink(await val("brandLink"));
+      if (v.ok) return { key: "link:" + v.value.connectionId, link: v.value };
+    }
+    const token =
+      window.MwaketeUI && MwaketeUI.ownerToken && MwaketeUI.ownerToken();
+    return token ? { key: "owner", token } : null;
+  }
+
+  async function ask(src, changes) {
+    const rev = cache.key === src.key && cache.items ? cache.rev : "";
+    let url = MwaketeIntegration.MWAKETE_API_URL;
+    let body;
+    if (src.link) {
+      url = src.link.url;
+      const payload = JSON.stringify({ type: "stock", changes, rev });
+      const timestamp = Date.now();
+      const { connectionId, secret } = src.link;
+      const text = BrandSyncCore.signedText(connectionId, timestamp, payload);
+      const signature = await BrandSyncCore.sign(crypto.subtle, secret, text);
+      body = {
+        action: "posStockSync",
+        connectionId,
+        timestamp,
+        payload,
+        signature,
+      };
+    } else
+      body = { action: "posStockSyncOwner", token: src.token, changes, rev };
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    let res;
+    try {
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(body),
+        credentials: "omit",
+        signal: ctrl.signal,
+      });
+      res = await r.json();
+    } catch (e) {
+      throw new Error(
+        "Could not reach mwakete.com. Stock changes are kept and sent later.",
+      );
+    } finally {
+      clearTimeout(t);
+    }
+    if (!res || res.ok !== true) {
+      const old = /^Unknown action/.test((res && res.error) || "");
+      throw Object.assign(
+        new Error(
+          old
+            ? "mwakete.com needs its update before stock can be shared this way."
+            : BrandSyncCore.errorText(res),
+        ),
+        { unsupported: old },
+      );
+    }
+    return res;
+  }
+
+  /* One conversation with the store. Returns { added, changed, missing }. */
+  async function talk(src, all) {
+    const changes = [];
+    for (const p of await POSDB.all("products")) {
+      if (changes.length >= StockLinkCore.MAX_CHANGES) {
+        again = true;
+        break;
+      }
+      let rec = p;
+      if (StockLinkCore.prepare(p, newId))
+        rec =
+          (await POSDB.update("products", p.id, (cur) =>
+            StockLinkCore.prepare(cur, newId),
+          )) || (await POSDB.get("products", p.id));
+      if (rec && rec.mwaketeSend && rec.mwaketeVariantId)
+        changes.push({
+          id: rec.mwaketeSend.id,
+          variantId: rec.mwaketeVariantId,
+          delta: rec.mwaketeSend.delta,
+        });
+    }
+    const res = await ask(src, changes);
+    ls(NEW, "1");
+    const fresh = !res.unchanged;
+    if (fresh) cache = { key: src.key, rev: res.rev, items: res.items || [] };
+    const out = { added: 0, changed: 0, missing: [] };
+    if (!fresh && !changes.length && !all) return out;
+
+    const list = StockLinkCore.listings(cache.items);
+    const sent = new Set(changes.map((c) => c.id));
+    const products = await POSDB.all("products");
+    const plan = StockLinkCore.match(products, list, all);
+    const I = MwaketeIntegration;
+    for (const [id, m] of plan.pairs) {
+      await POSDB.update("products", id, (cur) => {
+        // Found by its barcode or as a copy: it has no count agreed with the store, so the store's is used.
+        const p = cur.mwaketeProductId
+          ? cur
+          : { ...cur, mwaketeStockAdopt: true };
+        const s = StockLinkCore.settle(p, m, sent);
+        if (!s) return null;
+        const next = I.catalogueDiffers(s, m) ? I.posImportRecord(m, s) : s;
+        if (JSON.stringify(next) === JSON.stringify(cur)) return null;
+        out.changed++;
+        return next;
+      });
+    }
+    for (const m of plan.creates) {
+      if (await POSDB.get("products", m.recordId)) continue;
+      const rec = I.posImportRecord(m, null);
+      if (m.held) rec.mwaketeHeld = m.held;
+      if (!m.stockTracked) rec.mwaketeStockAdopt = true;
+      await POSDB.put("products", rec);
+      out.added++;
+    }
+    for (const id of plan.archives)
+      await POSDB.update("products", id, (cur) => {
+        const next = { ...cur, archived: true };
+        for (const k of Object.keys(next))
+          if (/^mwakete/.test(k)) delete next[k];
+        if (next.updatedAt) next.updatedAt = Date.now();
+        out.changed++;
+        return next;
+      });
+    const online = new Set(list.map((m) => m.mwaketeProductId));
+    out.missing = products
+      .filter(
+        (p) =>
+          p.mwaketeProductId &&
+          !p.archived &&
+          !online.has(String(p.mwaketeProductId)),
+      )
+      .map((p) => p.name);
+    if (out.added || out.changed) {
+      if (typeof refreshProducts === "function") await refreshProducts();
+      if (window.CatalogueUI && CatalogueUI.render) await CatalogueUI.render();
+    }
+    // Sold while we were talking, or a first count to send up: go round once more.
+    if (
+      (await POSDB.all("products")).some((p) => StockLinkCore.prepare(p, newId))
+    )
+      again = true;
+    return out;
+  }
+
+  /* Runs until there is nothing left to say. Never two at a time on one page.
+   * Returns the totals, or null when this till shares no stock. Throws a readable error. */
+  async function round(opts) {
+    while (running) await running.catch(() => {});
+    const job = (async () => {
+      const src = await source();
+      if (!src) return null;
+      const sum = { added: 0, changed: 0, missing: [] };
+      for (let i = 0; i < 20; i++) {
+        again = false;
+        const r = await talk(src, !!(opts && opts.all) && i === 0);
+        sum.added += r.added;
+        sum.changed += r.changed;
+        sum.missing = r.missing;
+        if (!again) break;
+      }
+      return sum;
+    })();
+    running = job;
+    try {
+      const r = await job;
+      failures = 0;
+      lastError = "";
+      if (r) lastOk = Date.now();
+      return r;
+    } catch (e) {
+      failures++;
+      lastError = e.message;
+      throw e;
+    } finally {
+      if (running === job) running = null;
+      plan();
+      await render().catch(() => {});
+    }
+  }
+
+  // The next look at the store: 5 s in use, 15 s idle, slower while it cannot be reached (at most every 5 minutes).
+  function plan(ms) {
+    clearTimeout(timer);
+    timer = setTimeout(
+      tick,
+      ms || Math.min(300000, (Date.now() - touched < 60000 ? BUSY_MS : EVERY_MS) * 2 ** Math.min(failures, 6)),
+    );
+  }
+  function tick() {
+    if (document.visibilityState !== "visible" || navigator.onLine === false)
+      return plan();
+    round().catch(() => {});
+  }
+  const soon = () => plan(SOON_MS);
+
+  async function render() {
+    const box = $("stockLinkOn");
+    if (!box) return;
+    const on = !!(await val("stockLink"));
+    box.checked = on;
+    ls(FLAG, on && (await val("brandLink")) ? "1" : null);
+    $("stockLinkImport").classList.toggle("hidden", !on);
+    $("stockLinkState").textContent = !on
+      ? "Off. Stock on this till is its own."
+      : lastError ||
+        (lastOk
+          ? "Shared with mwakete.com and your other tills. Last checked " +
+            BrandSyncCore.ago(lastOk) +
+            "."
+          : "Checking mwakete.com\u2026");
+  }
+
+  async function onToggle(e) {
+    const on = e.target.checked;
+    if (
+      on &&
+      !confirm(
+        "Share stock with your mwakete.com store? Products here with the same barcode or SKU as one online are linked, and take the online count. Check your online stock numbers first.",
+      )
+    )
+      return render();
+    await POSDB.put("settings", { key: "stockLink", value: on });
+    // Sales covered by this link are not sent again by "Send in-store sales".
+    await POSDB.put("settings", {
+      key: "mwaketeHubPushSince",
+      value: Date.now(),
+    });
+    lastError = "";
+    await render();
+    if (on)
+      try {
+        await round();
+        toast("Stock is now shared with mwakete.com.");
+      } catch (err) {
+        toast(err.message);
+      }
+  }
+  async function onImport() {
+    const b = $("stockLinkImport");
+    b.disabled = true;
+    try {
+      const r = await round({ all: true });
+      if (r) toast(r.added + " product(s) added from mwakete.com.");
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      b.disabled = false;
+    }
+  }
+
+  /* Called by the app once the database is open. */
+  function start() {
+    if (started) return;
+    started = true;
+    if ($("stockLinkOn")) {
+      $("stockLinkOn").addEventListener("change", onToggle);
+      $("stockLinkImport").addEventListener("click", onImport);
+    }
+    document.addEventListener("pos:stock", soon);
+    for (const e of ["pointerdown", "keydown"])
+      document.addEventListener(e, () => (touched = Date.now()), { passive: true, capture: true });
+    window.addEventListener("online", soon);
+    document.addEventListener(
+      "visibilitychange",
+      () => document.visibilityState === "visible" && soon(),
+    );
+    plan(2000);
+    render().catch(() => {});
+  }
+
+  return { start, round, render, everSupported: () => ls(NEW) === "1" };
+})();
+if (typeof window !== "undefined") window.StockLink = StockLink;
+if (typeof module !== "undefined") module.exports = StockLinkCore;

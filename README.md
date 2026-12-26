@@ -135,7 +135,10 @@ The intended model is one Google-owned data environment per independent business
 ## Mwakete integration
 Mwakete sellers must use the existing Mwakete identity, customer and inventory services. Implement the adapter in `js/integrations/mwakete.js` only after inspecting the current Mwakete repository and confirming the actual API contracts. Do not create a second source of truth for marketplace stock or customers.
 
-### Store account link: catalogue and stock
+### Shared stock
+`js/stock-link.js` keeps one stock count for the store and all linked tills through the marketplace action `posStockSync` (signed connection) or `posStockSyncOwner` (connected store account). The rules are in the file header; the marketplace side is `apps-script/PosStockSync.gs`.
+
+### Store account link: catalogue and stock (the way used before the marketplace update)
 Setup > "Connect to Mwakete" signs in to the seller's own store (`js/integrations/mwakete-ui.js`). The catalogue is managed online and copied down. Stock of single-variety products is merged both ways (`mergeStock` in `js/integrations/mwakete.js`): each product keeps the online count both sides last agreed on, so online orders and shop sales both count, once. The count is sent as an absolute number, so an order fulfilled online in the moment between reading and sending can still be overwritten. While this link is on, the hub push below sends nothing.
 
 ### Integration Hub push (server-side signed) — backend ready
