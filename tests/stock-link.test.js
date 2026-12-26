@@ -1,0 +1,296 @@
+/* One stock count for the store and every till (js/stock-link.js): the pure rules, and many random days of
+ * sales on several tills and online, with answers lost on the way. */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const C = require("../js/stock-link.js");
+const M = require("../js/integrations/mwakete.js");
+const P = require("../js/printer.js");
+
+const item = (over) => ({
+  variantId: "v1",
+  productId: "p1",
+  name: "Rice",
+  label: "Standard",
+  price: 5,
+  sku: "R1",
+  barcode: "",
+  category: "food",
+  imageUrl: "",
+  stock: 10,
+  held: 0,
+  ...over,
+});
+const one = (over) => C.listings([item(over)])[0];
+let n = 0;
+const id = () => "change-" + ++n;
+
+/* The store, by the same rules as PosStockSync.gs. */
+function store(stock) {
+  const s = { stock, seen: new Set() };
+  s.answer = (send) => {
+    if (send && !s.seen.has(send.id)) {
+      s.seen.add(send.id);
+      s.stock = Math.max(0, s.stock + send.delta);
+    }
+    return one({ stock: s.stock });
+  };
+  return s;
+}
+function till(s) {
+  const t = { p: M.posImportRecord(one({ stock: s.stock }), null) };
+  t.sell = (q) => (t.p = { ...t.p, stock: Math.max(0, t.p.stock - q) });
+  // lost: "" | "before" (never arrived) | "after" (applied, answer lost). meanwhile: runs while waiting.
+  t.round = (lost, meanwhile) => {
+    t.p = C.prepare(t.p, id) || t.p;
+    const send = t.p.mwaketeSend;
+    const m = lost === "before" ? null : s.answer(send);
+    if (meanwhile) meanwhile();
+    if (!lost) t.p = C.settle(t.p, m, new Set(send ? [send.id] : [])) || t.p;
+  };
+  return t;
+}
+
+test("sales on two tills and online all count, once", () => {
+  const s = store(20);
+  const [a, b] = [till(s), till(s)];
+  a.sell(2);
+  b.sell(3);
+  s.stock -= 4; // an online order fulfilled
+  a.round();
+  b.round();
+  a.round();
+  assert.deepEqual([a.p.stock, b.p.stock, s.stock], [11, 11, 11]);
+});
+
+test("a sale made while waiting for the answer is kept and sent next", () => {
+  const s = store(10);
+  const a = till(s);
+  a.sell(1);
+  a.round("", () => a.sell(2));
+  assert.equal(a.p.stock, 7);
+  assert.equal(s.stock, 9);
+  a.round();
+  assert.deepEqual([a.p.stock, s.stock], [7, 7]);
+});
+
+test("random days: every till ends on the true count, whatever gets lost", () => {
+  let seed = 7;
+  const rnd = (k) => (seed = (seed * 48271) % 2147483647) % k;
+  for (let day = 0; day < 300; day++) {
+    const s = store(100000);
+    const tills = [till(s), till(s), till(s)];
+    let sold = 0;
+    const sell = (t) => {
+      const q = 1 + rnd(4);
+      t.sell(q);
+      sold += q;
+    };
+    for (let i = 0; i < 40; i++) {
+      const t = tills[rnd(3)];
+      const what = rnd(10);
+      if (what < 4) sell(t);
+      else if (what < 5) {
+        s.stock -= 2;
+        sold += 2;
+      } else
+        t.round(
+          ["", "", "", "before", "after"][rnd(5)],
+          rnd(3) ? null : () => sell(t),
+        );
+    }
+    for (let k = 0; k < 3; k++) tills.forEach((t) => t.round());
+    assert.deepEqual(
+      tills.map((t) => t.p.stock).concat(s.stock),
+      Array(4).fill(100000 - sold),
+      "day " + day,
+    );
+  }
+});
+
+test("an answer that may not include a change on its way is not used", () => {
+  const p = {
+    ...M.posImportRecord(one(), null),
+    stock: 8,
+    mwaketeSend: { id: "x", delta: -2 },
+  };
+  assert.equal(C.settle(p, one({ stock: 10 }), new Set()), null);
+});
+
+test("moving from the earlier sync: a count it was still sending is not applied twice", () => {
+  const p = {
+    ...M.posImportRecord(one(), null),
+    stock: 8,
+    mwaketeStockPending: { from: 10, count: 8 },
+  };
+  assert.equal(
+    C.prepare(p, id),
+    null,
+    "nothing is sent before the store has answered",
+  );
+  for (const online of [8, 10]) {
+    const next = C.settle(p, one({ stock: online }), new Set());
+    const sent = C.prepare(next, id);
+    assert.equal(online + (sent ? sent.mwaketeSend.delta : 0), 8);
+    assert.equal(next.stock, 8);
+  }
+});
+
+test("first link: a count of its own goes up once; a copy takes the online count", () => {
+  const own = C.settle(
+    { id: "a", stock: 6, mwaketeProductId: "p1" },
+    one(),
+    new Set(),
+  );
+  assert.equal(own.stock, 6);
+  assert.equal(C.prepare(own, id).mwaketeSend.delta, -4);
+  const copy = C.settle(
+    { id: "a", stock: 6, mwaketeStockAdopt: true },
+    one(),
+    new Set(),
+  );
+  assert.equal(copy.stock, 10);
+  assert.equal(C.prepare(copy, id), null);
+});
+
+test("not counted online: the POS count stays and nothing is sent; counting later uses that count", () => {
+  const p = C.settle(
+    { ...M.posImportRecord(one(), null), stock: 8 },
+    one({ stock: null }),
+    new Set(),
+  );
+  assert.equal(p.stock, 8);
+  assert.equal(C.prepare(p, id), null);
+  assert.equal(C.settle(p, one({ stock: 30 }), new Set()).stock, 30);
+});
+
+test("part units stay in the POS; the store hears whole ones", () => {
+  let p = { ...M.posImportRecord(one(), null), stock: 7.5 };
+  p = C.prepare(p, id);
+  assert.equal(p.mwaketeSend.delta, -3);
+  p = C.settle(p, one({ stock: 7 }), new Set([p.mwaketeSend.id]));
+  assert.equal(p.stock, 7.5);
+  assert.equal(C.prepare(p, id), null);
+});
+
+test("units held for online orders are kept on the product", () => {
+  const p = C.settle(
+    M.posImportRecord(one(), null),
+    one({ held: 2 }),
+    new Set(),
+  );
+  assert.equal(p.mwaketeHeld, 2);
+  assert.equal("mwaketeHeld" in C.settle(p, one(), new Set()), false);
+});
+
+/* ---------- which product is which ---------- */
+const shirts = C.listings([
+  item({
+    productId: "s",
+    variantId: "r",
+    name: "Shirt",
+    label: "Red",
+    sku: "SR",
+  }),
+  item({
+    productId: "s",
+    variantId: "b",
+    name: "Shirt",
+    label: "Blue",
+    sku: "SB",
+  }),
+]);
+
+test("each variety is its own product, with its own name and id", () => {
+  assert.deepEqual(
+    shirts.map((m) => [m.recordId, m.name]),
+    [
+      ["mw_s_r", "Shirt - Red"],
+      ["mw_s_b", "Shirt - Blue"],
+    ],
+  );
+  assert.equal(one().name, "Rice");
+  const rec = M.posImportRecord(shirts[0], null);
+  assert.equal(rec.id, "mw_s_r");
+  assert.equal(rec.mwaketeStockBase, 10);
+});
+
+test("an old single record for a product with varieties is split and put away", () => {
+  const old = {
+    id: "mw_s",
+    name: "Shirt",
+    mwaketeProductId: "s",
+    mwaketeVariantId: "",
+    stock: 20,
+  };
+  const r = C.match([old], shirts, false);
+  assert.deepEqual(
+    r.creates.map((m) => m.recordId),
+    ["mw_s_r", "mw_s_b"],
+  );
+  assert.deepEqual(r.archives, ["mw_s"]);
+  assert.deepEqual(r.pairs, []);
+});
+
+test("a second variety added online appears; the first keeps its product", () => {
+  const red = { id: "mw_s", mwaketeProductId: "s", mwaketeVariantId: "r" };
+  const r = C.match([red], shirts, false);
+  assert.deepEqual(
+    r.pairs.map(([i, m]) => [i, m.mwaketeVariantId]),
+    [["mw_s", "r"]],
+  );
+  assert.deepEqual(
+    r.creates.map((m) => m.recordId),
+    ["mw_s_b"],
+  );
+  assert.deepEqual(r.archives, []);
+});
+
+test("a till without links finds its products by id or a unique barcode, never by name or a shared code", () => {
+  const list = C.listings([
+    item(),
+    item({ productId: "p2", variantId: "v2", name: "Tea", sku: "T" }),
+    item({ productId: "p3", variantId: "v3", name: "Salt", sku: "" }),
+  ]);
+  const r = C.match(
+    [
+      { id: "mw_p1", name: "anything" },
+      { id: "x", name: "Tea bags", barcode: "t" },
+      { id: "y", name: "Salt" },
+    ],
+    list,
+    false,
+  );
+  assert.deepEqual(
+    r.pairs.map(([i, m]) => [i, m.name]),
+    [
+      ["mw_p1", "Rice"],
+      ["x", "Tea"],
+    ],
+  );
+  assert.deepEqual(r.creates, []);
+  const twice = C.match(
+    [
+      { id: "x", sku: "T" },
+      { id: "z", sku: "T" },
+    ],
+    list,
+    false,
+  );
+  assert.deepEqual(twice.pairs, []);
+  assert.equal(C.match([], list, true).creates.length, 3);
+});
+
+/* ---------- receipt printer ---------- */
+test("receipt bytes: reset, text, feed and cut; a name cannot carry a printer command", () => {
+  const b = P.escpos("Shop\nTe\u0101 \u2013 2 \u00d7 $5\n\x1b\x70\x00evil");
+  const text = Buffer.from(b).toString("latin1");
+  assert.ok(text.startsWith("\x1b@\x1bE\x01Shop\n\x1bE\x00Tea - 2 x $5\n"));
+  assert.ok(text.includes("?p?evil\n"));
+  assert.ok(text.endsWith("\x1bd\x04\x1dV\x01"));
+  const parts = P.chunks(b, 10);
+  assert.ok(parts.every((x) => x.length <= 10));
+  assert.deepEqual(
+    Buffer.concat(parts.map((x) => Buffer.from(x))),
+    Buffer.from(b),
+  );
+});

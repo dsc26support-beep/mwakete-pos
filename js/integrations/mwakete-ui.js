@@ -190,6 +190,16 @@ const MwaketeUI = (() => {
     };
     note("Fetching your online catalogue…");
     try {
+      try {
+        const r = await StockLink.round({ all: true });
+        if (r) {
+          note(r.added + " added, " + r.changed + " updated. Open Products to see them.");
+          toast("Catalogue imported: " + r.added + " added.");
+          return;
+        }
+      } catch (e) {
+        if (!e.unsupported || StockLink.everSupported()) throw e;
+      }
       const items = await MwaketeIntegration.listOwnerProducts(ownerSession.ownerToken);
       const existing = await POSDB.all("products");
       const byMw = new Map();
@@ -348,6 +358,28 @@ const MwaketeUI = (() => {
     if (!silent) $("mwSync").disabled = true;
     note(silent ? "Checking Mwakete\u2026" : "Syncing with Mwakete\u2026");
     try {
+      try {
+        const r = await StockLink.round();
+        if (r) {
+          note(
+            "In step with Mwakete. " +
+              r.changed +
+              " product(s) updated here." +
+              (r.missing.length
+                ? " " +
+                  r.missing.length +
+                  " not for sale online, or online without a price (press Publish to repair): " +
+                  r.missing.slice(0, 3).join(", ") +
+                  "."
+                : ""),
+          );
+          if (!silent) toast("Synced with Mwakete.");
+          return;
+        }
+      } catch (e) {
+        // The older way below only until the store has been updated once.
+        if (!e.unsupported || StockLink.everSupported()) throw e;
+      }
       const marketplaceItems = await MwaketeIntegration.listOwnerProducts(ownerSession.ownerToken);
       const posProducts = await POSDB.all("products");
       const plan = MwaketeIntegration.reconcileSync(posProducts, marketplaceItems);
@@ -546,6 +578,8 @@ const MwaketeUI = (() => {
     startAuto();
   }
 
-  return { init, render };
+  // The connected store session, for StockLink. Held in memory only.
+  const ownerToken = () => (ownerSession && ownerSession.ownerToken) || "";
+  return { init, render, ownerToken };
 })();
 if (typeof window !== "undefined") window.MwaketeUI = MwaketeUI;
