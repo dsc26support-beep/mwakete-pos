@@ -325,12 +325,26 @@
     <section id="view-pricelists" class="view hidden">
       <div class="panel">
         <div class="section-heading"><div><p class="eyebrow">WHOLESALE</p><h2>Price lists</h2></div></div>
-        <p class="hint">Create lists such as Trade or Distributor. Set each product's price for a list in <strong>Products</strong>; products without a price for a list use their base price. Assign a list to a trade customer in <strong>Customers</strong>, or pick one at the till. Saved on <strong>this device only</strong>.</p>
+        <p class="hint">A price list lets you charge some customers a different price, for example <strong>Trade</strong>. Add a list, press <strong>Set prices</strong>, then give the list to a trade customer in <strong>Customers</strong> or pick it at the till. A product with no price on a list is sold at its normal price. The lists are saved on <strong>this device only</strong>.</p>
         <form id="priceListForm" class="settings-form">
           <label>New price list<input name="name" maxlength="40" required placeholder="e.g. Trade"></label>
           <button class="button primary" type="submit">Add price list</button>
         </form>
         <div id="priceListList"></div>
+      </div>
+      <div class="panel hidden" id="priceSheet" data-owner-only>
+        <h3 id="sheetTitle">Prices</h3>
+        <p class="hint">Enter a discount to fill in the prices, then change any price by hand. Nothing is saved until you press Save prices. An empty box means the normal price. If you change a normal price later, its list price stays as it is.</p>
+        <div class="sheet-tools">
+          <label class="field-label" for="sheetPercent">Percent off the normal price</label>
+          <input id="sheetPercent" type="number" inputmode="decimal" min="0" max="90" step="0.1" placeholder="e.g. 10">
+          <button id="sheetFill" class="button secondary" type="button">Fill all</button>
+          <label class="field-label" for="sheetSearch">Find products</label>
+          <input id="sheetSearch" type="search" placeholder="Name, barcode or category" autocomplete="off">
+        </div>
+        <div id="sheetRows"></div>
+        <p id="sheetStatus" class="hint" role="status"></p>
+        <div class="row-actions"><button id="sheetSave" class="button primary" type="button" disabled>Save prices</button><button id="sheetClose" class="button secondary" type="button">Close</button></div>
       </div>
     </section>
     <section id="view-accounts" class="view hidden">
@@ -669,6 +683,7 @@
       <form id="productEditForm" class="settings-form">
         <label>Name<input name="name" required maxlength="100"></label>
         <label>Price<input name="price" type="number" min="0" step="0.01" required></label>
+        <div id="productEditPrices" data-feature="priceTiers" class="hidden prices-grid"></div>
         <label>Cost price (stays on this device)<input name="costPrice" type="number" min="0" step="0.01" placeholder="Optional"></label>
         <label>Barcode / SKU<input name="sku" maxlength="80"></label>
         <label>Second barcode (optional)<input name="barcode" maxlength="80"></label>
@@ -848,6 +863,7 @@
   <script src="./js/retail.js"></script>
   <script src="./js/wholesale.js"></script>
   <script src="./js/wholesale-ui.js"></script>
+  <script src="./js/price-sheet-ui.js"></script>
   <script src="./js/invoices-ui.js"></script>
   <script src="./js/checkout-ui.js"></script>
   <script src="./js/catalogue-ui.js"></script>

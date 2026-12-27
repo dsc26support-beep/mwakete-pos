@@ -247,6 +247,11 @@ const eq = (a, b, m) => {
     "duplicate price list name is rejected",
   );
   const listId = (await dump()).l[0].id;
+  ok(
+    await page.isVisible("#priceSheet"),
+    "a new list opens its prices straight away",
+  );
+  await page.click("#sheetClose");
 
   console.log("Product with list price, pack and tax exempt");
   await page.click('[data-view="products"]');

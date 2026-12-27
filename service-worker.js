@@ -12,6 +12,7 @@ const FILES = [
   "./js/sync.js",
   "./js/wholesale.js",
   "./js/wholesale-ui.js",
+  "./js/price-sheet-ui.js",
   "./js/checkout.js",
   "./js/catalogue.js",
   "./js/txn.js",

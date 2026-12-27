@@ -171,3 +171,15 @@
 #customerMore:empty{display:none}
 .picker-new{margin-top:8px}
 .picker-new .field-label{margin-top:6px}
+
+/* Prices for one price list. */
+.no-lists{display:none}
+#priceSheet{margin-top:16px;scroll-margin-top:84px}
+.sheet-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;margin:12px 0}
+.sheet-tools .field-label{grid-column:1/-1}
+#sheetSearch{grid-column:1/-1}
+.sheet-tools input{width:100%}
+.sheet-row{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.sheet-row strong{overflow-wrap:anywhere}
+.sheet-row small{display:block;color:var(--muted)}
+.sheet-row input{width:100%}

@@ -28,9 +28,13 @@ const WholesaleUI = (() => {
     const keep = $("salePriceList").value;
     $("salePriceList").innerHTML = opts("Base price");
     if (lists.some((l) => l.id === keep)) $("salePriceList").value = keep;
+    // With no lists there is nothing to choose, so the till does not show the box.
+    $("salePriceList")
+      .closest(".retail-box")
+      .classList.toggle("no-lists", !lists.length);
     $("customerPriceList").innerHTML = opts("Base price");
     $("priceListList").innerHTML = lists.length
-      ? lists.map(W.priceListRow).join("")
+      ? lists.map((l) => W.priceListRow(l, products)).join("")
       : '<p class="empty">No price lists yet. Add one (for example Trade).</p>';
     $("productPrices").innerHTML = lists
       .map(
@@ -127,6 +131,31 @@ const WholesaleUI = (() => {
     return v.value;
   }
 
+  // Edit product: one price box per list.
+  function showEditPrices(p) {
+    $("productEditPrices").innerHTML = lists
+      .map(
+        (l) =>
+          `<label>${W.esc(l.name)} price<input type="number" min="0" step="0.01" data-edit-list-price="${W.esc(l.id)}" value="${W.esc(p.prices?.[l.id] ?? "")}" placeholder="Same as price"></label>`,
+      )
+      .join("");
+  }
+  // The product with the prices from those boxes, or null if one is wrong (already told the user).
+  function readEditPrices(product) {
+    if (!on("priceTiers")) return product;
+    const prices = {};
+    document
+      .querySelectorAll("#productEditPrices [data-edit-list-price]")
+      .forEach((i) => (prices[i.dataset.editListPrice] = i.value));
+    const ids = lists.map((l) => l.id);
+    const v = W.validateProductWholesale({ prices }, ids);
+    if (!v.ok) {
+      toast(v.error);
+      return null;
+    }
+    return W.withPrices(product, v.value.prices || {}, ids);
+  }
+
   // Customer form (trade fields). null = invalid.
   function customerExtras() {
     if (!on("tradeCustomers")) return {};
@@ -166,6 +195,7 @@ const WholesaleUI = (() => {
   }
 
   async function init() {
+    PriceSheetUI.init();
     $("salePriceList").addEventListener("change", reprice);
     // Choosing a trade customer switches the till to that customer's price list.
     $("saleCustomer").addEventListener("change", async (e) => {
@@ -189,7 +219,9 @@ const WholesaleUI = (() => {
       if (!r.ok) return toast(r.error);
       form.reset();
       await render();
-      toast("Price list saved on this device.");
+      toast("Price list saved on this device. Now set its prices.");
+      if (!document.body.classList.contains("role-cashier"))
+        await PriceSheetUI.open(r.item.id);
     });
     $("taxForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -214,6 +246,7 @@ const WholesaleUI = (() => {
         )
       ) {
         await W.removePriceList(POSDB, rm.dataset.removePricelist);
+        PriceSheetUI.removed(rm.dataset.removePricelist);
         if ($("salePriceList").value === rm.dataset.removePricelist)
           $("salePriceList").value = "";
         await render();
@@ -229,6 +262,8 @@ const WholesaleUI = (() => {
     line,
     afterProducts,
     productExtras,
+    showEditPrices,
+    readEditPrices,
     customerExtras,
     badge,
     decorateSale,

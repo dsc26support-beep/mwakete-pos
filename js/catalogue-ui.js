@@ -251,6 +251,7 @@ const CatalogueUI = (() => {
           .join("; ")
       : "No price changes recorded yet.";
     suggestCategory($("productEditForm"));
+    if (window.WholesaleUI) WholesaleUI.showEditPrices(p);
     $("productEditPanel").classList.remove("hidden");
     f.name.focus();
   }
@@ -275,8 +276,13 @@ const CatalogueUI = (() => {
     };
     const r = K.applyEdit(editing, input);
     if (!r.ok) return toast(r.error);
-    if (!costOk(r.product)) return;
-    const next = r.product;
+    const next = window.WholesaleUI
+      ? WholesaleUI.readEditPrices(r.product)
+      : r.product;
+    if (!next) return;
+    // The lowest price this product can be sold at, the special prices included.
+    const lowest = Math.min(next.price, ...Object.values(next.prices || {}));
+    if (!costOk({ ...next, price: lowest })) return;
     if (f.clearImage.checked) delete next.image;
     else if (f.imageFile.files && f.imageFile.files[0]) {
       const url = await readThumb(f.imageFile.files[0]);

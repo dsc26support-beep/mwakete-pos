@@ -139,10 +139,10 @@ const GuidesCore = (() => {
       steps: [
         "Switch to Wholesale in Business setup.",
         "Open Price lists and add a list, for example Trade.",
-        "In Products, type each product's price for that list. If you leave it empty, the product's base price is used.",
+        "Press Set prices on the list. Enter a percent off to fill in every price, change any price by hand, then press Save prices. An empty box means the normal price. You can also set these prices in Products, Edit.",
         "In Customers, set the customer type to Trade customer and choose their price list. The credit limit and payment terms are used when you sell on account (see the invoices guide).",
-        "At the till, choose the customer (or pick a price list). Prices in the cart change to that list. Changing the list re-prices the cart.",
-        "Price lists and prices are saved on this device only.",
+        "At the till, choose the customer (or pick a price list; the box shows once you have a list). Prices in the cart change to that list. Changing the list re-prices the cart.",
+        "The lists are saved on this device only.",
       ],
     },
     {
