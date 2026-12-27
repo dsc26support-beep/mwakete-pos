@@ -157,7 +157,7 @@ const eq = (a, b, m) => {
     cart[0].qty = 5;
     renderCart();
   });
-  await page.selectOption("#saleCustomer", "c1");
+  await page.selectOption("#saleCustomer", "c1", { force: true });
   await page.selectOption("#paymentMethod", "account");
   const before = (await sales()).length;
   await page.click("#checkout");

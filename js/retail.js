@@ -188,6 +188,36 @@ const RetailCore = (() => {
   }
   const listCustomers = async (store) =>
     (await store.all("customers")).sort((a, b) => a.name.localeCompare(b.name));
+  /* Customers whose name or phone number contains the text; names that start with it come first. */
+  const digits = (s) => String(s ?? "").replace(/\D/g, "");
+  function findCustomers(customers, query) {
+    const q = String(query ?? "")
+      .trim()
+      .toLowerCase();
+    if (!q) return (customers || []).slice();
+    const number = /^[+0-9 ()-]+$/.test(q) ? digits(q) : "";
+    const starts = [],
+      contains = [];
+    for (const c of customers || []) {
+      const name = String(c.name ?? "").toLowerCase();
+      if (name.startsWith(q)) starts.push(c);
+      else if (name.includes(q) || (number && digits(c.phone).includes(number)))
+        contains.push(c);
+    }
+    return [...starts, ...contains];
+  }
+  /* The saved customer with this same name AND phone, or null. (Families share phones, and names repeat.) */
+  function sameCustomer(customers, input) {
+    const key = (c) =>
+      String(c?.name ?? "")
+        .trim()
+        .toLowerCase() +
+      "|" +
+      digits(c?.phone);
+    return digits(input?.phone)
+      ? (customers || []).find((c) => key(c) === key(input)) || null
+      : null;
+  }
   const removeCustomer = (store, id) => store.remove("customers", id);
 
   /* ---------- receipt ---------- */
@@ -403,6 +433,8 @@ const RetailCore = (() => {
     validateCustomer,
     addCustomer,
     listCustomers,
+    findCustomers,
+    sameCustomer,
     removeCustomer,
     buildReceiptText,
     dayKey,

@@ -86,7 +86,8 @@ const eq = (a, b, m) => {
     await page.click('[data-view="sale"]');
     await page.click('[data-add="p1"]');
     const sel = page.locator("#saleCustomer");
-    if (await sel.isVisible()) await sel.selectOption("c1");
+    if (await page.isVisible("#customerSearch"))
+      await sel.selectOption("c1", { force: true });
     await page.click("#checkout");
     await page.waitForTimeout(400);
   };

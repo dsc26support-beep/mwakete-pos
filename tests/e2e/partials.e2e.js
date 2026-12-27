@@ -107,7 +107,7 @@ const eq = (a, b, m) => {
   const sellTea = async (qty = 1) => {
     await page.click('[data-view="sale"]');
     for (let i = 0; i < qty; i++) await page.click('[data-add="p1"]');
-    await page.selectOption("#saleCustomer", "c1");
+    await page.selectOption("#saleCustomer", "c1", { force: true });
     await page.click("#checkout");
     await settle();
   };
@@ -280,7 +280,7 @@ const eq = (a, b, m) => {
   });
   await page.click('[data-view="sale"]');
   await page.click('[data-add="p9"]');
-  await page.selectOption("#saleCustomer", "");
+  await page.selectOption("#saleCustomer", "", { force: true });
   await page.fill("#cashTendered", "20");
   ok(
     /Change due: 9\.95/.test(await page.innerText("#changeDue")),

@@ -247,6 +247,11 @@ const eq = (a, b, m) => {
     "duplicate price list name is rejected",
   );
   const listId = (await dump()).l[0].id;
+  ok(
+    await page.isVisible("#priceSheet"),
+    "a new list opens its prices straight away",
+  );
+  await page.click("#sheetClose");
 
   console.log("Product with list price, pack and tax exempt");
   await page.click('[data-view="products"]');
@@ -328,7 +333,11 @@ const eq = (a, b, m) => {
 
   console.log("Till: trade pricing, packs, barcode");
   await page.click('[data-view="sale"]');
-  await page.selectOption("#saleCustomer", { label: "Moote Trading" });
+  await page.selectOption(
+    "#saleCustomer",
+    { label: "Moote Trading" },
+    { force: true },
+  );
   await page.waitForFunction(
     (id) => document.getElementById("salePriceList").value === id,
     listId,

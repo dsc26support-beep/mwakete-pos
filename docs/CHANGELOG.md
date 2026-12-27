@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-27 (prices for each price list)
+- Wholesale: special prices can now be set for products that already exist. Before, only while adding a product.
+- Price lists, "Set prices": shows every product. A percent off fills in the prices (all products, or the ones found by search), any price can be changed by hand, and nothing is saved until "Save prices". Prices below cost are asked about first.
+- Edit product has a price box for each list.
+- The till shows the Price list box only when there is a list to choose.
+
+## 2026-12-27 (customer box at the till)
+- Retail and Wholesale: type part of a name or phone number to find a customer. "+ New customer" saves a name and phone during the sale and chooses that person. Empty means "Walk-in (no name)", still the default.
+- Fix: a sale put on hold no longer leaves its customer chosen for the next sale, and the customer comes back when it is resumed. Cache v55.
+
 ## 2026-12-27 (complete Add product form, suggested categories)
 - Add product now has the category and picture in every edition, and the other Edit fields (cost price, second barcode, reorder level, unit, trade minimum, description, quantity discounts) under "More details".
 - Typing a product name suggests a category, for example "Sunday Shoes": Fashion & Beauty. Tap the suggestion to use it; nothing is set by itself. It learns from how the shop filed similar products, then uses a built-in word list. It works offline and sends nothing.

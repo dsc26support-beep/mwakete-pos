@@ -154,6 +154,34 @@ const WholesaleCore = (() => {
     return { ok: true, value: out };
   }
 
+  /* ---------- prices for one list ---------- */
+  function parsePercentOff(raw) {
+    const n = Number(raw);
+    if (blank(raw) || !Number.isFinite(n) || n < 0 || n > 90)
+      return { ok: false, error: "Enter a percent off from 0 to 90." };
+    return { ok: true, value: n };
+  }
+  const percentOff = (price, pct) =>
+    fromMinor(Math.round((toMinor(price) * (100 - pct)) / 100));
+  // The product with its price for one list set, or cleared (undefined). Prices of removed lists are dropped.
+  function withListPrice(product, listId, value, listIds) {
+    return withPrices(
+      product,
+      { ...(product.prices || {}), [listId]: value },
+      listIds,
+    );
+  }
+  function withPrices(product, prices, listIds) {
+    const next = { ...product, updatedAt: Date.now() };
+    next.prices = Object.fromEntries(
+      Object.entries(prices).filter(
+        ([id, v]) => listIds.includes(id) && v !== undefined,
+      ),
+    );
+    if (!Object.keys(next.prices).length) delete next.prices;
+    return next;
+  }
+
   /* ---------- price resolution ---------- */
   // Base unit: the customer's price-list price, else the base price.
   // Pack: the pack's own fixed price if set (same for every list), else unit price (list or base) x units.
@@ -308,8 +336,11 @@ const WholesaleCore = (() => {
   }
 
   /* ---------- HTML builders (escaped) ---------- */
-  function priceListRow(l) {
-    return `<div class="resource-row"><div><strong>${esc(l.name)}</strong></div><button class="text-button" data-remove-pricelist="${esc(l.id)}">Remove</button></div>`;
+  function priceListRow(l, products = []) {
+    const priced = products.filter(
+      (p) => !p.archived && p.prices && p.prices[l.id] !== undefined,
+    ).length;
+    return `<div class="resource-row"><div><strong>${esc(l.name)}</strong><small>${priced ? priced + " product(s) with a special price" : "No special prices yet"}</small></div><div class="row-actions"><button class="button secondary" type="button" data-owner-only data-set-prices="${esc(l.id)}" aria-label="Set prices for ${esc(l.name)}">Set prices</button><button class="text-button" type="button" data-remove-pricelist="${esc(l.id)}" aria-label="Remove ${esc(l.name)}">Remove</button></div></div>`;
   }
   function packCard(product, pack, price) {
     return `<button class="product-card pack" data-add-pack="${esc(product.id)}" data-pack="${esc(pack.id)}"><strong>${esc(product.name)}</strong><span>${money(price)}</span><small>${esc(pack.name)} x${esc(pack.units)}</small></button>`;
@@ -338,6 +369,10 @@ const WholesaleCore = (() => {
     listPriceLists,
     removePriceList,
     validateProductWholesale,
+    parsePercentOff,
+    percentOff,
+    withListPrice,
+    withPrices,
     resolvePrice,
     packStockUnits,
     findPack,

@@ -64,8 +64,21 @@
             <p id="discountNote" class="hint hidden"></p>
           </div>
           <div data-feature="customers" class="retail-box hidden">
-            <label class="field-label" for="saleCustomer">Customer (optional)</label>
-            <select id="saleCustomer"><option value="">Walk-in</option></select>
+            <label class="field-label" for="customerSearch">Customer (optional)</label>
+            <select id="saleCustomer" hidden aria-hidden="true" tabindex="-1"><option value="">Walk-in</option></select>
+            <div class="picker">
+              <input id="customerSearch" role="combobox" aria-expanded="false" aria-controls="customerOptions" aria-autocomplete="list" autocomplete="off" maxlength="80" placeholder="Walk-in (no name)">
+              <div id="customerOptions" class="picker-list hidden" role="listbox" aria-label="Customers"></div>
+            </div>
+            <p id="customerMore" class="hint" role="status"></p>
+            <div id="customerNew" class="packs-box picker-new hidden" role="group" aria-label="New customer">
+              <label class="field-label" for="newCustomerName">New customer's name</label>
+              <input id="newCustomerName" maxlength="80" autocomplete="off">
+              <label class="field-label" for="newCustomerPhone">Phone (optional)</label>
+              <input id="newCustomerPhone" type="tel" maxlength="20" autocomplete="off" placeholder="+686 …">
+              <p class="hint">Saved on this device only. Ask before you save someone's details.</p>
+              <div class="inline"><button id="newCustomerSave" class="button primary" type="button">Save and choose</button><button id="newCustomerCancel" class="button secondary" type="button">Cancel</button></div>
+            </div>
           </div>
           <div data-feature="priceTiers" class="retail-box hidden">
             <label class="field-label" for="salePriceList">Price list</label>
@@ -312,12 +325,26 @@
     <section id="view-pricelists" class="view hidden">
       <div class="panel">
         <div class="section-heading"><div><p class="eyebrow">WHOLESALE</p><h2>Price lists</h2></div></div>
-        <p class="hint">Create lists such as Trade or Distributor. Set each product's price for a list in <strong>Products</strong>; products without a price for a list use their base price. Assign a list to a trade customer in <strong>Customers</strong>, or pick one at the till. Saved on <strong>this device only</strong>.</p>
+        <p class="hint">A price list lets you charge some customers a different price, for example <strong>Trade</strong>. Add a list, press <strong>Set prices</strong>, then give the list to a trade customer in <strong>Customers</strong> or pick it at the till. A product with no price on a list is sold at its normal price. The lists are saved on <strong>this device only</strong>.</p>
         <form id="priceListForm" class="settings-form">
           <label>New price list<input name="name" maxlength="40" required placeholder="e.g. Trade"></label>
           <button class="button primary" type="submit">Add price list</button>
         </form>
         <div id="priceListList"></div>
+      </div>
+      <div class="panel hidden" id="priceSheet" data-owner-only>
+        <h3 id="sheetTitle">Prices</h3>
+        <p class="hint">Enter a discount to fill in the prices, then change any price by hand. Nothing is saved until you press Save prices. An empty box means the normal price. If you change a normal price later, its list price stays as it is.</p>
+        <div class="sheet-tools">
+          <label class="field-label" for="sheetPercent">Percent off the normal price</label>
+          <input id="sheetPercent" type="number" inputmode="decimal" min="0" max="90" step="0.1" placeholder="e.g. 10">
+          <button id="sheetFill" class="button secondary" type="button">Fill all</button>
+          <label class="field-label" for="sheetSearch">Find products</label>
+          <input id="sheetSearch" type="search" placeholder="Name, barcode or category" autocomplete="off">
+        </div>
+        <div id="sheetRows"></div>
+        <p id="sheetStatus" class="hint" role="status"></p>
+        <div class="row-actions"><button id="sheetSave" class="button primary" type="button" disabled>Save prices</button><button id="sheetClose" class="button secondary" type="button">Close</button></div>
       </div>
     </section>
     <section id="view-accounts" class="view hidden">
@@ -656,6 +683,7 @@
       <form id="productEditForm" class="settings-form">
         <label>Name<input name="name" required maxlength="100"></label>
         <label>Price<input name="price" type="number" min="0" step="0.01" required></label>
+        <div id="productEditPrices" data-feature="priceTiers" class="hidden prices-grid"></div>
         <label>Cost price (stays on this device)<input name="costPrice" type="number" min="0" step="0.01" placeholder="Optional"></label>
         <label>Barcode / SKU<input name="sku" maxlength="80"></label>
         <label>Second barcode (optional)<input name="barcode" maxlength="80"></label>
@@ -835,6 +863,7 @@
   <script src="./js/retail.js"></script>
   <script src="./js/wholesale.js"></script>
   <script src="./js/wholesale-ui.js"></script>
+  <script src="./js/price-sheet-ui.js"></script>
   <script src="./js/invoices-ui.js"></script>
   <script src="./js/checkout-ui.js"></script>
   <script src="./js/catalogue-ui.js"></script>
@@ -858,6 +887,7 @@
   <script src="./js/quotes-ui.js"></script>
   <script src="./js/purchasing-ui.js"></script>
   <script src="./js/tier-ui.js"></script>
+  <script src="./js/customer-picker-ui.js"></script>
   <script src="./js/retail-ui.js"></script>
   <script src="./js/guides.js"></script>
   <script src="./js/help.js"></script>
