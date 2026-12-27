@@ -1,11 +1,11 @@
 # handoff: customer-box (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-27 04:45 UTC
+generated: 2026-12-27 04:30 UTC
 goal: Small till UX fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. Help & guides PR (v56, branch claude/fervent-keller-xiys7z): merge only on owner yes. Then tell owner: mwakete.com Privacy Policy may need same 2 corrections (invoiced trade customers go to cloud; published product pictures go online).
+1. No open build work. PR 41 (35 help guides, v56) merged and live. Owner told: mwakete.com Privacy Policy may need same 2 corrections (invoiced trade customers go to cloud; published product pictures go online).
 2. Credit: owner told to try Wholesale "On account" with made-up customers first (Accounts page warns ledger not production-ready). Loyalty/discounts: not built, plan first.
 3. PR 38 is dependabot's (deploy workflow bump), not ours; untouched.
 
