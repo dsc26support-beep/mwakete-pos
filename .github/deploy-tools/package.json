@@ -1,0 +1,8 @@
+{
+  "name": "deploy-tools",
+  "private": true,
+  "description": "The tool that deploys the POS to Firebase Hosting (deploy-pos.yml). Installed with npm ci from the lock file.",
+  "dependencies": {
+    "firebase-tools": "16.0.1"
+  }
+}
