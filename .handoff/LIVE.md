@@ -5,7 +5,7 @@ generated: 2026-12-27 03:20 UTC
 goal: Small till UX fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. PR 39 (draft, v55, customer box): owner asked whether to merge. Merge ONLY on their explicit yes (mark ready, squash, check live serves v55).
+1. PR 39 (draft, v55, customer box + price lists): owner asked whether to merge. Merge ONLY on their explicit yes (mark ready, squash, check live serves v55).
 2. Credit sales + loyalty/discounts for customers: owner wants them, NOT built. Plan first, credit before loyalty.
 3. PR 38 is dependabot's (deploy workflow bump), not ours; untouched.
 
@@ -17,15 +17,16 @@ goal: Small till UX fixes the owner requests from screenshots of the live site; 
 - Customer box: owner thought "Walk-in only" was a fault; list was just empty. Search by name/phone + quick add at the till; Walk-in stays default (fast queue).
 - Hidden select#saleCustomer stays source of truth: quotes, hold, wholesale read/set it. UI in js/customer-picker-ui.js
 - Hold clears the customer, resume restores: before, next sale could be saved under the wrong name.
+- Price lists: owner is Wholesale. Could not price existing products; now Set prices sheet (percent fill, then by hand; js/price-sheet-ui.js) + boxes in Edit. Till box hidden with no lists. List price does not follow later base price changes (stated on screen).
 - Same person = same name AND phone; families share phones.
-- Credit not in Retail today; customer details are device-only, so balances across tills need a design. No money rules without a plan.
+- Credit exists in Wholesale (On account), owner now on Wholesale: check if enough before building. Not in Retail; customer details are device-only, so balances across tills need a design. No money rules without a plan.
 - Split: two methods, second pays the rest; cash first or last. Rules still allow 4 lines.
 - Remove needs X + confirm: one tap used to delete, also in the cloud on next sync.
 - Category SUGGEST only, tap to accept; shop's own filing first, then word list by marketplace id.
 - Working style: clarifying questions before builds, short plan, plain language.
 
 ## verified
-- PR 39: unit 561/561; 30 offline browser suites; axe scan
+- PR 39: unit 564/564; 31 offline browser suites; axe scan
 - unverified: firebase emulator suites (firebase-cloud.e2e.js edited, never run); any real phone/till
 
 ## gotchas
@@ -39,6 +40,8 @@ goal: Small till UX fixes the owner requests from screenshots of the live site; 
 - Merge to main auto-deploys the live site
 
 ## open-questions
+- Pack sizes + tax exempt can still only be set when adding a product, not in Edit: offer to owner
+- Price list names are device-only; other tills do not get them
 - Merge PR 39?
 - Kiribati words babai, kamaimai, tibuta: owner to confirm / add more
 - Owner had 2 sales waiting to sync, no cloud account set up yet
