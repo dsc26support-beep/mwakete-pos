@@ -40,7 +40,7 @@ goal: Small till UX fixes the owner requests from screenshots of the live site; 
 - Merge to main auto-deploys the live site
 
 ## open-questions
-- Pack sizes + tax exempt can still only be set when adding a product, not in Edit: offer to owner
+- Pack sizes + tax exempt only settable when adding a product, not in Edit: offered to owner 2026-12-27, awaiting answer (matters if they sell cartons)
 - Price list names are device-only; other tills do not get them
 - Kiribati words babai, kamaimai, tibuta: owner to confirm / add more
 - Owner had 2 sales waiting to sync, no cloud account set up yet
