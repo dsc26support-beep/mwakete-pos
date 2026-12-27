@@ -77,6 +77,59 @@ test("split: remainder line takes the rest when no cash", () => {
   );
 });
 
+test("splitTwo: the second method pays the rest, cash first or last", () => {
+  const card = { method: "eftpos", amount: 20, reference: "A1" };
+  const a = C.splitTwo(48, card, { method: "cash" }, 30);
+  assert.deepEqual([a.ok, a.rest, a.cashDue], [true, 28, 28]);
+  const ra = C.build(48, a.lines);
+  assert.deepEqual(ra.payments, [
+    { method: "eftpos", amount: 20, reference: "A1" },
+    { method: "cash", amount: 28 },
+  ]);
+  assert.deepEqual(
+    [ra.paymentMethod, ra.change, ra.paymentVerified],
+    ["split", 2, false],
+  );
+
+  const b = C.splitTwo(
+    48,
+    { method: "cash", amount: 20 },
+    { method: "mpaisa" },
+    "",
+  );
+  assert.deepEqual([b.rest, b.cashDue], [28, 20]);
+  const rb = C.build(48, b.lines);
+  assert.deepEqual(rb.payments, [
+    { method: "mpaisa", amount: 28 },
+    { method: "cash", amount: 20 },
+  ]);
+  assert.equal(rb.change, 0);
+
+  const c = C.splitTwo(
+    0.3,
+    { method: "eftpos", amount: 0.1 },
+    { method: "mpaisa" },
+  );
+  assert.equal(c.rest, 0.2);
+  assert.equal(c.cashDue, undefined);
+  assert.equal(C.build(0.3, c.lines).ok, true);
+});
+
+test("splitTwo refuses blank, zero, too large, same or unknown methods", () => {
+  const cash = { method: "cash" };
+  const bad = (first, rest = cash) =>
+    assert.equal(C.splitTwo(10, first, rest).ok, false);
+  bad({ method: "eftpos", amount: "" });
+  bad({ method: "eftpos", amount: 0 });
+  bad({ method: "eftpos", amount: -1 });
+  bad({ method: "eftpos", amount: NaN });
+  bad({ method: "eftpos", amount: 10 });
+  bad({ method: "eftpos", amount: 11 });
+  bad({ method: "cash", amount: 5 });
+  bad({ method: "split", amount: 5 });
+  bad({ method: "eftpos", amount: 5 }, { method: "bitcoin" });
+});
+
 test("rejects: overpaying digital, duplicate method, unknown method, two blanks, empty", () => {
   assert.equal(C.build(10, [{ method: "eftpos", amount: 11 }]).ok, false);
   assert.equal(C.build(10, [{ method: "cash" }, { method: "cash" }]).ok, false);

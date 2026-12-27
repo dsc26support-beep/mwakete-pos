@@ -23,61 +23,72 @@ const CheckoutUI = (() => {
   // The visible total already includes any discount, so read it from the screen.
   const cartTotal = () => Number($("total").textContent) || 0;
 
-  function splitActive() {
-    return $("splitOn").checked;
-  }
+  const splitActive = () => $("paymentMethod").value === "split";
+  const typed = (id) => ($(id).value === "" ? "" : Number($(id).value));
+  /* The split typed on screen, worked out against a total. */
+  const splitPlan = (total) =>
+    C.splitTwo(
+      total,
+      {
+        method: $("splitFirst").value,
+        amount: typed("splitAmount"),
+        reference: $("splitFirstRef").value,
+      },
+      { method: $("splitRest").value, reference: $("splitRestRef").value },
+      typed("cashTendered"),
+    );
   function lines(total) {
+    if (splitActive()) return splitPlan(total);
     const method = $("paymentMethod").value;
-    const out = [];
-    const main = { method };
-    if (method === "cash") {
-      const t = $("cashTendered").value;
-      if (t !== "") main.tendered = Number(t);
-    } else {
-      main.reference = $("payRef").value;
-    }
-    if (splitActive()) {
-      const m = $("splitMethod").value;
-      if (m === method)
-        return { error: "Choose a different method for the second payment." };
-      out.push({
-        method: m,
-        amount:
-          $("splitAmount").value === "" ? "" : Number($("splitAmount").value),
-        reference: $("splitRef").value,
-      });
-    }
-    out.unshift(main);
-    return { lines: out, total };
+    return {
+      lines: [
+        method === "cash"
+          ? { method, tendered: typed("cashTendered") }
+          : { method, reference: $("payRef").value },
+      ],
+    };
   }
 
-  /* Live change display under the cash box. */
+  /* Shows the fields the chosen method needs, what is left to pay on a split, and the change due. */
   function updateChange() {
     const method = $("paymentMethod").value;
-    const account = method === "account";
-    $("tenderRow").classList.toggle("hidden", method !== "cash");
-    $("refRow").classList.toggle("hidden", method === "cash" || account);
-    $("splitOn").closest(".retail-box").classList.toggle("hidden", account);
-    $("splitBox").classList.toggle("hidden", !splitActive() || account);
+    const split = splitActive();
+    const first = $("splitFirst").value;
+    const rest = $("splitRest").value;
+    const usesCash =
+      method === "cash" || (split && (first === "cash" || rest === "cash"));
+    const show = (id, on) => $(id).classList.toggle("hidden", !on);
+    show("tenderRow", usesCash);
+    show("refRow", !split && method !== "cash" && method !== "account");
+    show("splitBox", split);
+    show("splitFirstRef", first !== "cash");
+    show("splitRestRef", rest !== "cash");
     const out = $("changeDue");
     const total = cartTotal();
-    if (method !== "cash" || !hooks.getCart().length) {
-      out.textContent = "";
-      return;
+    out.textContent = "";
+    $("splitLeft").textContent = "";
+    if (!hooks.getCart().length) return;
+    let cash = total; // the part of the sale paid in cash
+    if (split) {
+      const p = splitPlan(total);
+      $("splitLeft").textContent = p.ok
+        ? "Left to pay: " + fmt(p.rest)
+        : $("splitAmount").value === ""
+          ? "Left to pay: " + fmt(total)
+          : p.error;
+      if (!p.ok) return;
+      cash = p.cashDue;
     }
-    if (splitActive()) {
-      out.textContent = "";
-      return;
-    }
+    if (!usesCash) return;
     const t = $("cashTendered").value;
-    const due = C.roundCash(total, rounding);
+    const due = C.roundCash(cash, rounding);
     if (t === "") {
       out.textContent =
-        due !== total
+        due !== cash
           ? "Cash due " +
             fmt(due) +
             " (rounded from " +
-            fmt(total) +
+            fmt(cash) +
             "). No change due."
           : "Exact amount. No change due.";
       return;
@@ -88,6 +99,24 @@ const CheckoutUI = (() => {
       : r.short !== undefined
         ? "Short by " + fmt(r.short)
         : r.error;
+  }
+
+  /* The two split methods are never the same: picking the other one's method swaps them. */
+  let splitWas = {};
+  function rememberSplit() {
+    splitWas = {
+      splitFirst: $("splitFirst").value,
+      splitRest: $("splitRest").value,
+    };
+  }
+  function splitMethodChanged(id) {
+    const other = id === "splitFirst" ? "splitRest" : "splitFirst";
+    if ($(id).value === $(other).value) $(other).value = splitWas[id];
+    // A reference belongs to the method it was typed for.
+    $("splitFirstRef").value = "";
+    $("splitRestRef").value = "";
+    rememberSplit();
+    updateChange();
   }
 
   /* Called by app.js after the sale's final total is known. Returns false to cancel the sale. */
@@ -124,9 +153,10 @@ const CheckoutUI = (() => {
   function afterSale(sale) {
     $("cashTendered").value = "";
     $("payRef").value = "";
-    $("splitOn").checked = false;
     $("splitAmount").value = "";
-    $("splitRef").value = "";
+    $("splitFirstRef").value = "";
+    $("splitRestRef").value = "";
+    if (splitActive()) $("paymentMethod").value = "cash"; // a split is for one sale only
     updateChange();
     if (sale && sale.change > 0) toast("Change due: " + fmt(sale.change));
     // Lets other screens offer "send the receipt" for the sale that was just made.
@@ -210,7 +240,9 @@ const CheckoutUI = (() => {
   function bind() {
     $("paymentMethod").addEventListener("change", updateChange);
     $("cashTendered").addEventListener("input", updateChange);
-    $("splitOn").addEventListener("change", updateChange);
+    $("splitAmount").addEventListener("input", updateChange);
+    for (const id of ["splitFirst", "splitRest"])
+      $(id).addEventListener("change", () => splitMethodChanged(id));
     $("holdSale").addEventListener("click", hold);
     $("resumeSale").addEventListener("click", openHeld);
     $("heldClose").addEventListener("click", () =>
@@ -237,18 +269,24 @@ const CheckoutUI = (() => {
     const on = OnboardingCore.enabledMethods(
       (await POSDB.get("settings", "payMethods"))?.value,
     );
-    for (const id of ["paymentMethod", "splitMethod"])
+    for (const id of ["paymentMethod", "splitFirst", "splitRest"])
       for (const o of $(id).options) {
         if (o.value === "account") continue;
-        const allowed = on.includes(o.value);
+        // A split needs two accepted methods.
+        const allowed =
+          o.value === "split" ? on.length > 1 : on.includes(o.value);
         o.disabled = !allowed;
         o.hidden = !allowed;
       }
-    for (const id of ["paymentMethod", "splitMethod"]) {
+    for (const id of ["paymentMethod", "splitRest", "splitFirst"]) {
       const s = $(id);
-      if (s.selectedOptions[0]?.disabled)
-        s.value = [...s.options].find((o) => !o.disabled)?.value || "cash";
+      const taken = id === "splitFirst" ? $("splitRest").value : "";
+      if (s.selectedOptions[0]?.disabled || s.value === taken)
+        s.value =
+          [...s.options].find((o) => !o.disabled && o.value !== taken)?.value ||
+          "cash";
     }
+    rememberSplit();
     updateChange();
   }
   async function init(h) {

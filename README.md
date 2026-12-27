@@ -98,7 +98,7 @@ Automated accessibility checks catch only part of what matters. A person using a
 | Cloud (optional) | Email/password sign-in, verified email, owner and cashier roles, sync of sales, payments, credit notes, shifts, stock changes, products, purchase orders and quotes, owner's whole-business report | Business setup |
 | Offline | Everything above works offline; an unfinished sale survives a reload; failed syncs retry by themselves (30 s, then longer, at most every 15 min); long lists stay fast on a slow phone | Always |
 | Your data | Download and restore a backup file; diagnostics summary for support (no business content) | Business setup |
-| Payments | Cash with change due; EFTPOS, internet banking and M-PAiSA **recorded** (never verified); references; split payments; the shop picks which methods it accepts; hold and resume sales | Quick sale |
+| Payments | Cash with change due; EFTPOS, internet banking and M-PAiSA **recorded** (never verified); references; split payment between two methods, chosen in the payment method list; the shop picks which methods it accepts; hold and resume sales | Quick sale |
 | Products | Edit, archive, description, unit, cost price and picture (device only), bulk edits, filters, stock value, out-of-stock alerts, price history | Products |
 | Sales history | Receipt numbers, search, filters, details with record checks, CSV export | Sales |
 | Receipts | Send through your own email, SMS or WhatsApp app with a queue and statuses you confirm | Sales -> Details |

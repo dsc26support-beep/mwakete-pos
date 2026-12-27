@@ -202,7 +202,7 @@ const eq = (a, b, m) => {
   await settle();
   await page.click("#syncNow");
   await page.waitForFunction(() =>
-    /No cloud account or Google backend/.test(
+    /saved on this device only/.test(
       document.getElementById("syncDetail").textContent,
     ),
   );
@@ -211,6 +211,33 @@ const eq = (a, b, m) => {
     await page.evaluate(() => [SyncBackoff.failures, SyncBackoff.timer]),
     [0, null],
     "and no retry was scheduled",
+  );
+  eq(
+    await text("#syncDetail"),
+    "Your sales are saved on this device only. Set Up Now",
+    "the message ends with Set Up Now",
+  );
+  eq(
+    await page.evaluate(() => {
+      const c = getComputedStyle(document.getElementById("syncSetup"));
+      return [c.color, c.textDecorationLine];
+    }),
+    ["rgb(11, 92, 213)", "underline"],
+    "the link is blue and underlined",
+  );
+  await page.click("#syncSetup");
+  ok(await page.isVisible("#view-setup"), "the link opens Business setup");
+  ok(
+    await page.evaluate(() => {
+      const r = document.getElementById("cloudPanel").getBoundingClientRect();
+      return r.top >= 0 && r.top < innerHeight / 2;
+    }),
+    "scrolled to the Cloud account section",
+  );
+  eq(
+    await page.evaluate(() => document.activeElement.name),
+    "email",
+    "ready to type the email",
   );
 
   console.log("A failed sync retries by itself, then succeeds");
@@ -347,7 +374,9 @@ const eq = (a, b, m) => {
     "the sales history draws the newest 100",
   );
   ok(
-    /Showing the newest 100 of 30\d\d matching sales/.test(await text("#salesList")),
+    /Showing the newest 100 of 30\d\d matching sales/.test(
+      await text("#salesList"),
+    ),
     "with a note about the rest",
   );
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
@@ -357,6 +386,14 @@ const eq = (a, b, m) => {
   server.close();
   console.log("\n" + passed + " browser checks passed");
 })().catch((e) => {
-  console.error("\nFAILED:", e.message, (e.stack || "").split("\n").filter((l) => l.includes("e2e")).slice(0, 2).join(" | "));
+  console.error(
+    "\nFAILED:",
+    e.message,
+    (e.stack || "")
+      .split("\n")
+      .filter((l) => l.includes("e2e"))
+      .slice(0, 2)
+      .join(" | "),
+  );
   process.exit(1);
 });

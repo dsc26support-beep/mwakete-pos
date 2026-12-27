@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27 (split payment in the dropdown)
+- "Split payment" is now a choice in the payment method list and replaces the checkbox. Its fields appear only when it is chosen: enter the first amount and the second method pays the rest.
+- Cash can now be the first payment (20.00 in cash, the rest by card) as well as the last. Change is still given on the cash part only.
+- The choice goes back to cash after the sale, and is not offered when the shop accepts only one method. Saved sales keep the same format. Cache v53.
+- When no cloud account is set up, the sync message now reads "Your sales are saved on this device only. Set Up Now". The link opens the Cloud account form in Business setup.
+
 ## 2026-12-26 (activity log in the cloud)
 - While a cloud account is signed in, each device's activity log is copied to the business's cloud, where nobody can change or delete it. Business setup shows how far it is. **Needs the new `firestore.rules` published**; until then the app says so and works as before.
 - One refused entry no longer blocks the rest, and a business that signs in later does not receive the entries of the one before.
