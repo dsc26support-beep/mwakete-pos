@@ -48,8 +48,18 @@ const BrandUI = (() => {
       .forEach((el) => paintMark(el, current));
     const n = document.getElementById("brandName");
     const s = document.getElementById("brandSub");
-    if (n) n.textContent = current.name || "Mwakete";
-    if (s) s.textContent = current.name ? "Mwakete POS" : "POS";
+    // The shop's own name everywhere; until there is one, the header asks for it.
+    if (n) n.textContent = current.name || "Add your business name";
+    if (s) s.textContent = current.name ? "" : "Mwakete POS";
+    document
+      .querySelector(".topbar .brand")
+      ?.classList.toggle("needs-name", !current.name);
+    const heading = document.getElementById("pageHeading");
+    if (heading)
+      heading.textContent = current.name || "Simple sales. Even offline.";
+    const footer = document.getElementById("footerName");
+    if (footer) footer.textContent = current.name || "Mwakete POS";
+    document.title = current.name || "Mwakete POS";
     const rm = document.getElementById("logoRemove");
     if (rm) rm.hidden = !current.logo;
     const st = document.getElementById("logoState");
@@ -139,7 +149,10 @@ const BrandUI = (() => {
 
   /* A logo handed over by mwakete.com (any size up to ~1.5 MB): checked, then shrunk like a chosen file. */
   async function fitDataUrl(dataUrl) {
-    const m = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(String(dataUrl));
+    const m =
+      /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(
+        String(dataUrl),
+      );
     if (!m || dataUrl.length > 2300000) throw new Error("not a usable logo");
     const bin = atob(m[2]);
     const bytes = new Uint8Array(bin.length);
@@ -181,6 +194,21 @@ const BrandUI = (() => {
       });
     const rm = document.getElementById("logoRemove");
     if (rm) rm.addEventListener("click", removeLogo);
+    const brand = document.querySelector(".topbar .brand");
+    if (brand)
+      brand.addEventListener("click", (e) => {
+        e.preventDefault();
+        if (!current.name) askName();
+      });
+  }
+
+  /* "Add your business name" in the header: opens the box in Business setup. */
+  function askName() {
+    document.querySelector('.tab[data-view="setup"]')?.click();
+    const box = document.querySelector('#settingsForm [name="businessName"]');
+    if (!box) return;
+    box.scrollIntoView({ block: "center" });
+    box.focus({ preventScroll: true });
   }
 
   return { init, render, load, decorateReceipt, paintMark, fitDataUrl };

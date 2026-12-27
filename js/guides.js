@@ -62,8 +62,8 @@ const GuidesCore = (() => {
       steps: [
         "The first time you open the POS, a card on Quick sale offers to set up your shop. It asks for your business name, currency, business type, the payments you accept and a name for this device.",
         "To change things later, open Business setup.",
-        "Under Set up your business, enter your business name and currency code (for example AUD), then tap Save settings.",
-        "Under Store logo, tap Choose a picture. The logo shows in the header and on receipts on the screen.",
+        "Under Set up your business, enter your business name and currency code (for example AUD), then tap Save settings. If there is no name yet, tap Add your business name at the top of the screen.",
+        "Under Store logo, tap Choose a picture. Your name and logo show at the top of the screen and on receipts.",
         "Choose what happens when a sale needs more than the stock you have: warn, or do not allow the sale.",
         "Choose whether cash is rounded to the nearest 5 or 10 cents.",
         "Leave the Google Apps Script box empty unless you already use one.",

@@ -65,13 +65,17 @@ const eq = (a, b, m) => {
       !r.url().startsWith(base) &&
       !r.url().startsWith("data:") &&
       !r.url().startsWith("blob:") &&
-      !/fonts\.(googleapis|gstatic)\.com|gstatic\.com\/firebasejs\//.test(r.url())
+      !/fonts\.(googleapis|gstatic)\.com|gstatic\.com\/firebasejs\//.test(
+        r.url(),
+      )
     )
       outbound.push(r.method() + " " + r.url());
   });
   await page.goto(base + "/");
   await page.waitForSelector("#brandName");
-  await page.waitForFunction(() => window.BrandUI && typeof POSDB !== "undefined");
+  await page.waitForFunction(
+    () => window.BrandUI && typeof POSDB !== "undefined",
+  );
 
   const header = () =>
     page.evaluate(() => {
@@ -82,15 +86,37 @@ const eq = (a, b, m) => {
         initials: m.classList.contains("is-initials"),
         name: document.getElementById("brandName").textContent,
         sub: document.getElementById("brandSub").textContent,
+        others: [
+          document.title,
+          document.getElementById("pageHeading").textContent,
+          document.getElementById("footerName").textContent,
+        ],
       };
     });
 
   console.log("No name, no logo: the usual M");
   eq(
     await header(),
-    { text: "M", img: false, initials: false, name: "Mwakete", sub: "POS" },
-    "header shows the M mark and Mwakete POS",
+    {
+      text: "M",
+      img: false,
+      initials: false,
+      name: "Add your business name",
+      sub: "Mwakete POS",
+      others: ["Mwakete POS", "Simple sales. Even offline.", "Mwakete POS"],
+    },
+    "header shows the M mark and asks for the business name",
   );
+  await page.click(".topbar .brand");
+  ok(
+    await page.evaluate(
+      () =>
+        document.activeElement.name === "businessName" &&
+        !document.getElementById("view-setup").classList.contains("hidden"),
+    ),
+    "tapping it opens Business setup at the name box",
+  );
+  await page.click('.tab[data-view="sale"]');
 
   console.log("Name only: initials in a circle");
   await page.evaluate(async () => {
@@ -107,9 +133,19 @@ const eq = (a, b, m) => {
       img: false,
       initials: true,
       name: "Sunrise Fish Market",
-      sub: "Mwakete POS",
+      sub: "",
+      others: [
+        "Sunrise Fish Market",
+        "Sunrise Fish Market",
+        "Sunrise Fish Market",
+      ],
     },
-    "header shows initials SF, the store name, and Mwakete POS beneath",
+    "header, tab, heading and footer show the store name only",
+  );
+  await page.click(".topbar .brand");
+  ok(
+    await page.isVisible("#view-sale"),
+    "with a name, tapping the header leaves the screen as it is",
   );
   const radius = await page.evaluate(
     () =>
@@ -251,8 +287,13 @@ const eq = (a, b, m) => {
   );
 
   // The shared category list (js/marketplace-categories.js): a plain download, nothing is sent.
-  const LIST = "GET https://mwakete.com/assets/data/marketplace-categories.json";
-  eq(outbound.filter((r) => r !== LIST), [], "no request left this page for the logo (app's own fonts and Firebase scripts aside)");
+  const LIST =
+    "GET https://mwakete.com/assets/data/marketplace-categories.json";
+  eq(
+    outbound.filter((r) => r !== LIST),
+    [],
+    "no request left this page for the logo (app's own fonts and Firebase scripts aside)",
+  );
   eq(errors, [], "no page errors");
   await browser.close();
   server.close();

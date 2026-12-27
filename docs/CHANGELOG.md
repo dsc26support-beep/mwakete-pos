@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27 (your business name at the top)
+- With a business name saved, the header, the page heading, the browser tab and the footer show it in place of "Mwakete POS".
+- With no name, the header shows "Add your business name". Tapping it opens the box in Business setup.
+- The name of the installed app's icon stays "Mwakete POS". Cache v57.
+
 ## 2026-12-27 (Help & guides brought up to date)
 - Every guide was checked against the app. Wrong statements are gone: camera scanning, quotes, purchase orders and the mwakete.com link all exist, and are now explained.
 - New guides: installing, editing and removing products, stock and stock takes, CSV import, purchase orders, card and split payments, holding a sale, sending receipts, refunds and corrections, the cash register, reports, quotes, cloud account, backup file, staff, PIN and approvals.
