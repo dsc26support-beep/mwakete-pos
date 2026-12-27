@@ -1,51 +1,46 @@
-# handoff: products-and-checkout-ux
+# handoff: customer-box (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-27 02:56 UTC
+generated: 2026-12-27 03:20 UTC
 goal: Small till UX fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. Customer box PR (branch claude/fervent-keller-xiys7z, v55): merge only on owner's yes.
-1b. Owner also wants credit sales + loyalty/discounts for customers: NOT built, plan first (credit exists in Wholesale only; customer details are device-only, so balances across tills need a design).
-2. If owner sends Kiribati product words + categories: add to WORDS in js/category-suggest.js, extend tests/category-suggest.test.js, bump cache.
-3. If owner reports a phone problem with photo upload, Remove/X or split sale: reproduce first; none was tried on a real device.
+1. PR 39 (draft, v55, customer box): owner asked whether to merge. Merge ONLY on their explicit yes (mark ready, squash, check live serves v55).
+2. Credit sales + loyalty/discounts for customers: owner wants them, NOT built. Plan first, credit before loyalty.
+3. PR 38 is dependabot's (deploy workflow bump), not ours; untouched.
 
 ## state
-- done, live (PR 36, v53): split payment in the payment dropdown; "Set Up Now" sync link
-- done (PR 37, v54): merged as 90018af; live site checked, serves v54
-  - product Remove -> X -> confirm; green Edit below; product cards on phones
-  - Add form: category + picture in all editions, other Edit fields under "More details"; category suggested from name
+- live: PR 36 (split payment in dropdown, "Set Up Now" link), PR 37 v54 (Remove -> X -> confirm, phone cards, full Add form, suggested category)
+- open: PR 39, branch claude/fervent-keller-xiys7z; preview https://mwakete-pos--pr-39-0jvt61c3.web.app; check-in scheduled 04:08 UTC
 
 ## decisions
-- Split: checkbox removed, two methods, second pays the rest; cash first or last. Saved format unchanged; rules still allow 4 lines.
-- Sync text "Your sales are saved on this device only. Set Up Now" -> #cloudPanel. Owner cut the second sentence.
-- Remove: X appears only after tapping Remove, then asks. Why: buttons too close on mobile; one tap deleted at once, and in the cloud on next sync.
-- Cards under 740px, same buttons on computer: table was cut off; one layout for staff.
-- Category SUGGEST only, tap to accept; rejected: auto-fill. Shop's own filing first, then word list keyed by marketplace id (renamed labels follow). Offline, sends nothing.
-- Category list rendered in catalogue-ui.js, not retail-ui.js: Counter edition had an empty list.
-- Reorder level moved into "More details" (owner chose "everything in Edit", folded).
-- Customer box: search + quick add at till, Walk-in stays default. Hidden select#saleCustomer stays the source of truth (quotes, hold, wholesale read/set it).
-- Hold sale clears the customer, resume restores: before, next sale could get the wrong name.
+- Customer box: owner thought "Walk-in only" was a fault; list was just empty. Search by name/phone + quick add at the till; Walk-in stays default (fast queue).
+- Hidden select#saleCustomer stays source of truth: quotes, hold, wholesale read/set it. UI in js/customer-picker-ui.js
+- Hold clears the customer, resume restores: before, next sale could be saved under the wrong name.
+- Same person = same name AND phone; families share phones.
+- Credit not in Retail today; customer details are device-only, so balances across tills need a design. No money rules without a plan.
+- Split: two methods, second pays the rest; cash first or last. Rules still allow 4 lines.
+- Remove needs X + confirm: one tap used to delete, also in the cloud on next sync.
+- Category SUGGEST only, tap to accept; shop's own filing first, then word list by marketplace id.
 - Working style: clarifying questions before builds, short plan, plain language.
 
 ## verified
-- works: unit 561/561; 30 offline browser suites; axe scan
-- unverified: firebase emulator suites (firebase-cloud.e2e.js edited for new remove steps, never run); real phone/till
+- PR 39: unit 561/561; 30 offline browser suites; axe scan
+- unverified: firebase emulator suites (firebase-cloud.e2e.js edited, never run); any real phone/till
 
 ## gotchas
 - Bash hook: <=10 separators, <=500 chars -> script files
 - Cache version asserted in tests/mwakete-push.frontend.test.js: bump with service-worker.js
 - New js file needs index.html script tag + service-worker FILES
 - a11y test needs axe-core on NODE_PATH (not in repo)
-- brandsync + a11y suites can fail when run in parallel; rerun alone before blaming a change
+- brandsync + a11y can fail under parallel load; rerun alone
+- #saleCustomer is hidden: tests use selectOption(..., { force: true })
+- Preview/new installs start in Counter: no customer box there
 - Merge to main auto-deploys the live site
-- mwakete-pos.web.app allowed in Default environment; gstatic/mwakete.com blocked, harmless in tests
-
-## git
-- branch claude/fervent-keller-xiys7z: merged; restart from main for new work
 
 ## open-questions
+- Merge PR 39?
 - Kiribati words babai, kamaimai, tibuta: owner to confirm / add more
 - Owner had 2 sales waiting to sync, no cloud account set up yet
 - Older backlog: .handoff/20261125-0900-capability-checklist.md (may be stale)
-- Firebase Phase A pilot (PR 24, default OFF): admin must deploy firestore.rules + create owner invite; notes in git history of .handoff/LIVE.md
+- Firebase Phase A pilot (PR 24, default OFF): admin must deploy firestore.rules + create owner invite; see git history of this file
