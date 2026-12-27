@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-27 (Help & guides brought up to date)
+- Every guide was checked against the app. Wrong statements are gone: camera scanning, quotes, purchase orders and the mwakete.com link all exist, and are now explained.
+- New guides: installing, editing and removing products, stock and stock takes, CSV import, purchase orders, card and split payments, holding a sale, sending receipts, refunds and corrections, the cash register, reports, quotes, cloud account, backup file, staff, PIN and approvals.
+- Corrected on the Customers screen and in the privacy guide: when a trade customer is invoiced and there is a cloud account, their name and credit details are copied to it. The app already did this; the text said names never leave the device. The privacy guide also says that publishing products to mwakete.com shows their pictures there.
+- A test now fails when a guide names a button that no longer exists. Cache v56.
+
 ## 2026-12-27 (prices for each price list)
 - Wholesale: special prices can now be set for products that already exist. Before, only while adding a product.
 - Price lists, "Set prices": shows every product. A percent off fills in the prices (all products, or the ones found by search), any price can be changed by hand, and nothing is saved until "Save prices". Prices below cost are asked about first.

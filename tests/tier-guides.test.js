@@ -30,9 +30,8 @@ test("tier and Retail guides exist and are findable by search", () => {
   );
 });
 
-test("guides are honest: Wholesale is coming soon, camera scanning is unavailable, data is device-only", () => {
-  assert.match(text("g-tiers"), /credit ledger is NOT production-ready/);
-  assert.match(text("g-tiers"), /Purchase orders and quotes are coming soon/);
+test("guides are honest about the ledger, unverified payments and data that stays on the device", () => {
+  assert.match(text("g-tiers"), /invoices, quotes and purchase orders/);
   assert.match(text("g-invoices"), /12\.5%/);
   assert.match(
     text("g-invoices"),
@@ -46,8 +45,13 @@ test("guides are honest: Wholesale is coming soon, camera scanning is unavailabl
   assert.match(text("g-price-lists"), /this device only/);
   assert.match(text("g-pack-sizes"), /72 single units/);
   assert.match(text("g-tiers"), /kept/);
-  assert.match(text("g-barcode"), /camera is not available yet/);
+  assert.match(text("g-barcode"), /Scan with camera/);
+  assert.match(
+    text("g-customers-reports"),
+    /name and credit details are copied/,
+  );
+  assert.match(text("g-privacy"), /trade customer/);
   assert.match(text("g-customers-reports"), /this device only/);
-  assert.match(text("g-customers-reports"), /not the cloud ledger/);
+  assert.match(text("g-reports"), /only the sales saved on this device/);
   assert.match(text("g-discounts-receipts"), /not verified/);
 });

@@ -49,7 +49,7 @@ const TierCore = (() => {
       available: true,
       features: [...RETAIL, ...WHOLESALE_ONLY],
       blurb:
-        "Trade sellers: everything in Retail plus price lists, pack sizes (cartons), trade customers, and tax invoices with credit accounts (ledger not production-ready yet). Purchase orders and quotes are coming soon.",
+        "Trade sellers: everything in Retail plus price lists, pack sizes (cartons), trade customers, tax invoices with credit accounts, quotes and purchase orders.",
     },
   };
   const DEFAULT_TIER = "counter";
