@@ -248,6 +248,7 @@ const eq = (a, b, msg) => {
   await page.fill("#productForm [name=stock]", "3");
   await page.fill("#productForm [name=sku]", "RICE-1");
   await page.fill("#productForm [name=category]", "Food");
+  await page.click("#productMore summary");
   await page.fill("#productForm [name=reorderLevel]", "5");
   await page.click("#productForm button[type=submit]");
   await page.waitForSelector("#lowStockList .resource-row");
@@ -263,13 +264,19 @@ const eq = (a, b, msg) => {
   );
   await page.fill("#productForm [name=name]", "Bad");
   await page.fill("#productForm [name=price]", "1");
+  await page.click("#productMore summary");
   await page.fill("#productForm [name=reorderLevel]", "-4");
+  await page.click("#productMore summary"); // closed again
   await page.click("#productForm button[type=submit]");
   await page.waitForTimeout(200);
   eq(
     (await dump()).p.length,
     2,
     "invalid reorder level is rejected, product not saved",
+  );
+  ok(
+    await page.isVisible("#productForm [name=reorderLevel]"),
+    "More details opens to show the wrong value",
   );
   await page.fill("#productForm [name=reorderLevel]", "");
 

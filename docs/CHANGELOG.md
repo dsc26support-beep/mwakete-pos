@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27 (complete Add product form, suggested categories)
+- Add product now has the category and picture in every edition, and the other Edit fields (cost price, second barcode, reorder level, unit, trade minimum, description, quantity discounts) under "More details".
+- Typing a product name suggests a category, for example "Sunday Shoes": Fashion & Beauty. Tap the suggestion to use it; nothing is set by itself. It learns from how the shop filed similar products, then uses a built-in word list. It works offline and sends nothing.
+- The Counter edition now also offers the Mwakete categories when editing a product (the list was empty there).
+
 ## 2026-12-27 (safer product removal, cards on phones)
 - Products: "Remove" no longer deletes at once. It shows an X in a circle; the X asks for confirmation, then removes the product. Past sales are kept.
 - "Edit" is a larger green button below the smaller red "Remove".

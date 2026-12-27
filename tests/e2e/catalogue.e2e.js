@@ -270,6 +270,113 @@ const PNG = Buffer.from(
     "the sale can still go through",
   );
 
+  console.log("Add product: suggested category, picture and more details");
+  for (const tier of ["counter", "retail"]) {
+    await page.evaluate(async (t) => {
+      await TierCore.setTier(POSDB, t);
+      await TierUI.apply();
+      await refresh();
+    }, tier);
+    await page.click('[data-view="products"]');
+    const F = "#productForm ";
+    const tip = page.locator(F + "[data-suggest-category]");
+    await page.fill(F + "[name=name]", "Sunday SHoes " + tier);
+    await tip.waitFor({ state: "visible" });
+    ok(
+      /Suggested: Fashion & Beauty/.test(await tip.innerText()) &&
+        (await page.inputValue(F + "[name=category]")) === "",
+      tier + ": a category is suggested from the name, not set",
+    );
+    await tip.click();
+    eq(
+      [await page.inputValue(F + "[name=category]"), await tip.isHidden()],
+      ["Fashion & Beauty", true],
+      tier + ": tapping it fills the box",
+    );
+    await page.fill(F + "[name=price]", "48");
+    await page.fill(F + "[name=stock]", "3");
+    await page.setInputFiles(F + "[name=imageFile]", {
+      name: "x.png",
+      mimeType: "image/png",
+      buffer: PNG,
+    });
+    await page.click("#productMore summary");
+    await page.fill(F + "[name=costPrice]", "20");
+    await page.fill(F + "[name=barcode]", "940001");
+    await page.fill(F + "[name=reorderLevel]", "2");
+    await page.selectOption(F + "[name=unit]", "pack");
+    await page.fill(F + "[name=description]", "Black leather");
+    await page.fill(F + "[name=qtyBreaks]", "10:5");
+    await page.fill(F + "[name=minQty]", "6");
+    await page.click(F + "button[type=submit]");
+    await page.waitForFunction(
+      (f) => document.querySelector(f).value === "",
+      F + "[name=name]",
+    );
+    const n = await page.evaluate(
+      async (t) =>
+        (await POSDB.all("products")).filter(
+          (p) => p.name === "Sunday SHoes " + t,
+        ),
+      tier,
+    );
+    eq(n.length, 1, tier + ": saved once");
+    const p = n[0];
+    eq(
+      [
+        p.category,
+        p.costPrice,
+        p.barcode,
+        p.reorderLevel,
+        p.unit,
+        p.description,
+        p.qtyBreaks,
+        p.minQty,
+        p.stock,
+      ],
+      [
+        "Fashion & Beauty",
+        20,
+        "940001",
+        2,
+        "pack",
+        "Black leather",
+        [{ qty: 10, pct: 5 }],
+        6,
+        3,
+      ],
+      tier + ": every detail is saved",
+    );
+    ok(
+      /^data:image\/jpeg/.test(p.image) && p.priceHistory === undefined,
+      tier + ": with its picture and no made-up price history",
+    );
+    ok(
+      (await page.locator("#categoryList option").count()) >= 16,
+      tier + ": the Mwakete categories are offered",
+    );
+  }
+  await page.fill('#productForm [name="name"]', "Zzyzx");
+  await page.waitForTimeout(300);
+  ok(
+    await page.isHidden("#productForm [data-suggest-category]"),
+    "an unknown name gets no guess",
+  );
+  await page.fill('#productForm [name="price"]', "1");
+  await page.setInputFiles('#productForm [name="imageFile"]', {
+    name: "x.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("not a picture"),
+  });
+  await page.click('#productForm button[type="submit"]');
+  await page.waitForTimeout(400);
+  eq(
+    await page.inputValue('#productForm [name="name"]'),
+    "Zzyzx",
+    "a broken picture saves nothing and keeps what was typed",
+  );
+  await page.evaluate(() => document.getElementById("productForm").reset());
+
   console.log("Remove takes two steps and a confirmation");
   await page.evaluate(async () => {
     cart = [];

@@ -147,3 +147,15 @@
 .product-list .p-act{grid-area:act;overflow:visible}
 .p-unit{display:inline}
 }
+
+/* Add product: suggested category and the folded extra details. */
+.product-form{align-items:start}
+.category-field{min-width:0}
+.product-form>.category-field,.product-form>.picture-field{grid-column:span 2}
+.product-form .suggest-button,.settings-form .suggest-button{height:auto;min-height:36px;margin-top:6px;padding:6px 12px;border:1px solid var(--blue-ink);border-radius:18px;background:#e7f0ff;color:var(--blue-ink);font:600 12px 'DM Sans',sans-serif;text-align:left;cursor:pointer}
+.suggest-button[hidden]{display:none}
+.product-form textarea{margin-top:6px}
+.product-form select{width:100%;margin-top:6px}
+.more-box{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:0 12px}
+.more-box summary{padding:12px 0;font-weight:600;cursor:pointer}
+.more-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding-bottom:12px}

@@ -73,7 +73,7 @@ const GuidesCore = (() => {
       description: "Products tab: name, price, opening stock, barcode or SKU.",
       steps: [
         "Open Products.",
-        "Enter the product name, price and opening stock. Barcode / SKU is optional.",
+        "Enter the product name, price and opening stock. Barcode / SKU and picture are optional. If a suggested category appears, tap it to use it.",
         "Tap Add product. It is saved on this device straight away.",
         "To remove a product, tap Remove in the product list, tap the X that appears, then confirm. Past sales are kept.",
       ],
