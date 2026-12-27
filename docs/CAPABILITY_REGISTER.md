@@ -112,7 +112,7 @@ This file is updated whenever a capability changes. Last full audit: 2026-11-25 
 | POS-082 | Bank EFTPOS/card recording | Verified | EFTPOS/card recorded, never verified (js/checkout.js; tests/checkout.test.js; e2e/checkout) |
 | POS-083 | Internet Banking recording | Verified | Internet banking recorded, never verified (js/checkout.js; tests/checkout.test.js; e2e/checkout) |
 | POS-084 | MPaisa recording | Verified | M-PAiSA recorded, never verified (js/checkout.js; tests/checkout.test.js; e2e/checkout) |
-| POS-085 | Split payments | Verified | up to 4 payment lines that must add up; rules validate (rules test) |
+| POS-085 | Split payments | Verified | two methods at the till, the second pays the rest (e2e checkout); the format and rules allow up to 4 lines that must add up (rules test) |
 | POS-086 | Partial payment recording | Verified | split payments plus account payments (e2e checkout, invoices) |
 | POS-087 | Payment validation | Verified | overpay, duplicates, unknown methods refused (unit) |
 | POS-088 | Payment method reporting | Verified | report by payment method on every period report, split sales spread across methods (e2e/analytics) |

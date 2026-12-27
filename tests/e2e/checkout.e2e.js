@@ -176,11 +176,29 @@ const eq = (a, b, m) => {
   console.log("Split: EFTPOS 5.00 + cash for the rest with change");
   await page.selectOption("#paymentMethod", "cash");
   await addTea();
-  await page.check("#splitOn");
-  await page.selectOption("#splitMethod", "eftpos");
+  ok(await page.isHidden("#splitBox"), "split fields are hidden for cash");
+  eq(await page.locator("#splitOn").count(), 0, "the old checkbox is gone");
+  await page.selectOption("#paymentMethod", "split");
+  ok(
+    await page.isVisible("#splitBox"),
+    "choosing Split payment shows the fields",
+  );
+  ok(await page.isHidden("#refRow"), "the single reference box is hidden");
+  await page.selectOption("#splitFirst", "eftpos");
+  await page.selectOption("#splitRest", "cash");
   await page.fill("#splitAmount", "5");
-  await page.fill("#splitRef", "EF-9");
+  eq(
+    await page.innerText("#splitLeft"),
+    "Left to pay: 7.50",
+    "the rest is filled in",
+  );
+  await page.fill("#splitFirstRef", "EF-9");
   await page.fill("#cashTendered", "10");
+  eq(
+    await page.innerText("#changeDue"),
+    "Change due: 2.50",
+    "change is on the cash part",
+  );
   await page.click("#checkout");
   await closeReceipt();
   s = await last();
@@ -195,24 +213,82 @@ const eq = (a, b, m) => {
     "eftpos 5.00 + cash part 7.50",
   );
   eq([s.tendered, s.change], [10, 2.5], "10.00 handed over, 2.50 change");
-  ok(!(await page.isChecked("#splitOn")), "split switch resets after the sale");
+  eq(
+    [
+      await page.inputValue("#paymentMethod"),
+      await page.inputValue("#splitAmount"),
+      await page.isHidden("#splitBox"),
+      await page.innerText("#checkout"),
+    ],
+    ["cash", "", true, "Complete cash sale"],
+    "back to cash after the sale",
+  );
+
+  console.log("Split with cash first, the rest by M-PAiSA");
+  await addTea();
+  await page.selectOption("#paymentMethod", "split");
+  await page.selectOption("#splitFirst", "cash");
+  eq(
+    await page.inputValue("#splitRest"),
+    "eftpos",
+    "picking the same method swaps them",
+  );
+  await page.selectOption("#splitRest", "mpaisa");
+  ok(await page.isHidden("#splitFirstRef"), "no reference box for cash");
+  await page.fill("#splitAmount", "4");
+  await page.fill("#splitRestRef", "MP-7");
+  await page.click("#checkout");
+  await closeReceipt();
+  s = await last();
+  eq(
+    s.payments,
+    [
+      { method: "mpaisa", amount: 8.5, reference: "MP-7" },
+      { method: "cash", amount: 4 },
+    ],
+    "cash 4.00 + M-PAiSA 8.50",
+  );
 
   console.log("Split that does not add up is refused");
   const n = (await sales()).length;
   await addTea();
-  await page.selectOption("#paymentMethod", "mpaisa");
-  await page.check("#splitOn");
-  await page.selectOption("#splitMethod", "eftpos");
-  await page.fill("#splitAmount", "99");
-  await page.click("#checkout");
-  await page.waitForTimeout(200);
-  eq((await sales()).length, n, "overpaying a split saves nothing");
-  await page.uncheck("#splitOn");
+  await page.selectOption("#paymentMethod", "split");
+  await page.selectOption("#splitFirst", "eftpos");
+  for (const v of ["", "99", "12.5"]) {
+    await page.fill("#splitAmount", v);
+    await page.click("#checkout");
+    await page.waitForTimeout(200);
+    eq((await sales()).length, n, `first amount "${v}" saves nothing`);
+  }
   await page.selectOption("#paymentMethod", "cash");
+
+  console.log("A shop that takes only cash is not offered a split");
+  const splitOff = () =>
+    page.evaluate(
+      () => document.querySelector('#paymentMethod [value="split"]').disabled,
+    );
+  const accept = (value) =>
+    page.evaluate(async (v) => {
+      await POSDB.put("settings", { key: "payMethods", value: v });
+      await CheckoutUI.applyMethods();
+    }, value);
+  await accept(["cash"]);
+  ok(await splitOff(), "no split with one method");
+  await accept(["cash", "mpaisa"]);
+  ok(!(await splitOff()), "split is back with two methods");
+  eq(
+    [
+      await page.inputValue("#splitFirst"),
+      await page.inputValue("#splitRest"),
+    ].sort(),
+    ["cash", "mpaisa"],
+    "only the accepted methods are chosen",
+  );
+  await accept(["cash", "eftpos", "internet_banking", "mpaisa", "other"]);
 
   console.log("Receipt shows payment lines and change");
   await page.click('[data-view="sales"]');
-  await page.click(".sale-row[data-sale-id]");
+  await page.locator(".sale-row[data-sale-id]").nth(1).click(); // the EFTPOS + cash split
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   const rtext = await page.innerText("#receiptBody");
   ok(

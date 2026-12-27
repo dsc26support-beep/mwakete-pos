@@ -158,6 +158,48 @@
     return res;
   }
 
+  /* Two-way split typed at the till: the cashier enters the first amount, the second method pays the rest.
+   * Either one can be cash. first: {method, amount, reference}, rest: {method, reference}.
+   * Returns {ok, rest, cashDue?, lines} where lines are ready for build(). */
+  function splitTwo(total, first, rest, tendered) {
+    const T = toMinor(total);
+    if (!Number.isFinite(T) || T < 0) return fail("Total is not valid.");
+    if (!METHODS[first?.method] || !METHODS[rest?.method])
+      return fail("Unknown payment method.");
+    if (first.method === rest.method)
+      return fail("Choose two different payment methods.");
+    const name = METHODS[first.method];
+    if (
+      first.amount === undefined ||
+      first.amount === null ||
+      first.amount === ""
+    )
+      return fail("Enter the amount paid by " + name + ".");
+    const a = toMinor(first.amount);
+    if (!Number.isFinite(a) || a <= 0)
+      return fail("Amount for " + name + " must be above zero.");
+    if (a >= T)
+      return fail(
+        "The first amount must be less than the total, so something is left for the second payment.",
+      );
+    const line = (l, minor) =>
+      l.method === "cash"
+        ? { method: "cash", tendered } // build() works out the cash part, its rounding and the change
+        : {
+            method: l.method,
+            amount: fromMinor(minor),
+            reference: l.reference,
+          };
+    const res = {
+      ok: true,
+      rest: fromMinor(T - a),
+      lines: [line(first, a), line(rest, T - a)],
+    };
+    if (first.method === "cash") res.cashDue = fromMinor(a);
+    if (rest.method === "cash") res.cashDue = fromMinor(T - a);
+    return res;
+  }
+
   /* Cash that stays in the drawer from a sale (net of change given). Works for old sales without `payments`. */
   function cashPortion(sale) {
     if (Array.isArray(sale?.payments)) {
@@ -297,6 +339,7 @@
     roundCash,
     STEPS,
     build,
+    splitTwo,
     cashPortion,
     methodTotals,
     describe,

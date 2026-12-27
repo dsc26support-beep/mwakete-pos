@@ -114,3 +114,8 @@
    break the alignment. */
 .product-form .check,.settings-form .check{display:flex;align-items:center;gap:8px}
 .product-form .check input,.settings-form .check input{width:auto;display:inline-block;margin:0;flex:0 0 auto;accent-color:var(--purple)}
+
+/* Payment details in the cart: full-width boxes, evenly spaced. */
+#tenderRow input,#refRow input,#splitBox input{width:100%}
+#splitBox input,#splitBox select{margin-bottom:8px}
+.split-left{margin:0 0 8px;font-weight:700}
