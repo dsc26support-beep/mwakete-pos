@@ -129,7 +129,10 @@ const POSSynchroniser = {
         const auditLog = (await POSDB.get("settings", "auditLog"))?.value || [];
         const saved = (await POSDB.get("settings", "auditSynced"))?.value;
         const business = FirebaseBackend.businessId();
-        auditMark = { business, hash: AuditSync.start(auditLog, saved, business) };
+        auditMark = {
+          business,
+          hash: AuditSync.start(auditLog, saved, business),
+        };
         auditSent = AuditSync.pending(auditLog, auditMark.hash);
       }
       const backend = useFirebase ? CloudBackend : GoogleBackend;
@@ -163,10 +166,8 @@ const POSSynchroniser = {
       });
       if (result && result.configured === false)
         throw Object.assign(
-          new Error(
-            "No cloud account or Google backend is set up, so sales stay on this device.",
-          ),
-          { noBackoff: true },
+          new Error("Your sales are saved on this device only."),
+          { noBackoff: true, needsSetup: true },
         );
       if (!result || !Array.isArray(result.acceptedIds))
         throw new Error(
@@ -191,8 +192,7 @@ const POSSynchroniser = {
           result.acceptedAudit,
           auditMark.hash,
         );
-        again =
-          hash !== auditMark.hash && auditSent.length === AuditSync.BATCH;
+        again = hash !== auditMark.hash && auditSent.length === AuditSync.BATCH;
         await POSDB.put("settings", {
           key: "auditSynced",
           value: { ...auditMark, hash, refused: !!result.auditDenied },
@@ -255,7 +255,8 @@ const POSSynchroniser = {
       if (typeof refresh === "function") await refresh();
     } catch (e) {
       // An error the person has to fix first (no backend, unverified email) is not retried on a timer.
-      if (e.noBackoff) setSyncUI("Sync needs attention", e.message);
+      if (e.noBackoff)
+        setSyncUI("Sync needs attention", e.message, e.needsSetup);
       else {
         setSyncUI(
           "Sync needs attention",
@@ -387,11 +388,29 @@ async function applyCloud(result, sentProducts, sentDeletes, CloudBackend) {
     rejectedProducts: (result.rejectedProducts || []).length,
   };
 }
-function setSyncUI(title, detail) {
+/* "Set Up Now": opens Business setup at the Cloud account form. */
+function openCloudSetup(e) {
+  e.preventDefault();
+  document.querySelector('.tab[data-view="setup"]')?.click();
+  document.getElementById("cloudPanel")?.scrollIntoView({ block: "start" });
+  document
+    .getElementById("cloudForm")
+    ?.elements.email.focus({ preventScroll: true });
+}
+function setSyncUI(title, detail, needsSetup) {
   const a = document.getElementById("syncStatus"),
     b = document.getElementById("syncDetail");
   if (a) a.textContent = title;
   if (b) b.textContent = detail;
+  if (b && needsSetup) {
+    const link = document.createElement("a");
+    link.id = "syncSetup";
+    link.className = "setup-link";
+    link.href = "#cloudPanel";
+    link.textContent = "Set Up Now";
+    link.addEventListener("click", openCloudSetup);
+    b.append(" ", link);
+  }
   // Finished runs (good or bad) are kept in a short history on the Setup screen.
   if (/^Sync (complete|needs attention)/.test(title) && window.PwaUI)
     PwaUI.logSync(title, detail);

@@ -119,3 +119,6 @@
 #tenderRow input,#refRow input,#splitBox input{width:100%}
 #splitBox input,#splitBox select{margin-bottom:8px}
 .split-left{margin:0 0 8px;font-weight:700}
+/* Link in the sync message, and room for the sticky top bar when it jumps to the form. */
+.setup-link{white-space:nowrap;color:#0b5cd5;text-decoration:underline;font-weight:700}
+#cloudPanel{scroll-margin-top:84px}
