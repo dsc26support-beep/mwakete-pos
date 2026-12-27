@@ -255,7 +255,7 @@ test("official guides do not claim unavailable features are active", () => {
   );
   assert.match(
     G.OFFICIAL_GUIDES.find((g) => g.id === "g-marketplace").steps[0],
-    /NOT active/,
+    /optional/,
   );
   assert.ok(
     !/verified payment/i.test(text) || /not verified|unverified/i.test(text),

@@ -1,17 +1,17 @@
 # handoff: customer-box (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-27 03:55 UTC
+generated: 2026-12-27 04:45 UTC
 goal: Small till UX fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. PR 39 (draft, v55, customer box + price lists): owner asked whether to merge. Merge ONLY on their explicit yes (mark ready, squash, check live serves v55).
+1. Help & guides PR (v56, branch claude/fervent-keller-xiys7z): merge only on owner yes. Then tell owner: mwakete.com Privacy Policy may need same 2 corrections (invoiced trade customers go to cloud; published product pictures go online).
 2. Credit: owner told to try Wholesale "On account" with made-up customers first (Accounts page warns ledger not production-ready). Loyalty/discounts: not built, plan first.
 3. PR 38 is dependabot's (deploy workflow bump), not ours; untouched.
 
 ## state
 - live: PR 36 (split payment in dropdown, "Set Up Now" link), PR 37 v54 (Remove -> X -> confirm, phone cards, full Add form, suggested category)
-- open: PR 39, branch claude/fervent-keller-xiys7z; preview https://mwakete-pos--pr-39-0jvt61c3.web.app; check-in scheduled 04:08 UTC
+- live: PR 39 v55 (customer box, price lists). Branch restarted from main.
 
 ## decisions
 - Customer box: owner thought "Walk-in only" was a fault; list was just empty. Search by name/phone + quick add at the till; Walk-in stays default (fast queue).
@@ -20,6 +20,7 @@ goal: Small till UX fixes the owner requests from screenshots of the live site; 
 - Price lists: owner is Wholesale. Could not price existing products; now Set prices sheet (percent fill, then by hand; js/price-sheet-ui.js) + boxes in Edit. Till box hidden with no lists. List price does not follow later base price changes (stated on screen).
 - Same person = same name AND phone; families share phones.
 - Credit exists in Wholesale (On account), owner now on Wholesale: check if enough before building. Not in Retail; customer details are device-only, so balances across tills need a design. No money rules without a plan.
+- Guides: tests/guides-current.test.js ties guide wording to button labels; update js/guides.js with every UI change.
 - Split: two methods, second pays the rest; cash first or last. Rules still allow 4 lines.
 - Remove needs X + confirm: one tap used to delete, also in the cloud on next sync.
 - Category SUGGEST only, tap to accept; shop's own filing first, then word list by marketplace id.
@@ -40,9 +41,8 @@ goal: Small till UX fixes the owner requests from screenshots of the live site; 
 - Merge to main auto-deploys the live site
 
 ## open-questions
-- Pack sizes + tax exempt can still only be set when adding a product, not in Edit: offer to owner
+- Pack sizes + tax exempt only settable when adding a product, not in Edit: offered to owner 2026-12-27, awaiting answer (matters if they sell cartons)
 - Price list names are device-only; other tills do not get them
-- Merge PR 39?
 - Kiribati words babai, kamaimai, tibuta: owner to confirm / add more
 - Owner had 2 sales waiting to sync, no cloud account set up yet
 - Older backlog: .handoff/20261125-0900-capability-checklist.md (may be stale)
