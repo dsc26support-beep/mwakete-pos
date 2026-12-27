@@ -1,0 +1,36 @@
+# Workflows and deploy tools are pinned to exact versions, so nothing new runs with
+# deploy rights by itself. Once a month this opens a pull request with the updates:
+# read what changed, let the checks pass, then merge.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      all:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /.github/deploy-tools
+    schedule:
+      interval: monthly
+    groups:
+      all:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /tests/rules
+    schedule:
+      interval: monthly
+    groups:
+      all:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /tests/a11y
+    schedule:
+      interval: monthly
+    groups:
+      all:
+        patterns: ['*']
