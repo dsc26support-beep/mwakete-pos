@@ -11,7 +11,7 @@ goal: Small till UX fixes the owner requests from screenshots of the live site; 
 
 ## state
 - done, live (PR 36, v53): split payment in the payment dropdown; "Set Up Now" sync link
-- done (PR 37, v54): owner said "Merge PR 37"; this note is committed just before that merge. Check: live service-worker.js shows v54
+- done (PR 37, v54): merged as 90018af; live site checked, serves v54
   - product Remove -> X -> confirm; green Edit below; product cards on phones
   - Add form: category + picture in all editions, other Edit fields under "More details"; category suggested from name
 
@@ -39,7 +39,7 @@ goal: Small till UX fixes the owner requests from screenshots of the live site; 
 - mwakete-pos.web.app allowed in Default environment; gstatic/mwakete.com blocked, harmless in tests
 
 ## git
-- branch claude/fervent-keller-xiys7z: merged after this note; restart from main for new work
+- branch claude/fervent-keller-xiys7z: merged; restart from main for new work
 
 ## open-questions
 - Kiribati words babai, kamaimai, tibuta: owner to confirm / add more
