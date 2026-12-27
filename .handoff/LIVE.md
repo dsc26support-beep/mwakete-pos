@@ -1,11 +1,11 @@
 # handoff: customer-box (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-27 04:20 UTC
+generated: 2026-12-27 04:45 UTC
 goal: Small till UX fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. No open build work. PR 39 merged (f30b5d5), live site checked: v55. Wait for the next request.
+1. Help & guides PR (v56, branch claude/fervent-keller-xiys7z): merge only on owner yes. Then tell owner: mwakete.com Privacy Policy may need same 2 corrections (invoiced trade customers go to cloud; published product pictures go online).
 2. Credit: owner told to try Wholesale "On account" with made-up customers first (Accounts page warns ledger not production-ready). Loyalty/discounts: not built, plan first.
 3. PR 38 is dependabot's (deploy workflow bump), not ours; untouched.
 
@@ -20,6 +20,7 @@ goal: Small till UX fixes the owner requests from screenshots of the live site; 
 - Price lists: owner is Wholesale. Could not price existing products; now Set prices sheet (percent fill, then by hand; js/price-sheet-ui.js) + boxes in Edit. Till box hidden with no lists. List price does not follow later base price changes (stated on screen).
 - Same person = same name AND phone; families share phones.
 - Credit exists in Wholesale (On account), owner now on Wholesale: check if enough before building. Not in Retail; customer details are device-only, so balances across tills need a design. No money rules without a plan.
+- Guides: tests/guides-current.test.js ties guide wording to button labels; update js/guides.js with every UI change.
 - Split: two methods, second pays the rest; cash first or last. Rules still allow 4 lines.
 - Remove needs X + confirm: one tap used to delete, also in the cloud on next sync.
 - Category SUGGEST only, tap to accept; shop's own filing first, then word list by marketplace id.
