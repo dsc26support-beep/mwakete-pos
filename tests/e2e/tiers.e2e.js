@@ -168,7 +168,7 @@ const eq = (a, b, msg) => {
     '[data-view="customers"]',
     '[data-view="reports"]',
     "#discountType",
-    "#saleCustomer",
+    "#customerSearch",
     "#lowStockList",
   ])
     ok(
@@ -332,7 +332,11 @@ const eq = (a, b, msg) => {
     "an invalid discount blocks the sale (nothing saved)",
   );
   await page.fill("#discountValue", "10");
-  await page.selectOption("#saleCustomer", { label: "Amy <b>Tui</b>" });
+  await page.selectOption(
+    "#saleCustomer",
+    { label: "Amy <b>Tui</b>" },
+    { force: true },
+  );
   await page.click("#checkout");
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   const receipt = await page.locator("#receiptBody").innerText();

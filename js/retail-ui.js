@@ -48,6 +48,7 @@ const RetailUI = (() => {
         .map((c) => `<option value="${R.esc(c.id)}">${R.esc(c.name)}</option>`)
         .join("");
     if (customers.some((c) => c.id === keep)) sel.value = keep;
+    CustomerPickerUI.setCustomers(customers);
     $("reportBody").innerHTML = R.reportHtml(
       R.salesReport(sales, products),
       cur?.value || "",
@@ -59,6 +60,7 @@ const RetailUI = (() => {
   // Called by renderCart(): show the discounted total without changing the cart itself.
   function afterCart(cart) {
     lastCart = cart || [];
+    CustomerPickerUI.show(); // a quote, a finished sale or a held sale may have changed the customer
     const row = $("discountRow"),
       note = $("discountNote");
     if (!T.has(tier, "discounts")) return row.classList.add("hidden");
@@ -213,6 +215,7 @@ const RetailUI = (() => {
   }
 
   async function init() {
+    CustomerPickerUI.init();
     ["discountType", "discountValue"].forEach((id) =>
       $(id).addEventListener("input", () => afterCart(lastCart)),
     );

@@ -190,6 +190,7 @@ const CheckoutUI = (() => {
     if (!a.ok) return toast(a.error);
     held = a.list;
     await saveHeld();
+    if ($("saleCustomer")) $("saleCustomer").value = ""; // the next sale is for someone else
     hooks.setCart([]);
     hooks.render();
     toast("Sale put on hold (" + held.length + " held).");
@@ -221,6 +222,12 @@ const CheckoutUI = (() => {
     const r = C.resumeLines(h, prods);
     held = C.removeHold(held, id);
     await saveHeld();
+    // The customer comes back with the sale (Walk-in if they were removed meanwhile).
+    const sel = $("saleCustomer");
+    if (sel)
+      sel.value = [...sel.options].some((o) => o.value === h.customerId)
+        ? h.customerId
+        : "";
     hooks.setCart(r.lines);
     hooks.render();
     $("heldPanel").classList.add("hidden");

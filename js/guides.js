@@ -202,7 +202,8 @@ const GuidesCore = (() => {
       description:
         "Customers tab, sales by day, category, top products, stock value.",
       steps: [
-        "Open Customers and add a name. Phone and note are optional.",
+        "Open Customers and add a name. Phone and note are optional. Or add one during a sale: tap the Customer box, then + New customer.",
+        "At the till, type part of a name or phone number in the Customer box and tap the match. Leave it empty for Walk-in, a customer with no name.",
         "Customers are saved on this device only. Names and phone numbers are not synchronised. Only an anonymous ID is attached to a sale.",
         "Open Reports to see sales by day, by category, top products and stock value.",
         "Reports are worked out from sales saved on this device. They are not the cloud ledger and may differ from your Google backend.",
@@ -329,8 +330,7 @@ const GuidesCore = (() => {
       category: "security",
       title: "Using Mwakete POS: the rules",
       subtitle: "What is free, what you are responsible for",
-      description:
-        "Plain-language terms for shops and staff using the POS.",
+      description: "Plain-language terms for shops and staff using the POS.",
       steps: [
         "Free: the till is free for Mwakete sellers. No card, no subscription, no setup fee. A sale in the POS is not a sale on the Mwakete marketplace, and Mwakete takes no commission on it.",
         "Your records are yours. You are responsible for entering them correctly, for the customer details you record, and for following the law that applies to your business.",

@@ -101,6 +101,7 @@ const eq = (a, b, m) => {
     await page.selectOption(
       "#saleCustomer",
       customerLabel ? { label: customerLabel } : { value: "" },
+      { force: true },
     );
     for (const c of cards)
       await page

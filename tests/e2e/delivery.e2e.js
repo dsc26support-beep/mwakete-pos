@@ -90,7 +90,7 @@ const eq = (a, b, m) => {
   });
   await page.click('[data-view="sale"]');
   await page.click('[data-add="p1"]');
-  await page.selectOption("#saleCustomer", "c1");
+  await page.selectOption("#saleCustomer", "c1", { force: true });
   await page.click("#checkout");
   await page.waitForTimeout(300);
   if (await page.locator("#receiptPanel:not(.hidden)").count())

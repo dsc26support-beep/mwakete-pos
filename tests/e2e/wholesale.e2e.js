@@ -328,7 +328,11 @@ const eq = (a, b, m) => {
 
   console.log("Till: trade pricing, packs, barcode");
   await page.click('[data-view="sale"]');
-  await page.selectOption("#saleCustomer", { label: "Moote Trading" });
+  await page.selectOption(
+    "#saleCustomer",
+    { label: "Moote Trading" },
+    { force: true },
+  );
   await page.waitForFunction(
     (id) => document.getElementById("salePriceList").value === id,
     listId,

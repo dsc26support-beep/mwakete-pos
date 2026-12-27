@@ -159,3 +159,15 @@
 .more-box{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:0 12px}
 .more-box summary{padding:12px 0;font-weight:600;cursor:pointer}
 .more-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding-bottom:12px}
+
+/* Customer box at the till: search, matches, new customer. */
+.picker{position:relative}
+.picker input,.picker-new input{width:100%;margin-top:6px}
+.picker-list{position:absolute;z-index:20;left:0;right:0;top:100%;margin-top:4px;max-height:264px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(14,39,72,.18)}
+.picker-option{padding:12px 14px;min-height:44px;cursor:pointer;overflow-wrap:anywhere}
+.picker-option small{color:var(--muted);margin-left:6px}
+.picker-option[aria-selected=true],.picker-option:hover{background:#e7f0ff}
+.picker-add{color:var(--blue-ink);font-weight:700;border-top:1px solid var(--line)}
+#customerMore:empty{display:none}
+.picker-new{margin-top:8px}
+.picker-new .field-label{margin-top:6px}

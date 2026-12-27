@@ -64,8 +64,21 @@
             <p id="discountNote" class="hint hidden"></p>
           </div>
           <div data-feature="customers" class="retail-box hidden">
-            <label class="field-label" for="saleCustomer">Customer (optional)</label>
-            <select id="saleCustomer"><option value="">Walk-in</option></select>
+            <label class="field-label" for="customerSearch">Customer (optional)</label>
+            <select id="saleCustomer" hidden aria-hidden="true" tabindex="-1"><option value="">Walk-in</option></select>
+            <div class="picker">
+              <input id="customerSearch" role="combobox" aria-expanded="false" aria-controls="customerOptions" aria-autocomplete="list" autocomplete="off" maxlength="80" placeholder="Walk-in (no name)">
+              <div id="customerOptions" class="picker-list hidden" role="listbox" aria-label="Customers"></div>
+            </div>
+            <p id="customerMore" class="hint" role="status"></p>
+            <div id="customerNew" class="packs-box picker-new hidden" role="group" aria-label="New customer">
+              <label class="field-label" for="newCustomerName">New customer's name</label>
+              <input id="newCustomerName" maxlength="80" autocomplete="off">
+              <label class="field-label" for="newCustomerPhone">Phone (optional)</label>
+              <input id="newCustomerPhone" type="tel" maxlength="20" autocomplete="off" placeholder="+686 …">
+              <p class="hint">Saved on this device only. Ask before you save someone's details.</p>
+              <div class="inline"><button id="newCustomerSave" class="button primary" type="button">Save and choose</button><button id="newCustomerCancel" class="button secondary" type="button">Cancel</button></div>
+            </div>
           </div>
           <div data-feature="priceTiers" class="retail-box hidden">
             <label class="field-label" for="salePriceList">Price list</label>
@@ -858,6 +871,7 @@
   <script src="./js/quotes-ui.js"></script>
   <script src="./js/purchasing-ui.js"></script>
   <script src="./js/tier-ui.js"></script>
+  <script src="./js/customer-picker-ui.js"></script>
   <script src="./js/retail-ui.js"></script>
   <script src="./js/guides.js"></script>
   <script src="./js/help.js"></script>
