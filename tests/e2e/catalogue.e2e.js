@@ -62,7 +62,12 @@ const PNG = Buffer.from(
     )
       errors.push(m.text());
   });
-  page.on("dialog", (d) => d.accept());
+  const dialogs = [];
+  let answer = true;
+  page.on("dialog", (d) => {
+    dialogs.push(d.message());
+    answer ? d.accept() : d.dismiss();
+  });
   await page.goto(base + "/");
   await page.waitForSelector("#year");
   await page.evaluate(async () => {
@@ -264,6 +269,171 @@ const PNG = Buffer.from(
     7,
     "the sale can still go through",
   );
+
+  console.log("Add product: suggested category, picture and more details");
+  for (const tier of ["counter", "retail"]) {
+    await page.evaluate(async (t) => {
+      await TierCore.setTier(POSDB, t);
+      await TierUI.apply();
+      await refresh();
+    }, tier);
+    await page.click('[data-view="products"]');
+    const F = "#productForm ";
+    const tip = page.locator(F + "[data-suggest-category]");
+    await page.fill(F + "[name=name]", "Sunday SHoes " + tier);
+    await tip.waitFor({ state: "visible" });
+    ok(
+      /Suggested: Fashion & Beauty/.test(await tip.innerText()) &&
+        (await page.inputValue(F + "[name=category]")) === "",
+      tier + ": a category is suggested from the name, not set",
+    );
+    await tip.click();
+    eq(
+      [await page.inputValue(F + "[name=category]"), await tip.isHidden()],
+      ["Fashion & Beauty", true],
+      tier + ": tapping it fills the box",
+    );
+    await page.fill(F + "[name=price]", "48");
+    await page.fill(F + "[name=stock]", "3");
+    await page.setInputFiles(F + "[name=imageFile]", {
+      name: "x.png",
+      mimeType: "image/png",
+      buffer: PNG,
+    });
+    await page.click("#productMore summary");
+    await page.fill(F + "[name=costPrice]", "20");
+    await page.fill(F + "[name=barcode]", "940001");
+    await page.fill(F + "[name=reorderLevel]", "2");
+    await page.selectOption(F + "[name=unit]", "pack");
+    await page.fill(F + "[name=description]", "Black leather");
+    await page.fill(F + "[name=qtyBreaks]", "10:5");
+    await page.fill(F + "[name=minQty]", "6");
+    await page.click(F + "button[type=submit]");
+    await page.waitForFunction(
+      (f) => document.querySelector(f).value === "",
+      F + "[name=name]",
+    );
+    const n = await page.evaluate(
+      async (t) =>
+        (await POSDB.all("products")).filter(
+          (p) => p.name === "Sunday SHoes " + t,
+        ),
+      tier,
+    );
+    eq(n.length, 1, tier + ": saved once");
+    const p = n[0];
+    eq(
+      [
+        p.category,
+        p.costPrice,
+        p.barcode,
+        p.reorderLevel,
+        p.unit,
+        p.description,
+        p.qtyBreaks,
+        p.minQty,
+        p.stock,
+      ],
+      [
+        "Fashion & Beauty",
+        20,
+        "940001",
+        2,
+        "pack",
+        "Black leather",
+        [{ qty: 10, pct: 5 }],
+        6,
+        3,
+      ],
+      tier + ": every detail is saved",
+    );
+    ok(
+      /^data:image\/jpeg/.test(p.image) && p.priceHistory === undefined,
+      tier + ": with its picture and no made-up price history",
+    );
+    ok(
+      (await page.locator("#categoryList option").count()) >= 16,
+      tier + ": the Mwakete categories are offered",
+    );
+  }
+  await page.fill('#productForm [name="name"]', "Zzyzx");
+  await page.waitForTimeout(300);
+  ok(
+    await page.isHidden("#productForm [data-suggest-category]"),
+    "an unknown name gets no guess",
+  );
+  await page.fill('#productForm [name="price"]', "1");
+  await page.setInputFiles('#productForm [name="imageFile"]', {
+    name: "x.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("not a picture"),
+  });
+  await page.click('#productForm button[type="submit"]');
+  await page.waitForTimeout(400);
+  eq(
+    await page.inputValue('#productForm [name="name"]'),
+    "Zzyzx",
+    "a broken picture saves nothing and keeps what was typed",
+  );
+  await page.evaluate(() => document.getElementById("productForm").reset());
+
+  console.log("Remove takes two steps and a confirmation");
+  await page.evaluate(async () => {
+    cart = [];
+    for (const id of ["rm1", "rm2"])
+      await POSDB.put("products", {
+        id,
+        name: "Zed " + id,
+        price: 1,
+        stock: 1,
+        sku: "",
+        updatedAt: 1,
+      });
+    await refresh();
+  });
+  await page.click('[data-view="products"]');
+  const row = (id) =>
+    page.locator("#productTable tr", {
+      has: page.locator(`[data-edit="${id}"]`),
+    });
+  const has = (id) =>
+    page.evaluate(async (x) => !!(await POSDB.get("products", x)), id);
+  const x1 = row("rm1").locator("[data-delete]");
+  dialogs.length = 0;
+  ok(await x1.isHidden(), "the X is hidden at first");
+  await row("rm1").locator("[data-ask-remove]").click();
+  ok(await x1.isVisible(), "Remove shows the X");
+  ok((await has("rm1")) && !dialogs.length, "Remove alone deletes nothing");
+  await row("rm2").locator("[data-ask-remove]").click();
+  ok(await x1.isHidden(), "only one X is open at a time");
+  await row("rm1").locator("[data-ask-remove]").click();
+  answer = false;
+  await x1.click();
+  await page.waitForTimeout(200);
+  ok(/Remove Zed rm1\?/.test(dialogs[0]), "the X asks first, by name");
+  ok(await has("rm1"), "Cancel keeps the product");
+  answer = true;
+  await x1.click();
+  await page.waitForTimeout(300);
+  ok(!(await has("rm1")), "OK removes it");
+  ok(await has("rm2"), "and nothing else");
+
+  console.log("Product cards on a phone");
+  await page.setViewportSize({ width: 360, height: 740 });
+  const m = await page.evaluate(() => {
+    const t = document.getElementById("productTable");
+    const r = t.querySelector('[data-edit="rm2"]').closest("tr");
+    const e = r.querySelector("[data-edit]").getBoundingClientRect();
+    const d = r.querySelector("[data-ask-remove]").getBoundingClientRect();
+    return {
+      sideways: t.scrollWidth > t.clientWidth,
+      gap: e.top - d.bottom,
+      inside: e.right <= innerWidth,
+      tall: e.height,
+    };
+  });
+  ok(!m.sideways && m.inside, "nothing is cut off or scrolls sideways");
+  ok(m.gap >= 8 && m.tall >= 40, "Edit is below Remove with a clear gap");
 
   eq(errors, [], "no page errors");
   await browser.close();

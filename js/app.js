@@ -271,6 +271,14 @@ document.addEventListener("click", async (e) => {
   const del = e.target.closest("[data-delete]");
   if (del) {
     const gone = products.find((x) => x.id === del.dataset.delete);
+    if (
+      !confirm(
+        "Remove " +
+          (gone ? gone.name : "this product") +
+          "? This cannot be undone. Past sales are kept.",
+      )
+    )
+      return;
     await POSDB.remove("products", del.dataset.delete);
     if (window.Audit)
       Audit.log("product-remove", gone ? gone.name : del.dataset.delete);
@@ -301,9 +309,19 @@ document.addEventListener("click", async (e) => {
     $("view-" + tab.dataset.view).classList.remove("hidden");
   }
 });
+let addingProduct = false; // a second tap while the picture is read must not add the product twice
 $("productForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const f = new FormData(e.currentTarget),
+  if (addingProduct) return;
+  addingProduct = true;
+  try {
+    await addProduct(e.target);
+  } finally {
+    addingProduct = false;
+  }
+});
+async function addProduct(form) {
+  const f = new FormData(form),
     name = String(f.get("name")).trim(),
     price = Number(f.get("price")),
     stock = Number(f.get("stock"));
@@ -317,7 +335,7 @@ $("productForm").addEventListener("submit", async (e) => {
     return toast("Check product details.");
   const ex = window.RetailUI ? RetailUI.productExtras(f) : {};
   if (!ex) return;
-  await POSDB.put("products", {
+  let product = {
     id: uid(),
     name,
     price,
@@ -325,11 +343,16 @@ $("productForm").addEventListener("submit", async (e) => {
     sku: String(f.get("sku") || "").trim(),
     updatedAt: Date.now(),
     ...ex,
-  });
-  $("productForm").reset();
+  };
+  if (window.CatalogueUI)
+    product = await CatalogueUI.completeNew(product, form);
+  if (!product) return;
+  await POSDB.put("products", product);
+  form.reset();
   await refresh();
+  if (window.CatalogueUI) CatalogueUI.afterAdd(form);
   toast("Product saved on this device.");
-});
+}
 async function doCheckout() {
   if (!cart.length) return;
   if (typeof CloudUI !== "undefined" && !CloudUI.canSell())
@@ -423,7 +446,9 @@ $("paymentMethod").addEventListener("change", renderCart);
 $("settingsForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = new FormData(e.currentTarget);
-  const oldName = String((await POSDB.get("settings", "businessName"))?.value || "");
+  const oldName = String(
+    (await POSDB.get("settings", "businessName"))?.value || "",
+  );
   await POSDB.put("settings", {
     key: "businessName",
     value: String(f.get("businessName")).trim(),
@@ -497,7 +522,7 @@ window.addEventListener("offline", connection);
   // the product screens so the category box shows it. Never blocks startup.
   if (window.MarketplaceCategories)
     MarketplaceCategories.refresh()
-      .then(() => (window.RetailUI ? RetailUI.render() : null))
+      .then(() => renderProductTable())
       .catch(() => {});
   // The edition is read first, so the right screens show from the first moment (also after an offline reload).
   await TierUI.init();

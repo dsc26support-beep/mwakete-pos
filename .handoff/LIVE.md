@@ -1,35 +1,48 @@
-# handoff: firebase-phase-a (LIVE)
+# handoff: products-and-checkout-ux
 project: mwakete-pos
 type: code
-generated: 2026-12-26 05:20
-goal: Build Firebase Phase A — central multi-tenant vendor onboarding + stock on Firestore, FREE Spark only (no Blaze/Functions/new project). Spec: dsc26support-beep/simple-kiri-shop docs/firebase-phase-a-onboarding.md. Done = A1-A5 behind a default-OFF flag, emulator rule tests + unit tests green, draft PR open, do NOT enable for any real vendor.
+generated: 2026-12-27 02:56 UTC
+goal: Small till UX fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. PENDING USER DECISION: keep watching PR #24 vs unsubscribe now. Build is done; user asked "is this series done" — I explained the notification stream is just another session's repeated main-merges re-firing the preview deploy, and offered to unsubscribe. Await their pick before changing subscription.
-2. If woken: re-read PR at head, run BOTH suites (CI only deploys hosting, never runs tests), fix forward if red. ANOTHER claude session keeps merging advanced main into this branch (stock-sync, photos, refunds, shared stock, receipt printing, pairing) — each wake I ff-merge + re-verify; only push if red. Head eaf77bc (9 commits) NOT yet re-verified by me (its CI was mid-flight / mergeable_state unstable = non-blocking check pending, not a conflict).
-3. To run the owner's-shop pilot, ADMIN (admin@mwakete.com, owns GCP project) must: deploy firestore.rules + create one owner-invite doc (both free). See PR body + README "Firebase Phase A".
+1. No open build work. Wait for the owner's next request.
+2. If owner sends Kiribati product words + categories: add to WORDS in js/category-suggest.js, extend tests/category-suggest.test.js, bump cache.
+3. If owner reports a phone problem with photo upload, Remove/X or split sale: reproduce first; none was tried on a real device.
 
 ## state
-- COMPLETE. Branch claude/firebase-phase-a-17982466164048 @ eaf77bc (local==remote after ff). Draft PR #24: https://github.com/dsc26support-beep/mwakete-pos/pull/24. Last head I ran suites on: 30313a5 (green).
-- A1: stores/** + invites/** added to firestore.rules (businesses/** untouched). A2: js/integrations/firestore.js FirestoreBackend behind sync.js seam, DEFAULT OFF + reversible. A3: claimInvite(code). A4: transactional stock decrement (idempotent, clamp 0). A5: enablePilot/disablePilot + README/SECURITY.md.
-- 4th commit "Merge main into Phase A" pushed by ANOTHER claude session (brought stock-sync/photos/refunds from advanced main); merged clean, verified green.
-
-## verified (actual, this session)
-- npm test: 499/499 pass (grew as main merged in: 455 -> 485 -> 499). Emulator rules: 66/66 pass. Re-verified at each new head.
-- Phase A integration survived merge: sync.js CloudBackend, service-worker firestore.js precache (now v48), index.html script tag all present.
+- done, live (PR 36, v53): split payment in the payment dropdown; "Set Up Now" sync link
+- done (PR 37, v54): owner said "Merge PR 37"; this note is committed just before that merge. Check: live service-worker.js shows v54
+  - product Remove -> X -> confirm; green Edit below; product cards on phones
+  - Add form: category + picture in all editions, other Edit fields under "More details"; category suggested from name
 
 ## decisions
-- FREE/Spark only; no Blaze hit. Reused existing mwakete-pos Firebase config; did NOT touch Apps Script hub-push signer (Phase B).
-- Vendor identity = admin-issued invite codes (not open sign-up). Pilot = owner's own shop first.
-- Isolation = whole boundary (rules). Admin@mwakete.com read-all, NO blanket write. Store create gated by owner-invite; ownerUid immutable (no seizure). Sales append-only/idempotent; stock never negative.
-- Payments + businesses/** "extra" ledgers NOT synced by Phase A stores backend (stay pending, Phase B).
-- Could NOT message parent: no reachable peer / no send_message tool exposed. Status in PR + transcript.
+- Split: checkbox removed, two methods, second pays the rest; cash first or last. Saved format unchanged; rules still allow 4 lines.
+- Sync text "Your sales are saved on this device only. Set Up Now" -> #cloudPanel. Owner cut the second sentence.
+- Remove: X appears only after tapping Remove, then asks. Why: buttons too close on mobile; one tap deleted at once, and in the cloud on next sync.
+- Cards under 740px, same buttons on computer: table was cut off; one layout for staff.
+- Category SUGGEST only, tap to accept; rejected: auto-fill. Shop's own filing first, then word list keyed by marketplace id (renamed labels follow). Offline, sends nothing.
+- Category list rendered in catalogue-ui.js, not retail-ui.js: Counter edition had an empty list.
+- Reorder level moved into "More details" (owner chose "everything in Edit", folded).
+- Working style: clarifying questions before builds, short plan, plain language.
+
+## verified
+- works: unit 559/559; 29 offline browser suites; axe scan
+- unverified: firebase emulator suites (firebase-cloud.e2e.js edited for new remove steps, never run); real phone/till
 
 ## gotchas
-- firebase-tools@latest needs JDK 25+; sandbox has JDK 21 -> verify rules with: cd tests/rules && npx -y firebase-tools@13.35.1 emulators:exec --only firestore --project demo-mwakete-pos "node --test *.test.js". Committed package.json keeps @latest (correct for real CI).
-- Bash hook: <=10 statements, <=500 chars, no inline node/py -c, no heredocs. Formatter rewrites after Write -> Read before Edit.
-- service-worker CACHE pinned by tests (don't bump arbitrarily); every index.html <script> must be in FILES (PWA test enforces).
-- Can't reach script.google.com / mwakete-pos.web.app from sandbox -> emulator + Actions deploy only.
+- Bash hook: <=10 separators, <=500 chars -> script files
+- Cache version asserted in tests/mwakete-push.frontend.test.js: bump with service-worker.js
+- New js file needs index.html script tag + service-worker FILES
+- a11y test needs axe-core on NODE_PATH (not in repo)
+- brandsync + a11y suites can fail when run in parallel; rerun alone before blaming a change
+- Merge to main auto-deploys the live site
+- mwakete-pos.web.app allowed in Default environment; gstatic/mwakete.com blocked, harmless in tests
+
+## git
+- branch claude/fervent-keller-xiys7z: merged after this note; restart from main for new work
 
 ## open-questions
-- Pilot not yet run (needs admin to deploy rules + create invite). Do NOT enable for a real vendor until isolation re-verified on pilot.
+- Kiribati words babai, kamaimai, tibuta: owner to confirm / add more
+- Owner had 2 sales waiting to sync, no cloud account set up yet
+- Older backlog: .handoff/20261125-0900-capability-checklist.md (may be stale)
+- Firebase Phase A pilot (PR 24, default OFF): admin must deploy firestore.rules + create owner invite; notes in git history of .handoff/LIVE.md

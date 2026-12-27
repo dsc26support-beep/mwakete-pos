@@ -43,6 +43,52 @@ const CatalogueUI = (() => {
       : "";
   }
 
+  /* The category box offers the Mwakete MARKETPLACE categories first (so a POS item tags onto the same list
+   * shoppers browse, and the Integration Hub can match it), then any other wording this shop already uses. */
+  const marketplace = () =>
+    window.MarketplaceCategories ? MarketplaceCategories.pickable() : [];
+  function renderCategoryList() {
+    const mkt = marketplace().map((c) => c.label);
+    $("categoryList").innerHTML = [
+      ...mkt,
+      ...K.categories(all).filter((c) => !mkt.includes(c)),
+    ]
+      .map((c) => `<option value="${esc(c)}"></option>`)
+      .join("");
+  }
+
+  /* "Suggested: Fashion & Beauty" under the category box while it is empty. Nothing is set until it is tapped. */
+  function suggestCategory(form) {
+    const f = form.elements;
+    const b = form.querySelector("[data-suggest-category]");
+    const label =
+      window.CategorySuggest && !f.category.value.trim()
+        ? CategorySuggest.suggest(f.name.value, {
+            products: all.filter((p) => p !== editing),
+            categories: marketplace(),
+          })
+        : "";
+    b.hidden = !label;
+    b.dataset.suggestCategory = label;
+    b.textContent = label ? "Suggested: " + label + " (tap to use)" : "";
+  }
+  function bindSuggest(form) {
+    const f = form.elements;
+    let timer;
+    f.name.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => suggestCategory(form), 150);
+    });
+    f.category.addEventListener("input", () => suggestCategory(form));
+    form
+      .querySelector("[data-suggest-category]")
+      .addEventListener("click", (e) => {
+        f.category.value = e.currentTarget.dataset.suggestCategory;
+        suggestCategory(form);
+        f.category.focus();
+      });
+  }
+
   function renderSummary() {
     const out = all.filter((p) => K.availability(p) === "out").length;
     const low = all.filter((p) => K.availability(p) === "low").length;
@@ -67,10 +113,10 @@ const CatalogueUI = (() => {
     for (const id of [...selected])
       if (!all.some((p) => p.id === id)) selected.delete(id);
     $("productTable").innerHTML = list.length
-      ? `<table><thead><tr><th><span class="sr-only">Select</span></th><th>Product</th><th>SKU / barcode</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody>${shown
+      ? `<table class="product-list"><thead><tr><th><span class="sr-only">Select</span></th><th>Product</th><th>SKU / barcode</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody>${shown
           .map((p) => {
             const a = K.availability(p);
-            return `<tr><td data-owner-only><input type="checkbox" data-sel="${esc(p.id)}" aria-label="Select ${esc(p.name)}"${selected.has(p.id) ? " checked" : ""}></td><td>${K.validImage(p.image) ? `<img class="thumb" src="${esc(p.image)}" alt="">` : ""}${esc(p.name)}${p.unit && p.unit !== "each" ? ` <small>per ${esc(p.unit)}</small>` : ""}</td><td>${esc(p.sku || "—")}</td><td>${fmt(p.price)}</td><td>${esc(p.stock)}</td><td>${a === "available" ? "" : `<span class="badge ${a}">${K.AVAIL_LABEL[a]}</span>`}</td><td data-owner-only><button class="text-button" data-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">Edit</button> <button class="text-button" data-delete="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">Remove</button></td></tr>`;
+            return `<tr><td class="p-sel" data-owner-only><input type="checkbox" data-sel="${esc(p.id)}" aria-label="Select ${esc(p.name)}"${selected.has(p.id) ? " checked" : ""}></td><td class="p-name">${K.validImage(p.image) ? `<img class="thumb" src="${esc(p.image)}" alt="">` : ""}${esc(p.name)}${p.unit && p.unit !== "each" ? ` <small>per ${esc(p.unit)}</small>` : ""}</td><td class="p-sku${p.sku ? "" : " p-none"}">${esc(p.sku || "—")}</td><td class="p-price">${fmt(p.price)}</td><td class="p-stock">${esc(p.stock)}<span class="p-unit"> in stock</span></td><td class="p-status">${a === "available" ? "" : `<span class="badge ${a}">${K.AVAIL_LABEL[a]}</span>`}</td><td class="p-act" data-owner-only><div class="p-buttons"><div class="p-remove"><button class="remove-button" type="button" data-ask-remove aria-expanded="false" aria-label="Remove ${esc(p.name)}">Remove</button><button class="remove-x" type="button" data-delete="${esc(p.id)}" aria-label="Confirm: remove ${esc(p.name)}" hidden>×</button></div><button class="edit-button" type="button" data-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">Edit</button></div></td></tr>`;
           })
           .join(
             "",
@@ -83,6 +129,7 @@ const CatalogueUI = (() => {
   function render(products) {
     all = products || [];
     renderFilters();
+    renderCategoryList();
     renderSummary();
     renderTable();
   }
@@ -119,6 +166,54 @@ const CatalogueUI = (() => {
     });
   }
 
+  const unitOptions = () =>
+    K.UNITS.map((u) => `<option value="${u}">${u}</option>`).join("");
+  // Selling below the cost the owner entered is allowed, but never by accident.
+  const costOk = (p) =>
+    !K.belowCost(p.price, p.costPrice) ||
+    confirm(
+      "The price " +
+        fmt(p.price) +
+        " is below the cost " +
+        fmt(p.costPrice) +
+        ". Save it anyway?",
+    );
+
+  /* ---------- add form ---------- */
+  /* Puts the category, picture and "More details" of the Add form on a new product. Returns null if something is wrong. */
+  async function completeNew(product, form) {
+    const f = form.elements;
+    const r = K.applyEdit(product, {
+      category: f.category.value,
+      costPrice: f.costPrice.value,
+      barcode: f.barcode.value,
+      reorderLevel: f.reorderLevel.value,
+      description: f.description.value,
+      qtyBreaks: f.qtyBreaks.value,
+      minQty: f.minQty.value,
+      ...(f.unit.value === "each" ? {} : { unit: f.unit.value }),
+    });
+    if (!r.ok) {
+      toast(r.error);
+      return null;
+    }
+    if (!costOk(r.product)) return null;
+    const file = f.imageFile.files && f.imageFile.files[0];
+    if (file) {
+      const url = await readThumb(file);
+      if (!url) {
+        toast("That picture could not be used. Try a smaller photo.");
+        return null;
+      }
+      r.product.image = url;
+    }
+    return r.product;
+  }
+  function afterAdd(form) {
+    $("productMore").open = false;
+    suggestCategory(form);
+  }
+
   /* ---------- edit dialog ---------- */
   function openEdit(id) {
     const p = all.find((x) => x.id === id);
@@ -132,9 +227,7 @@ const CatalogueUI = (() => {
     f.sku.value = p.sku || "";
     f.category.value = p.category || "";
     f.reorderLevel.value = p.reorderLevel ?? "";
-    f.unit.innerHTML = K.UNITS.map(
-      (u) => `<option value="${u}">${u}</option>`,
-    ).join("");
+    f.unit.innerHTML = unitOptions();
     f.unit.value = p.unit || "each";
     f.description.value = p.description || "";
     f.archived.checked = !!p.archived;
@@ -157,6 +250,7 @@ const CatalogueUI = (() => {
           )
           .join("; ")
       : "No price changes recorded yet.";
+    suggestCategory($("productEditForm"));
     $("productEditPanel").classList.remove("hidden");
     f.name.focus();
   }
@@ -181,18 +275,7 @@ const CatalogueUI = (() => {
     };
     const r = K.applyEdit(editing, input);
     if (!r.ok) return toast(r.error);
-    // Selling below the cost the owner entered is allowed, but never by accident.
-    if (
-      K.belowCost(r.product.price, r.product.costPrice) &&
-      !confirm(
-        "The price " +
-          fmt(r.product.price) +
-          " is below the cost " +
-          fmt(r.product.costPrice) +
-          ". Save it anyway?",
-      )
-    )
-      return;
+    if (!costOk(r.product)) return;
     const next = r.product;
     if (f.clearImage.checked) delete next.image;
     else if (f.imageFile.files && f.imageFile.files[0]) {
@@ -239,12 +322,23 @@ const CatalogueUI = (() => {
     toast(r.changed.length + " product(s) updated.");
   }
 
+  /* Remove only shows its X; the X is what deletes (app.js asks first). One X is open at a time. */
+  function showRemoveX(button) {
+    for (const b of $("productTable").querySelectorAll("[data-ask-remove]")) {
+      const open = b === button && b.nextElementSibling.hidden;
+      b.nextElementSibling.hidden = !open;
+      b.setAttribute("aria-expanded", String(open));
+    }
+  }
+
   function bind() {
     for (const id of ["prodFilterText", "prodFilterCat", "prodFilterAvail"])
       $(id).addEventListener("input", renderTable);
     $("productTable").addEventListener("click", (e) => {
       const b = e.target.closest("[data-edit]");
       if (b) openEdit(b.dataset.edit);
+      const r = e.target.closest("[data-ask-remove]");
+      if (r) showRemoveX(r);
     });
     $("productTable").addEventListener("change", (e) => {
       const c = e.target.closest("[data-sel]");
@@ -261,6 +355,19 @@ const CatalogueUI = (() => {
     $("productEditForm").addEventListener("submit", saveEdit);
     $("productEditCancel").addEventListener("click", () =>
       $("productEditPanel").classList.add("hidden"),
+    );
+    const add = $("productForm");
+    add.elements.unit.innerHTML = unitOptions();
+    bindSuggest(add);
+    bindSuggest($("productEditForm"));
+    // A wrong value inside the closed "More details" must be seen, or the browser refuses to save without saying why.
+    add.addEventListener(
+      "invalid",
+      (e) => {
+        const d = e.target.closest("details");
+        if (d) d.open = true;
+      },
+      true,
     );
     $("bulkApply").addEventListener("click", applyBulk);
     $("stockReportCsv").addEventListener("click", () => {
@@ -305,6 +412,6 @@ const CatalogueUI = (() => {
   async function init() {
     bind();
   }
-  return { init, render };
+  return { init, render, completeNew, afterAdd };
 })();
 if (typeof window !== "undefined") window.CatalogueUI = CatalogueUI;

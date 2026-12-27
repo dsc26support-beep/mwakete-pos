@@ -111,8 +111,8 @@
           <label>Price<input name="price" type="number" min="0" step="0.01" required placeholder="0.00"></label>
           <label>Opening stock<input name="stock" type="number" min="0" step="1" value="0" required></label>
           <label>Barcode / SKU<input name="sku" maxlength="80" placeholder="Optional"></label>
-          <label data-feature="categories" class="hidden">Category<input name="category" maxlength="40" list="categoryList" placeholder="e.g. Food &amp; Groceries"><small class="hint">Pick a Mwakete marketplace category so this item maps to the right place when it is listed online. Your own wording still works.</small></label>
-          <label data-feature="lowStock" class="hidden">Reorder level<input name="reorderLevel" type="number" min="0" step="1" placeholder="Optional"></label>
+          <div class="category-field"><label>Category<input name="category" maxlength="40" list="categoryList" placeholder="e.g. Food &amp; Groceries"><small class="hint">Pick a Mwakete marketplace category so this item maps to the right place when it is listed online. Your own wording still works.</small></label><button class="suggest-button" type="button" data-suggest-category hidden></button></div>
+          <label class="picture-field">Picture (stays on this device)<input name="imageFile" type="file" accept="image/*"><small class="hint">Optional. Take a photo or choose one.</small></label>
           <datalist id="categoryList"></datalist>
           <div id="productPrices" data-feature="priceTiers" class="hidden prices-grid"></div>
           <fieldset data-feature="bulkUnits" class="hidden packs-box">
@@ -123,6 +123,18 @@
             <div class="pack-row"><input name="pack3Name" maxlength="30" placeholder="Name" aria-label="Pack 3 name"><input name="pack3Units" type="number" min="2" step="1" placeholder="Units" aria-label="Pack 3 units"><input name="pack3Price" type="number" min="0" step="0.01" placeholder="Price (optional)" aria-label="Pack 3 price"><input name="pack3Sku" maxlength="80" placeholder="Barcode (optional)" aria-label="Pack 3 barcode"></div>
           </fieldset>
           <label data-feature="tax" class="check hidden"><input type="checkbox" name="taxExempt"> Tax exempt (no tax on this product when invoices are added)</label>
+          <details id="productMore" class="more-box">
+            <summary>More details (optional)</summary>
+            <div class="more-grid">
+              <label>Cost price (stays on this device)<input name="costPrice" type="number" min="0" step="0.01" placeholder="Optional"></label>
+              <label>Second barcode<input name="barcode" maxlength="80" placeholder="Optional"></label>
+              <label>Reorder level<input name="reorderLevel" type="number" min="0" step="1" placeholder="Optional"></label>
+              <label>Unit<select name="unit"></select></label>
+              <label>Minimum quantity for trade (account) sales<input name="minQty" type="number" min="0" step="1" placeholder="Optional"></label>
+              <label>Description<textarea name="description" maxlength="300" rows="2"></textarea></label>
+              <label>Quantity discounts (one per line, like 10:5 = from 10 units 5% off)<textarea name="qtyBreaks" rows="2" maxlength="120"></textarea></label>
+            </div>
+          </details>
           <button class="button primary" type="submit">Add product</button>
         </form>
         <div class="filter-row" role="search">
@@ -647,7 +659,7 @@
         <label>Cost price (stays on this device)<input name="costPrice" type="number" min="0" step="0.01" placeholder="Optional"></label>
         <label>Barcode / SKU<input name="sku" maxlength="80"></label>
         <label>Second barcode (optional)<input name="barcode" maxlength="80"></label>
-        <label>Category<input name="category" maxlength="40" list="categoryList"><small class="hint">Pick a Mwakete marketplace category so this item maps to the right place online.</small></label>
+        <div class="category-field"><label>Category<input name="category" maxlength="40" list="categoryList"><small class="hint">Pick a Mwakete marketplace category so this item maps to the right place online.</small></label><button class="suggest-button" type="button" data-suggest-category hidden></button></div>
         <label>Reorder level<input name="reorderLevel" type="number" min="0" step="1" placeholder="Optional"></label>
         <label>Unit<select name="unit"></select></label>
         <label>Description<textarea name="description" maxlength="300" rows="2"></textarea></label>
@@ -787,6 +799,7 @@
   </div>
   <script src="./js/db.js"></script>
   <script src="./js/marketplace-categories.js"></script>
+  <script src="./js/category-suggest.js"></script>
   <script src="./js/integrations/google.js"></script>
   <script src="./js/integrations/mwakete.js"></script>
   <script src="./js/integrations/mwakete-push.js"></script>
