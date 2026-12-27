@@ -75,7 +75,7 @@ const GuidesCore = (() => {
         "Open Products.",
         "Enter the product name, price and opening stock. Barcode / SKU is optional.",
         "Tap Add product. It is saved on this device straight away.",
-        "To remove a product, tap Remove in the product list. Past sales are kept.",
+        "To remove a product, tap Remove in the product list, tap the X that appears, then confirm. Past sales are kept.",
       ],
     },
     {

@@ -271,6 +271,14 @@ document.addEventListener("click", async (e) => {
   const del = e.target.closest("[data-delete]");
   if (del) {
     const gone = products.find((x) => x.id === del.dataset.delete);
+    if (
+      !confirm(
+        "Remove " +
+          (gone ? gone.name : "this product") +
+          "? This cannot be undone. Past sales are kept.",
+      )
+    )
+      return;
     await POSDB.remove("products", del.dataset.delete);
     if (window.Audit)
       Audit.log("product-remove", gone ? gone.name : del.dataset.delete);
@@ -423,7 +431,9 @@ $("paymentMethod").addEventListener("change", renderCart);
 $("settingsForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = new FormData(e.currentTarget);
-  const oldName = String((await POSDB.get("settings", "businessName"))?.value || "");
+  const oldName = String(
+    (await POSDB.get("settings", "businessName"))?.value || "",
+  );
   await POSDB.put("settings", {
     key: "businessName",
     value: String(f.get("businessName")).trim(),

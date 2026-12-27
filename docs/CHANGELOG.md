@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27 (safer product removal, cards on phones)
+- Products: "Remove" no longer deletes at once. It shows an X in a circle; the X asks for confirmation, then removes the product. Past sales are kept.
+- "Edit" is a larger green button below the smaller red "Remove".
+- On phones the product list shows cards instead of a table that scrolls sideways. Cache v54.
+
 ## 2026-12-27 (split payment in the dropdown)
 - "Split payment" is now a choice in the payment method list and replaces the checkbox. Its fields appear only when it is chosen: enter the first amount and the second method pays the rest.
 - Cash can now be the first payment (20.00 in cash, the rest by card) as well as the last. Change is still given on the cash part only.

@@ -67,10 +67,10 @@ const CatalogueUI = (() => {
     for (const id of [...selected])
       if (!all.some((p) => p.id === id)) selected.delete(id);
     $("productTable").innerHTML = list.length
-      ? `<table><thead><tr><th><span class="sr-only">Select</span></th><th>Product</th><th>SKU / barcode</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody>${shown
+      ? `<table class="product-list"><thead><tr><th><span class="sr-only">Select</span></th><th>Product</th><th>SKU / barcode</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody>${shown
           .map((p) => {
             const a = K.availability(p);
-            return `<tr><td data-owner-only><input type="checkbox" data-sel="${esc(p.id)}" aria-label="Select ${esc(p.name)}"${selected.has(p.id) ? " checked" : ""}></td><td>${K.validImage(p.image) ? `<img class="thumb" src="${esc(p.image)}" alt="">` : ""}${esc(p.name)}${p.unit && p.unit !== "each" ? ` <small>per ${esc(p.unit)}</small>` : ""}</td><td>${esc(p.sku || "—")}</td><td>${fmt(p.price)}</td><td>${esc(p.stock)}</td><td>${a === "available" ? "" : `<span class="badge ${a}">${K.AVAIL_LABEL[a]}</span>`}</td><td data-owner-only><button class="text-button" data-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">Edit</button> <button class="text-button" data-delete="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">Remove</button></td></tr>`;
+            return `<tr><td class="p-sel" data-owner-only><input type="checkbox" data-sel="${esc(p.id)}" aria-label="Select ${esc(p.name)}"${selected.has(p.id) ? " checked" : ""}></td><td class="p-name">${K.validImage(p.image) ? `<img class="thumb" src="${esc(p.image)}" alt="">` : ""}${esc(p.name)}${p.unit && p.unit !== "each" ? ` <small>per ${esc(p.unit)}</small>` : ""}</td><td class="p-sku${p.sku ? "" : " p-none"}">${esc(p.sku || "—")}</td><td class="p-price">${fmt(p.price)}</td><td class="p-stock">${esc(p.stock)}<span class="p-unit"> in stock</span></td><td class="p-status">${a === "available" ? "" : `<span class="badge ${a}">${K.AVAIL_LABEL[a]}</span>`}</td><td class="p-act" data-owner-only><div class="p-buttons"><div class="p-remove"><button class="remove-button" type="button" data-ask-remove aria-expanded="false" aria-label="Remove ${esc(p.name)}">Remove</button><button class="remove-x" type="button" data-delete="${esc(p.id)}" aria-label="Confirm: remove ${esc(p.name)}" hidden>×</button></div><button class="edit-button" type="button" data-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">Edit</button></div></td></tr>`;
           })
           .join(
             "",
@@ -239,12 +239,23 @@ const CatalogueUI = (() => {
     toast(r.changed.length + " product(s) updated.");
   }
 
+  /* Remove only shows its X; the X is what deletes (app.js asks first). One X is open at a time. */
+  function showRemoveX(button) {
+    for (const b of $("productTable").querySelectorAll("[data-ask-remove]")) {
+      const open = b === button && b.nextElementSibling.hidden;
+      b.nextElementSibling.hidden = !open;
+      b.setAttribute("aria-expanded", String(open));
+    }
+  }
+
   function bind() {
     for (const id of ["prodFilterText", "prodFilterCat", "prodFilterAvail"])
       $(id).addEventListener("input", renderTable);
     $("productTable").addEventListener("click", (e) => {
       const b = e.target.closest("[data-edit]");
       if (b) openEdit(b.dataset.edit);
+      const r = e.target.closest("[data-ask-remove]");
+      if (r) showRemoveX(r);
     });
     $("productTable").addEventListener("change", (e) => {
       const c = e.target.closest("[data-sel]");

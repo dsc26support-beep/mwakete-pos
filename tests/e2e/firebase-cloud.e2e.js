@@ -511,6 +511,8 @@ const stamp = Date.now();
 
   /* ----- owner removes a product -> deleted in the cloud ----- */
   await tab(owner, "products");
+  await owner.click("[data-ask-remove]");
+  owner.once("dialog", (d) => d.accept());
   await owner.click("[data-delete]");
   await owner.click("#syncNow");
   await owner.waitForFunction(async (u) => true, ownerUid);

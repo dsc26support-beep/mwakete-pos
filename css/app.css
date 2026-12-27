@@ -122,3 +122,28 @@
 /* Link in the sync message, and room for the sticky top bar when it jumps to the form. */
 .setup-link{white-space:nowrap;color:#0b5cd5;text-decoration:underline;font-weight:700}
 #cloudPanel{scroll-margin-top:84px}
+
+/* Product list: small red Remove (its X does the deleting), larger green Edit below it. */
+.p-buttons{display:flex;flex-direction:column;align-items:center;gap:12px;width:88px;margin-left:auto}
+.p-remove{position:relative}
+.remove-button{border:1px solid var(--red);background:#fff;color:var(--red);border-radius:8px;padding:6px 10px;font:600 12px 'DM Sans',sans-serif;cursor:pointer}
+.remove-x{position:absolute;top:-14px;right:-18px;width:28px;height:28px;padding:0;border:2px solid #fff;border-radius:50%;background:var(--red);color:#fff;font:700 18px/1 sans-serif;cursor:pointer}
+.remove-x[hidden]{display:none}
+.remove-x::after{content:"";position:absolute;inset:-8px -8px 0 0} /* bigger tap area, away from Edit */
+.edit-button{width:100%;min-height:40px;border:0;border-radius:10px;background:#157347;color:#fff;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
+.p-unit{display:none}
+@media(max-width:739px){
+.product-list,.product-list tbody{display:block}
+.product-list thead{display:none}
+.product-list tr{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"sel name act" "sel price act" "sel stock act" "sel sku act" "sel status act";column-gap:12px;row-gap:2px;align-items:center;padding:16px 14px 14px;margin-bottom:10px;border:1px solid var(--line);border-radius:14px}
+.product-list td{display:block;padding:0;border:0;min-width:0;overflow-wrap:anywhere}
+.product-list .p-sel{grid-area:sel}
+.product-list .p-name{grid-area:name;font-size:15px;font-weight:700}
+.product-list .p-price{grid-area:price;color:var(--blue-ink);font-weight:700}
+.product-list .p-stock{grid-area:stock;color:var(--muted)}
+.product-list .p-sku{grid-area:sku;color:var(--muted)}
+.product-list .p-status{grid-area:status}
+.product-list .p-none{display:none}
+.product-list .p-act{grid-area:act;overflow:visible}
+.p-unit{display:inline}
+}
