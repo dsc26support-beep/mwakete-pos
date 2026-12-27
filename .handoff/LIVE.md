@@ -1,12 +1,12 @@
 # handoff: customer-box (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-27 03:20 UTC
+generated: 2026-12-27 03:55 UTC
 goal: Small till UX fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
 1. PR 39 (draft, v55, customer box + price lists): owner asked whether to merge. Merge ONLY on their explicit yes (mark ready, squash, check live serves v55).
-2. Credit sales + loyalty/discounts for customers: owner wants them, NOT built. Plan first, credit before loyalty.
+2. Credit: owner told to try Wholesale "On account" with made-up customers first (Accounts page warns ledger not production-ready). Loyalty/discounts: not built, plan first.
 3. PR 38 is dependabot's (deploy workflow bump), not ours; untouched.
 
 ## state
