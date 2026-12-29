@@ -183,3 +183,8 @@
 .sheet-row strong{overflow-wrap:anywhere}
 .sheet-row small{display:block;color:var(--muted)}
 .sheet-row input{width:100%}
+
+/* The shop's name in the header and heading; a link to add it while there is none. */
+.brand small:empty{display:none}
+.brand.needs-name #brandName{font:700 14px 'DM Sans',sans-serif;text-decoration:underline}
+.welcome h1{overflow-wrap:anywhere}

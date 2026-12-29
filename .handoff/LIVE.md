@@ -1,11 +1,11 @@
-# handoff: customer-box (LIVE)
+# handoff: till-ux-fixes (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-27 04:45 UTC
+generated: 2026-12-27 05:00 UTC
 goal: Small till UX fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. Help & guides PR (v56, branch claude/fervent-keller-xiys7z): merge only on owner yes. Then tell owner: mwakete.com Privacy Policy may need same 2 corrections (invoiced trade customers go to cloud; published product pictures go online).
+1. PR 42 (business name, v57, branch claude/fervent-keller-xiys7z): merge only on owner yes. Header/heading/tab/footer show the shop name; owner chose no "Mwakete POS" subtitle; empty name -> header link. Owner still has to type the name on their device. mwakete.com Privacy Policy may need 2 corrections (see PR 41).
 2. Credit: owner told to try Wholesale "On account" with made-up customers first (Accounts page warns ledger not production-ready). Loyalty/discounts: not built, plan first.
 3. PR 38 is dependabot's (deploy workflow bump), not ours; untouched.
 
@@ -27,7 +27,7 @@ goal: Small till UX fixes the owner requests from screenshots of the live site; 
 - Working style: clarifying questions before builds, short plan, plain language.
 
 ## verified
-- PR 39: unit 564/564; 31 offline browser suites; axe scan
+- PR 42: unit 568/568; 31 offline browser suites; axe scan
 - unverified: firebase emulator suites (firebase-cloud.e2e.js edited, never run); any real phone/till
 
 ## gotchas

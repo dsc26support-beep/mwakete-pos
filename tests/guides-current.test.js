@@ -25,6 +25,7 @@ const NAMES = {
     "Set up your business",
     "Save settings",
     "Store logo",
+    "Add your business name",
     "Choose a picture",
   ],
   "g-tiers": ["Counter", "Retail", "Wholesale"],
