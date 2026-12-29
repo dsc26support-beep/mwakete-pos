@@ -1,17 +1,17 @@
 # handoff: till-ux-fixes (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-29 23:35 UTC
+generated: 2026-12-29 23:45 UTC
 goal: Small till UX fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. Pack sizes in Edit PR (v58, branch claude/fervent-keller-xiys7z): merge only on owner yes. mwakete.com Privacy Policy may need 2 corrections (see PR 41).
+1. No open build work. PR 43 merged and live. mwakete.com Privacy Policy may need 2 corrections (see PR 41).
 2. Credit: owner told to try Wholesale "On account" with made-up customers first (Accounts page warns ledger not production-ready). Loyalty/discounts: not built, plan first.
 3. PR 38 is dependabot's (deploy workflow bump), not ours; untouched.
 
 ## state
 - live: PR 36 (split payment in dropdown, "Set Up Now" link), PR 37 v54 (Remove -> X -> confirm, phone cards, full Add form, suggested category)
-- live: PR 39 v55 (customer box, price lists), PR 41 v56 (35 help guides), PR 42 v57 (shop name in header, heading, tab, footer). Branch restarted from main.
+- live: PR 39 v55 (customer box, price lists), PR 41 v56 (35 help guides), PR 42 v57 (shop name in header, heading, tab, footer), PR 43 v58 (pack sizes in Edit; pack ids kept so held sales still resolve). Branch restarted from main.
 
 ## decisions
 - Customer box: owner thought "Walk-in only" was a fault; list was just empty. Search by name/phone + quick add at the till; Walk-in stays default (fast queue).
