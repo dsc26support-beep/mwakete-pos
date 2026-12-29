@@ -684,6 +684,12 @@
         <label>Name<input name="name" required maxlength="100"></label>
         <label>Price<input name="price" type="number" min="0" step="0.01" required></label>
         <div id="productEditPrices" data-feature="priceTiers" class="hidden prices-grid"></div>
+        <fieldset data-feature="bulkUnits" class="hidden packs-box">
+          <legend>Pack sizes (optional)</legend>
+          <p class="hint">A pack sells several units at once, e.g. Carton = 24. Leave the pack price empty to charge unit price × units. Stock is always counted in single units.</p>
+          <div id="productEditPacks"></div>
+          <button id="productAddPack" class="button secondary" type="button">Add a pack size</button>
+        </fieldset>
         <label>Cost price (stays on this device)<input name="costPrice" type="number" min="0" step="0.01" placeholder="Optional"></label>
         <label>Barcode / SKU<input name="sku" maxlength="80"></label>
         <label>Second barcode (optional)<input name="barcode" maxlength="80"></label>

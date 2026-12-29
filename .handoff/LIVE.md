@@ -1,17 +1,17 @@
 # handoff: till-ux-fixes (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-27 05:00 UTC
+generated: 2026-12-29 23:35 UTC
 goal: Small till UX fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. PR 42 (business name, v57, branch claude/fervent-keller-xiys7z): merge only on owner yes. Header/heading/tab/footer show the shop name; owner chose no "Mwakete POS" subtitle; empty name -> header link. Owner still has to type the name on their device. mwakete.com Privacy Policy may need 2 corrections (see PR 41).
+1. Pack sizes in Edit PR (v58, branch claude/fervent-keller-xiys7z): merge only on owner yes. mwakete.com Privacy Policy may need 2 corrections (see PR 41).
 2. Credit: owner told to try Wholesale "On account" with made-up customers first (Accounts page warns ledger not production-ready). Loyalty/discounts: not built, plan first.
 3. PR 38 is dependabot's (deploy workflow bump), not ours; untouched.
 
 ## state
 - live: PR 36 (split payment in dropdown, "Set Up Now" link), PR 37 v54 (Remove -> X -> confirm, phone cards, full Add form, suggested category)
-- live: PR 39 v55 (customer box, price lists). Branch restarted from main.
+- live: PR 39 v55 (customer box, price lists), PR 41 v56 (35 help guides), PR 42 v57 (shop name in header, heading, tab, footer). Branch restarted from main.
 
 ## decisions
 - Customer box: owner thought "Walk-in only" was a fault; list was just empty. Search by name/phone + quick add at the till; Walk-in stays default (fast queue).
@@ -21,13 +21,14 @@ goal: Small till UX fixes the owner requests from screenshots of the live site; 
 - Same person = same name AND phone; families share phones.
 - Credit exists in Wholesale (On account), owner now on Wholesale: check if enough before building. Not in Retail; customer details are device-only, so balances across tills need a design. No money rules without a plan.
 - Guides: tests/guides-current.test.js ties guide wording to button labels; update js/guides.js with every UI change.
+- Business name: header said Mwakete because no name was saved (logo saves alone, name needs Save settings); so empty name -> header link. Owner wants no "Mwakete POS" subtitle.
 - Split: two methods, second pays the rest; cash first or last. Rules still allow 4 lines.
 - Remove needs X + confirm: one tap used to delete, also in the cloud on next sync.
 - Category SUGGEST only, tap to accept; shop's own filing first, then word list by marketplace id.
 - Working style: clarifying questions before builds, short plan, plain language.
 
 ## verified
-- PR 42: unit 568/568; 31 offline browser suites; axe scan
+- packs PR: unit 569/569; 32 offline browser suites; axe scan
 - unverified: firebase emulator suites (firebase-cloud.e2e.js edited, never run); any real phone/till
 
 ## gotchas
@@ -41,7 +42,7 @@ goal: Small till UX fixes the owner requests from screenshots of the live site; 
 - Merge to main auto-deploys the live site
 
 ## open-questions
-- Pack sizes + tax exempt only settable when adding a product, not in Edit: offered to owner 2026-12-27, awaiting answer (matters if they sell cartons)
+- Tax exempt still only settable when adding a product, not in Edit: offered to owner 2026-12-29
 - Price list names are device-only; other tills do not get them
 - Kiribati words babai, kamaimai, tibuta: owner to confirm / add more
 - Owner had 2 sales waiting to sync, no cloud account set up yet

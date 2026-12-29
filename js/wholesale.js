@@ -213,6 +213,21 @@ const WholesaleCore = (() => {
       usedBasePrice: unitSource === "base" && !!listId,
     };
   }
+  // An id for a new pack. A pack keeps its id when edited: carts and held sales refer to it.
+  function newPackId(used) {
+    let n = 1;
+    while (used.includes("pack" + n)) n++;
+    return "pack" + n;
+  }
+  // The lowest price one unit of the product can be sold at: special prices and fixed pack prices included.
+  const lowestUnitPrice = (p) =>
+    Math.min(
+      Number(p.price) || 0,
+      ...Object.values(p.prices || {}).map(Number),
+      ...(p.packs || [])
+        .filter((k) => !blank(k.price))
+        .map((k) => Number(k.price) / k.units),
+    );
   const packStockUnits = (pack, qty) => (pack ? pack.units : 1) * qty;
   const findPack = (product, packId) =>
     (product.packs || []).find((p) => p.id === packId) || null;
@@ -373,6 +388,8 @@ const WholesaleCore = (() => {
     percentOff,
     withListPrice,
     withPrices,
+    newPackId,
+    lowestUnitPrice,
     resolvePrice,
     packStockUnits,
     findPack,

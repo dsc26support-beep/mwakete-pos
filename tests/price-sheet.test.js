@@ -44,3 +44,16 @@ test("the list row counts special prices and escapes the name", () => {
   assert.ok(!row.includes("<b>Trade"));
   assert.ok(W.priceListRow(list).includes("No special prices yet"));
 });
+
+test("a new pack gets a free id, and the lowest price per unit counts packs", () => {
+  assert.equal(W.newPackId([]), "pack1");
+  assert.equal(W.newPackId(["pack1", "pack3"]), "pack2");
+  const p = {
+    price: 10,
+    prices: { a: 9 },
+    packs: [{ units: 24, price: 192 }, { units: 6 }],
+  };
+  assert.equal(W.lowestUnitPrice(p), 8);
+  assert.equal(W.lowestUnitPrice({ price: 10 }), 10);
+  assert.equal(W.lowestUnitPrice({ price: 10, packs: [{ units: 6 }] }), 10);
+});

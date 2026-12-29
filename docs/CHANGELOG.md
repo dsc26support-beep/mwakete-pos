@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 (pack sizes in Edit product)
+- Wholesale: pack sizes can be added, changed and removed on a product that already exists (up to five). Before, only while adding a product.
+- The question before saving below cost now also looks at fixed pack prices, per unit. Cache v58.
+
 ## 2026-12-27 (your business name at the top)
 - With a business name saved, the header, the page heading, the browser tab and the footer show it in place of "Mwakete POS".
 - With no name, the header shows "Add your business name". Tapping it opens the box in Business setup.
