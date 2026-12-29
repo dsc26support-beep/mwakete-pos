@@ -131,29 +131,76 @@ const WholesaleUI = (() => {
     return v.value;
   }
 
-  // Edit product: one price box per list.
-  function showEditPrices(p) {
+  /* ----- Edit product: a price box per list, and the pack sizes ----- */
+  const packRows = () => [
+    ...document.querySelectorAll("#productEditPacks [data-pack-row]"),
+  ];
+  function addPackRow(pack) {
+    const row = document.createElement("div");
+    row.className = "pack-edit";
+    row.dataset.packRow = pack.id;
+    row.innerHTML =
+      `<label>Pack name<input data-pack="name" maxlength="30" value="${W.esc(pack.name)}" placeholder="e.g. Carton"></label>` +
+      `<label>Units in it<input data-pack="units" type="number" inputmode="numeric" min="2" step="1" value="${W.esc(pack.units)}" placeholder="e.g. 24"></label>` +
+      `<label>Pack price<input data-pack="price" type="number" inputmode="decimal" min="0" step="0.01" value="${W.esc(pack.price)}" placeholder="Optional"></label>` +
+      `<label>Pack barcode<input data-pack="sku" maxlength="80" value="${W.esc(pack.sku)}" placeholder="Optional"></label>` +
+      `<button class="text-button" type="button" data-remove-pack aria-label="Remove pack size ${W.esc(pack.name)}">Remove this pack size</button>`;
+    $("productEditPacks").append(row);
+    syncAddPack();
+    return row;
+  }
+  const syncAddPack = () =>
+    $("productAddPack").classList.toggle(
+      "hidden",
+      packRows().length >= W.LIMITS.packs,
+    );
+  function showEditTrade(p) {
     $("productEditPrices").innerHTML = lists
       .map(
         (l) =>
           `<label>${W.esc(l.name)} price<input type="number" min="0" step="0.01" data-edit-list-price="${W.esc(l.id)}" value="${W.esc(p.prices?.[l.id] ?? "")}" placeholder="Same as price"></label>`,
       )
       .join("");
+    $("productEditPacks").innerHTML = "";
+    (p.packs || []).forEach(addPackRow);
+    syncAddPack();
   }
-  // The product with the prices from those boxes, or null if one is wrong (already told the user).
-  function readEditPrices(product) {
-    if (!on("priceTiers")) return product;
+  // The product with what those boxes say, or null if something is wrong (already told the user).
+  // What this edition does not show is left as it is on the product.
+  function readEditTrade(product) {
     const prices = {};
     document
       .querySelectorAll("#productEditPrices [data-edit-list-price]")
       .forEach((i) => (prices[i.dataset.editListPrice] = i.value));
+    const packs = packRows().map((row) => ({
+      id: row.dataset.packRow,
+      ...Object.fromEntries(
+        [...row.querySelectorAll("[data-pack]")].map((i) => [
+          i.dataset.pack,
+          i.value,
+        ]),
+      ),
+    }));
     const ids = lists.map((l) => l.id);
-    const v = W.validateProductWholesale({ prices }, ids);
+    const v = W.validateProductWholesale(
+      {
+        prices: on("priceTiers") ? prices : {},
+        packs: on("bulkUnits") ? packs : [],
+      },
+      ids,
+    );
     if (!v.ok) {
       toast(v.error);
       return null;
     }
-    return W.withPrices(product, v.value.prices || {}, ids);
+    const next = on("priceTiers")
+      ? W.withPrices(product, v.value.prices || {}, ids)
+      : { ...product };
+    if (on("bulkUnits")) {
+      if (v.value.packs) next.packs = v.value.packs;
+      else delete next.packs;
+    }
+    return next;
   }
 
   // Customer form (trade fields). null = invalid.
@@ -196,6 +243,18 @@ const WholesaleUI = (() => {
 
   async function init() {
     PriceSheetUI.init();
+    $("productAddPack").addEventListener("click", () =>
+      addPackRow({ id: W.newPackId(packRows().map((r) => r.dataset.packRow)) })
+        .querySelector("input")
+        .focus(),
+    );
+    $("productEditPacks").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-remove-pack]");
+      if (!b) return;
+      b.closest("[data-pack-row]").remove();
+      syncAddPack();
+      $("productAddPack").focus();
+    });
     $("salePriceList").addEventListener("change", reprice);
     // Choosing a trade customer switches the till to that customer's price list.
     $("saleCustomer").addEventListener("change", async (e) => {
@@ -262,8 +321,8 @@ const WholesaleUI = (() => {
     line,
     afterProducts,
     productExtras,
-    showEditPrices,
-    readEditPrices,
+    showEditTrade,
+    readEditTrade,
     customerExtras,
     badge,
     decorateSale,

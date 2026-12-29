@@ -189,7 +189,7 @@ const GuidesCore = (() => {
       description: "Carton, case, pack size, units, stock, barcode.",
       steps: [
         "When you add a product, go to Pack sizes and enter a name (for example Carton) and how many units it holds (for example 24).",
-        "Pack sizes can only be entered while adding a product. They cannot be changed in Edit yet.",
+        "For a product you already have, tap Edit in Products, then Add a pack size. You can also change or remove its pack sizes there. Tap Save when you finish.",
         "Leave the pack price empty to charge unit price × units for the customer's price list. Or type a fixed pack price, which is the same for every price list.",
         "A pack can have its own barcode. Scan it at the till and the whole pack is added.",
         "On Quick sale, tap the dashed pack card. Selling 3 cartons of 24 reduces stock by 72 single units.",

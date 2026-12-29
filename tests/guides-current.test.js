@@ -60,7 +60,7 @@ const NAMES = {
     "Update its price and details",
     "Import",
   ],
-  "g-pack-sizes": ["Pack sizes"],
+  "g-pack-sizes": ["Pack sizes", "Add a pack size"],
   "g-purchasing": [
     "Purchasing",
     "Save as draft",
