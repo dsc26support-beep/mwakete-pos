@@ -1,11 +1,11 @@
 # handoff: till-ux-fixes (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-27 05:00 UTC
+generated: 2026-12-29 23:10 UTC
 goal: Small till UX fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. PR 42 (business name, v57, branch claude/fervent-keller-xiys7z): merge only on owner yes. Header/heading/tab/footer show the shop name; owner chose no "Mwakete POS" subtitle; empty name -> header link. Owner still has to type the name on their device. mwakete.com Privacy Policy may need 2 corrections (see PR 41).
+1. No open build work. PR 42 (business name in header, heading, tab, footer; v57) merged and live. Owner still has to type the name on their device. mwakete.com Privacy Policy may need 2 corrections (see PR 41).
 2. Credit: owner told to try Wholesale "On account" with made-up customers first (Accounts page warns ledger not production-ready). Loyalty/discounts: not built, plan first.
 3. PR 38 is dependabot's (deploy workflow bump), not ours; untouched.
 
