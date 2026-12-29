@@ -11,7 +11,7 @@ goal: Small till UX fixes the owner requests from screenshots of the live site; 
 
 ## state
 - live: PR 36 (split payment in dropdown, "Set Up Now" link), PR 37 v54 (Remove -> X -> confirm, phone cards, full Add form, suggested category)
-- live: PR 39 v55 (customer box, price lists). Branch restarted from main.
+- live: PR 39 v55 (customer box, price lists), PR 41 v56 (35 help guides), PR 42 v57 (shop name in header, heading, tab, footer). Branch restarted from main.
 
 ## decisions
 - Customer box: owner thought "Walk-in only" was a fault; list was just empty. Search by name/phone + quick add at the till; Walk-in stays default (fast queue).
@@ -21,6 +21,7 @@ goal: Small till UX fixes the owner requests from screenshots of the live site; 
 - Same person = same name AND phone; families share phones.
 - Credit exists in Wholesale (On account), owner now on Wholesale: check if enough before building. Not in Retail; customer details are device-only, so balances across tills need a design. No money rules without a plan.
 - Guides: tests/guides-current.test.js ties guide wording to button labels; update js/guides.js with every UI change.
+- Business name: header said Mwakete because no name was saved (logo saves alone, name needs Save settings); so empty name -> header link. Owner wants no "Mwakete POS" subtitle.
 - Split: two methods, second pays the rest; cash first or last. Rules still allow 4 lines.
 - Remove needs X + confirm: one tap used to delete, also in the cloud on next sync.
 - Category SUGGEST only, tap to accept; shop's own filing first, then word list by marketplace id.
