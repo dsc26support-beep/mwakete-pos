@@ -267,6 +267,20 @@ test("sales: split payments with references are accepted; malformed ones and ver
       ],
     }),
   );
+  await assertSucceeds(
+    w("sp1t", {
+      paymentMethod: "teremo",
+      paymentVerified: false,
+      payments: [{ method: "teremo", amount: 30, reference: "PO-1" }],
+    }),
+  );
+  await assertFails(
+    w("sp2t", {
+      paymentMethod: "teremo",
+      paymentVerified: true,
+      payments: [{ method: "teremo", amount: 30 }],
+    }),
+  );
   await assertFails(w("sp2", { payments: [] }));
   await assertFails(w("sp3", { payments: [{ method: "bitcoin", amount: 1 }] }));
   await assertFails(

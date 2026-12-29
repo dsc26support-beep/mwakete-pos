@@ -135,3 +135,77 @@ test("the shift report shows every figure and the difference", () => {
   assert.match(t, /Note: Coin short/);
   assert.ok(t.split("\n").every((l) => l.length <= 40));
 });
+
+test("the other methods are totalled apart from the drawer", () => {
+  const sales = [
+    {
+      createdAt: 5,
+      total: 10,
+      paymentMethod: "cash",
+      payments: [{ method: "cash", amount: 10 }],
+    },
+    {
+      createdAt: 6,
+      total: 48,
+      paymentMethod: "split",
+      payments: [
+        { method: "eftpos", amount: 20 },
+        { method: "cash", amount: 28 },
+      ],
+    },
+    {
+      createdAt: 7,
+      total: 0.1,
+      paymentMethod: "teremo",
+      payments: [{ method: "teremo", amount: 0.1 }],
+    },
+    {
+      createdAt: 8,
+      total: 0.2,
+      paymentMethod: "teremo",
+      payments: [{ method: "teremo", amount: 0.2 }],
+    },
+    { createdAt: 9, total: 7, paymentMethod: "other" }, // an old sale
+    { createdAt: 9, total: 99, paymentMethod: "account" },
+    {
+      createdAt: 9,
+      total: 99,
+      paymentMethod: "eftpos",
+      syncStatus: "rejected",
+    },
+    { createdAt: 99, total: 99, paymentMethod: "eftpos" }, // after the shift
+  ];
+  const o = Reg.otherTotals(sales, 1, 50);
+  assert.deepEqual(
+    o.map((x) => [x.label, x.count, x.total]),
+    [
+      ["EFTPOS / card", 1, 20],
+      ["Teremo", 2, 0.3],
+      ["Other", 1, 7],
+    ],
+  );
+  assert.equal(
+    Reg.summarize({ openedAt: 1, openingFloat: 0 }, sales, [], [], 50)
+      .expectedCash,
+    38,
+  );
+  const rec = {
+    openedAt: 1,
+    closedAt: 50,
+    openingFloat: 0,
+    salesCount: 2,
+    cashSales: 38,
+    cashPayments: 0,
+    cashRefunds: 0,
+    expectedCash: 38,
+    countedCash: 38,
+    difference: 0,
+  };
+  const t = Reg.buildShiftText(rec, {}, o);
+  assert.match(
+    t,
+    /NOT IN THE DRAWER\nEFTPOS \/ card \(1\) +20\.00\nTeremo \(2\) +0\.30/,
+  );
+  assert.ok(t.split("\n").every((l) => l.length <= 32));
+  assert.ok(!/NOT IN/.test(Reg.buildShiftText(rec, {})));
+});

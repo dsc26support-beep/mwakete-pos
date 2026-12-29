@@ -153,6 +153,14 @@ const eq = (a, b, m) => {
   ok(await page.isVisible("#refRow"), "reference box shows for digital");
   ok(await page.isHidden("#tenderRow"), "cash box hidden for digital");
   await page.fill("#payRef", "MP-12345");
+  eq(
+    [await page.innerText("#checkout"), await page.innerText("#payCheck")],
+    [
+      "Complete M-PAiSA sale",
+      "Check your M-PAiSA message: has the money arrived?",
+    ],
+    "the button names the method, with a quiet reminder",
+  );
   const dlg = dialogs.length;
   await page.click("#checkout");
   await closeReceipt();
@@ -167,11 +175,7 @@ const eq = (a, b, m) => {
     [{ method: "mpaisa", amount: 12.5, reference: "MP-12345" }],
     "reference stored",
   );
-  ok(
-    dialogs.length === dlg + 1 &&
-      /NOT verify|does NOT verify/i.test(dialogs[dialogs.length - 1]),
-    "the unverified warning was shown",
-  );
+  eq(dialogs.length, dlg, "one tap, no pop-up");
 
   console.log("Split: EFTPOS 5.00 + cash for the rest with change");
   await page.selectOption("#paymentMethod", "cash");
@@ -284,15 +288,65 @@ const eq = (a, b, m) => {
     ["cash", "mpaisa"],
     "only the accepted methods are chosen",
   );
-  await accept(["cash", "eftpos", "internet_banking", "mpaisa", "other"]);
+  await accept(["cash", "eftpos", "internet_banking", "mpaisa", "teremo"]);
+
+  console.log("Teremo, and no Other");
+  eq(
+    await page.evaluate(() =>
+      [...document.getElementById("paymentMethod").options].map((o) => o.text),
+    ),
+    [
+      "Cash",
+      "EFTPOS / card",
+      "Internet banking",
+      "M-PAiSA",
+      "Teremo",
+      "Split payment (two methods)",
+    ],
+    "the list has Teremo, no Other and no (record only)",
+  );
+  await page.selectOption("#paymentMethod", "cash");
+  ok(await page.isHidden("#payCheck"), "cash needs no reminder");
+  await page.selectOption("#paymentMethod", "teremo");
+  eq(
+    await page.innerText("#payCheck"),
+    "Check the Teremo transfer with the post office.",
+    "Teremo has its own reminder",
+  );
+  await page.fill("#payRef", "PO-77");
+  await page.click("#checkout");
+  await closeReceipt();
+  s = await last();
+  eq(
+    [s.paymentMethod, s.paymentVerified, s.payments],
+    ["teremo", false, [{ method: "teremo", amount: 12.5, reference: "PO-77" }]],
+    "saved as Teremo, not marked as confirmed",
+  );
+  await page.selectOption("#paymentMethod", "cash");
+  await page.click('.tab[data-view="setup"]');
+  await page.uncheck('#settingsForm [name="m_eftpos"]');
+  await page.fill('#settingsForm [name="businessName"]', "Test Shop");
+  await page.click('#storePanel button[type="submit"]');
+  await page.waitForFunction(
+    () => document.querySelector('#paymentMethod [value="eftpos"]').disabled,
+  );
+  ok(true, "the shop chooses its methods in Business setup");
+  await page.check('#settingsForm [name="m_eftpos"]');
+  await page.click('#storePanel button[type="submit"]');
+  await page.waitForFunction(
+    () => !document.querySelector('#paymentMethod [value="eftpos"]').disabled,
+  );
+
+  await addTea(); // the hold test below starts with something in the cart
 
   console.log("Receipt shows payment lines and change");
   await page.click('[data-view="sales"]');
-  await page.locator(".sale-row[data-sale-id]").nth(1).click(); // the EFTPOS + cash split
+  await page.locator(".sale-row[data-sale-id]").nth(2).click(); // the EFTPOS + cash split
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   const rtext = await page.innerText("#receiptBody");
   ok(
-    /EFTPOS\/card \(NOT verified\)[\s\S]*ref EF-9/.test(rtext) &&
+    /EFTPOS\/card +5\.00\s+ref EF-9/.test(rtext) &&
+      !/verified/i.test(rtext) &&
       /Change/.test(rtext),
     "receipt lists the EFTPOS line with its reference and the change",
   );

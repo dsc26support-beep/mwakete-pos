@@ -139,6 +139,25 @@ const eq = (a, b, m) => {
     "a 10.00 cash refund lowers expected cash to 60.00",
   );
 
+  console.log("EFTPOS and Teremo are totalled apart from the drawer");
+  for (const m of ["eftpos", "teremo", "teremo"]) {
+    await page.click('[data-view="sale"]');
+    await page.selectOption("#paymentMethod", m);
+    await sell();
+  }
+  await page.selectOption("#paymentMethod", "cash");
+  await page.click('[data-view="register"]');
+  ok(
+    /EFTPOS \/ card \(1\) 10\.00 Teremo \(2\) 20\.00/.test(
+      await text("#registerOther"),
+    ),
+    "each method has its own total",
+  );
+  ok(
+    /Expected in the drawer 60\.00/.test(await text("#registerLive")),
+    "and the drawer still expects only the cash",
+  );
+
   console.log("Close short: warning, then the shift report");
   await page.fill('#registerCloseForm [name="counted"]', "55");
   ok(
@@ -158,6 +177,9 @@ const eq = (a, b, m) => {
       /EXPECTED IN DRAWER 60\.00/.test(rep) &&
       /COUNTED 55\.00/.test(rep) &&
       /DIFFERENCE -5\.00/.test(rep) &&
+      /NOT IN THE DRAWER EFTPOS \/ card \(1\) 10\.00 Teremo \(2\) 20\.00/.test(
+        rep,
+      ) &&
       /Note: Coin tray/.test(rep),
     "the report shows expected, counted and difference",
   );

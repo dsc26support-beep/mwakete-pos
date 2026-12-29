@@ -85,19 +85,19 @@
             <select id="salePriceList"><option value="">Base price</option></select>
           </div>
           <label class="field-label" for="paymentMethod">Payment method</label>
-          <select id="paymentMethod"><option value="cash">Cash</option><option value="eftpos">EFTPOS / card (record only)</option><option value="internet_banking">Internet banking (record only)</option><option value="mpaisa">M-PAiSA (record only)</option><option value="other">Other (record only)</option><option value="split">Split payment (two methods)</option></select>
+          <select id="paymentMethod"><option value="cash">Cash</option><option value="eftpos">EFTPOS / card</option><option value="internet_banking">Internet banking</option><option value="mpaisa">M-PAiSA</option><option value="teremo">Teremo</option><option value="split">Split payment (two methods)</option></select>
           <div id="refRow" class="retail-box hidden">
             <label class="field-label" for="payRef">Payment reference (optional)</label>
             <input id="payRef" maxlength="40" placeholder="Transaction / receipt number from the payer">
           </div>
           <div id="splitBox" class="retail-box hidden" role="group" aria-label="Split payment">
             <label class="field-label" for="splitFirst">First payment</label>
-            <select id="splitFirst"><option value="cash">Cash</option><option value="eftpos" selected>EFTPOS / card</option><option value="internet_banking">Internet banking</option><option value="mpaisa">M-PAiSA</option><option value="other">Other</option></select>
+            <select id="splitFirst"><option value="cash">Cash</option><option value="eftpos" selected>EFTPOS / card</option><option value="internet_banking">Internet banking</option><option value="mpaisa">M-PAiSA</option><option value="teremo">Teremo</option></select>
             <label class="field-label" for="splitAmount">Amount paid this way</label>
             <input id="splitAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
             <input id="splitFirstRef" maxlength="40" placeholder="Reference (optional)" aria-label="Reference for the first payment">
             <label class="field-label" for="splitRest">The rest paid by</label>
-            <select id="splitRest"><option value="cash" selected>Cash</option><option value="eftpos">EFTPOS / card</option><option value="internet_banking">Internet banking</option><option value="mpaisa">M-PAiSA</option><option value="other">Other</option></select>
+            <select id="splitRest"><option value="cash" selected>Cash</option><option value="eftpos">EFTPOS / card</option><option value="internet_banking">Internet banking</option><option value="mpaisa">M-PAiSA</option><option value="teremo">Teremo</option></select>
             <p id="splitLeft" class="split-left" role="status" aria-live="polite"></p>
             <input id="splitRestRef" maxlength="40" placeholder="Reference (optional)" aria-label="Reference for the second payment">
           </div>
@@ -106,13 +106,14 @@
             <input id="cashTendered" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Leave empty if exact">
             <p id="changeDue" class="hint" role="status" aria-live="polite"></p>
           </div>
+          <p id="payCheck" class="pay-check hidden" role="status"></p>
           <button id="checkout" class="button primary full" disabled>Complete cash sale</button>
           <button id="sendLast" class="button secondary full hidden" type="button">Send the last receipt (WhatsApp, email, SMS)…</button>
           <div class="inline">
             <button id="holdSale" class="button" type="button" disabled>Hold sale</button>
             <button id="resumeSale" class="button" type="button">Held sales (<span id="heldCount">0</span>)</button>
           </div>
-          <p class="hint">Offline sales are saved on this device and queued for sync. EFTPOS, banking and M-PAiSA payments are only recorded: this app cannot verify them.</p>
+          <p class="hint">Offline sales are saved on this device and queued for sync.</p>
         </aside>
       </div>
     </section>
@@ -193,7 +194,7 @@
           <input id="txnText" type="search" placeholder="Search receipt, product, reference" aria-label="Search sales">
           <input id="txnFrom" type="date" aria-label="From date">
           <input id="txnTo" type="date" aria-label="To date">
-          <select id="txnMethod" aria-label="Payment method"><option value="">Any payment</option><option value="cash">Cash</option><option value="eftpos">EFTPOS / card</option><option value="internet_banking">Internet banking</option><option value="mpaisa">M-PAiSA</option><option value="other">Other</option><option value="account">On account</option></select>
+          <select id="txnMethod" aria-label="Payment method"><option value="">Any payment</option><option value="cash">Cash</option><option value="eftpos">EFTPOS / card</option><option value="internet_banking">Internet banking</option><option value="mpaisa">M-PAiSA</option><option value="teremo">Teremo</option><option value="other">Other</option><option value="account">On account</option></select>
           <select id="txnStatus" aria-label="Status"><option value="">Any status</option><option>Completed</option><option>Partly refunded</option><option>Fully refunded</option><option>On account</option><option>Not accepted by the cloud</option></select>
         </div>
         <p id="txnSummary" class="hint" role="status"></p>
@@ -215,6 +216,7 @@
         <div id="registerOpen" class="hidden">
           <p id="registerSince" class="muted"></p>
           <div id="registerLive"></div>
+          <div id="registerOther"></div>
           <form id="registerCloseForm" class="settings-form">
             <label>Cash counted in the drawer<input name="counted" type="number" inputmode="decimal" min="0" step="0.01" required></label>
             <label>Note (optional)<input name="note" maxlength="200" placeholder="For example: coin short"></label>
@@ -386,7 +388,7 @@
           <input id="repFrom" type="date" aria-label="From date" class="hidden">
           <input id="repTo" type="date" aria-label="To date" class="hidden">
           <select id="repCategory" aria-label="Category"><option value="">All categories</option></select>
-          <select id="repMethod" aria-label="Payment method"><option value="">Any payment</option><option value="cash">Cash</option><option value="eftpos">EFTPOS / card</option><option value="internet_banking">Internet banking</option><option value="mpaisa">M-PAiSA</option><option value="other">Other</option><option value="account">On account</option></select>
+          <select id="repMethod" aria-label="Payment method"><option value="">Any payment</option><option value="cash">Cash</option><option value="eftpos">EFTPOS / card</option><option value="internet_banking">Internet banking</option><option value="mpaisa">M-PAiSA</option><option value="teremo">Teremo</option><option value="other">Other</option><option value="account">On account</option></select>
           <select id="repStaff" aria-label="Staff"><option value="">All staff</option></select>
           <select id="repEdition" aria-label="Edition"><option value="">All editions</option><option value="counter">Counter</option><option value="retail">Retail</option><option value="wholesale">Wholesale</option></select>
         </div>
@@ -423,6 +425,12 @@
           <label>Currency code<input name="currency" maxlength="8" value="AUD" required></label>
           <label>When a sale needs more than the stock on this device<select name="stockGuard"><option value="warn">Warn, but allow the sale</option><option value="block">Do not allow the sale</option></select></label>
           <label>Round cash payments to the nearest<select name="cashRounding"><option value="0">No rounding</option><option value="0.05">5 cents</option><option value="0.1">10 cents</option></select></label>
+          <fieldset class="packs-box"><legend>Payments you accept (cash is always on)</legend>
+            <label class="check"><input type="checkbox" name="m_eftpos"> EFTPOS / card</label>
+            <label class="check"><input type="checkbox" name="m_internet_banking"> Internet banking</label>
+            <label class="check"><input type="checkbox" name="m_mpaisa"> M-PAiSA</label>
+            <label class="check"><input type="checkbox" name="m_teremo"> Teremo</label>
+          </fieldset>
           <button class="button primary" type="submit">Save settings</button>
         </form>
       </details>
@@ -726,7 +734,7 @@
           <label class="check"><input type="checkbox" name="m_eftpos" checked> EFTPOS / card</label>
           <label class="check"><input type="checkbox" name="m_internet_banking"> Internet banking</label>
           <label class="check"><input type="checkbox" name="m_mpaisa" checked> M-PAiSA</label>
-          <label class="check"><input type="checkbox" name="m_other"> Other</label>
+          <label class="check"><input type="checkbox" name="m_teremo"> Teremo</label>
         </fieldset>
         <label>Name for this device<input name="deviceName" maxlength="30" value="Front till" required></label>
         <p id="onboardError" class="low" role="alert"></p>

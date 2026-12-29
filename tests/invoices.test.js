@@ -419,7 +419,7 @@ test("invoice text shows the tax invoice fields and the unconfirmed status", () 
       ),
   );
 });
-test("invoice text: paid cash, paid other (unverified), rejected with reason", () => {
+test("invoice text: paid cash, paid another way, rejected with reason", () => {
   const paid = {
     ...sale,
     paymentMethod: "cash",
@@ -430,7 +430,19 @@ test("invoice text: paid cash, paid other (unverified), rejected with reason", (
   assert.match(a, /Paid: Cash/);
   assert.match(a, /Confirmed by your ledger/);
   const o = I.buildInvoiceText({ ...paid, paymentMethod: "other" }, {});
-  assert.match(o, /recorded, NOT verified/);
+  assert.match(o, /Paid: Other/);
+  const t = I.buildInvoiceText(
+    {
+      ...paid,
+      paymentMethod: "split",
+      payments: [
+        { method: "teremo", amount: 1 },
+        { method: "cash", amount: 1 },
+      ],
+    },
+    {},
+  );
+  assert.match(t, /Paid: Teremo \+ Cash/);
   const r = I.buildInvoiceText(
     { ...sale, syncStatus: "rejected", syncError: "Total does not match" },
     {},

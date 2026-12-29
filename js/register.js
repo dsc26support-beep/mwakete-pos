@@ -80,6 +80,41 @@ const RegisterCore = (() => {
     };
   }
 
+  /* What was sold by each other method in the shift, to check against the EFTPOS machine, bank app or post office.
+   * Worked out from the sales, so nothing new is stored on the shift. It never touches the drawer. */
+  const METHOD_LABEL = {
+    eftpos: "EFTPOS / card",
+    internet_banking: "Internet banking",
+    mpaisa: "M-PAiSA",
+    teremo: "Teremo",
+    other: "Other",
+  };
+  function otherTotals(sales, from, until = Date.now()) {
+    const sum = new Map();
+    for (const s of sales || []) {
+      if (!within(s, from, until)) continue;
+      const parts =
+        Array.isArray(s.payments) && s.payments.length
+          ? s.payments
+          : [{ method: s.paymentMethod, amount: s.total }];
+      for (const p of parts) {
+        if (!p || !METHOD_LABEL[p.method]) continue; // cash is in the drawer; on account is not paid yet
+        const r = sum.get(p.method) || { count: 0, minor: 0 };
+        r.count++;
+        r.minor += toMinor(p.amount);
+        sum.set(p.method, r);
+      }
+    }
+    return Object.keys(METHOD_LABEL)
+      .filter((m) => sum.has(m))
+      .map((m) => ({
+        method: m,
+        label: METHOD_LABEL[m],
+        count: sum.get(m).count,
+        total: fromMinor(sum.get(m).minor),
+      }));
+  }
+
   /* ---------- closing ---------- */
   // counted: cash actually in the drawer. opts: {id, now, note, currency, sales, payments, refunds}
   function buildClose(open, countedInput, opts = {}) {
@@ -131,7 +166,8 @@ const RegisterCore = (() => {
       : a + " ".repeat(WIDTH - a.length - b.length) + b;
   };
   const stamp = (t) => new Date(t).toISOString().slice(0, 16).replace("T", " ");
-  function buildShiftText(rec, business = {}) {
+  // others: what otherTotals() gave for the shift
+  function buildShiftText(rec, business = {}, others = []) {
     const L = [
       String(business.name || "Mwakete POS"),
       "REGISTER SHIFT REPORT",
@@ -151,6 +187,14 @@ const RegisterCore = (() => {
       ),
       differenceText(rec.difference),
     ];
+    if (others.length)
+      L.push(
+        "-".repeat(WIDTH),
+        "NOT IN THE DRAWER",
+        ...others.map((o) =>
+          row(o.label + " (" + o.count + ")", money(o.total)),
+        ),
+      );
     if (rec.note) L.push("Note: " + rec.note);
     return L.join("\n");
   }
@@ -160,6 +204,7 @@ const RegisterCore = (() => {
     validAmount,
     buildOpen,
     summarize,
+    otherTotals,
     buildClose,
     differenceText,
     buildShiftText,

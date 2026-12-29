@@ -20,6 +20,7 @@ const AnalyticsUI = (() => {
     eftpos: "EFTPOS / card",
     internet_banking: "Internet banking",
     mpaisa: "M-PAiSA",
+    teremo: "Teremo",
     other: "Other",
     account: "On account",
   };

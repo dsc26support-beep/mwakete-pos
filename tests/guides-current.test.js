@@ -128,7 +128,7 @@ const NAMES = {
     "Statement",
   ],
   "g-quotes": ["Quotes", "Save quote", "Make invoice"],
-  "g-digital-pay": ["EFTPOS", "M-PAiSA"],
+  "g-digital-pay": ["EFTPOS", "M-PAiSA", "Teremo", "Not in the drawer"],
   "g-offline": ["Offline mode"],
   "g-sync": [
     "Your sales are saved on this device only",

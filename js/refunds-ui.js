@@ -9,7 +9,7 @@ const RefundsUI = (() => {
 
   const METHOD_TEXT = {
     cash: "Cash returned to the customer",
-    other: "Returned another way (record only)",
+    other: "Returned another way",
     account: "Credit the customer's account",
   };
 

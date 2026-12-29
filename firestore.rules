@@ -232,7 +232,7 @@ service cloud.firestore {
       return p is map
         && p.keys().hasAll(['method', 'amount'])
         && p.keys().hasOnly(['method', 'amount', 'reference'])
-        && p.method in ['cash', 'eftpos', 'internet_banking', 'mpaisa', 'other']
+        && p.method in ['cash', 'eftpos', 'internet_banking', 'mpaisa', 'teremo', 'other']
         && isMoney(p.amount)
         && (!('reference' in p) || (p.reference is string && p.reference.size() <= 40));
     }

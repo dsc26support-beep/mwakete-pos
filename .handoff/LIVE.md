@@ -5,8 +5,9 @@ generated: 2026-12-30 00:00 UTC
 goal: Till fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. PR 44 (draft, v59, Business setup drop-downs): merge ONLY on owner's explicit yes (mark ready, squash, check live serves v59).
+1. PR 44 (draft, v59, Business setup drop-downs + one-tap EFTPOS/bank/M-PAiSA/Teremo): merge ONLY on owner's explicit yes (mark ready, squash, check live serves v59).
 2. After it is live: owner presses Connect to Mwakete and sends the reason shown. Root cause unknown. Owner IS signed in (toast only fires after that check). Suspects: unverified email; marketplace refusing tokens of Firebase project mwakete-pos.
+   Owner must also publish firestore.rules by hand (merge deploys Hosting only); until then Teremo sales wait on the device, not lost.
 3. Verification link: owner skipped the question, symptom unknown; ask what the page says. Page itself loads.
 4. Credit: owner to try Wholesale "On account" with made-up customers first. Loyalty/discounts: not built, plan first.
 
@@ -22,13 +23,14 @@ goal: Till fixes the owner requests from screenshots of the live site; each via 
 - Same person = same name AND phone (families share phones).
 - Price lists: percent fill then by hand; list price does not follow later base price changes.
 - Packs keep their id when edited: held sales refer to it.
+- Payments: one tap + quiet reminder; paymentVerified stays false in the record. Teremo = transfer checked at island post offices. Other retired, old sales keep it. Register: separate totals, drawer cash only.
 - Category SUGGEST only. Remove needs X + confirm. Split = two methods, second pays the rest.
 - Header shows shop name only, no "Mwakete POS" subtitle.
 - Working style: clarifying questions before builds, short plan, plain language.
 
 ## verified
-- PR 44: unit 569/569; 33 offline browser suites; axe scan
-- unverified: real mwakete.com connection, real verification email, firebase emulator suites, any real phone/till
+- PR 44: unit 571/571; 33 offline browser suites; axe scan 3/3 alone; rules emulator 71/71
+- unverified: real mwakete.com connection, real verification email, firebase-cloud.e2e.js, any real phone/till
 
 ## gotchas
 - Bash hook: <=10 separators, <=500 chars -> script files
@@ -36,6 +38,7 @@ goal: Till fixes the owner requests from screenshots of the live site; each via 
 - tests/guides-current.test.js ties guide wording to button labels
 - Suites touching setup call tests/helpers/open-setup.js; #saleCustomer needs { force: true }
 - a11y needs axe-core on NODE_PATH; fails ~1 in 3 on refund row, main too. Some suites fail under load: rerun alone
+- Rules tests: firebase-tools@13.35.1 (Java 21); needs ~90 s
 - Merge to main auto-deploys the live site
 
 ## open-questions

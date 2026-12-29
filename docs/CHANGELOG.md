@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-30 (EFTPOS, bank, M-PAiSA and Teremo as quick as cash)
+- These sales finish with one tap: no warning pop-up, no "record only" or "unverified" words at the till or on receipts. A quiet line says what to check, per method. The record itself still says it was not confirmed by a bank (`paymentVerified: false`); the app cannot see the money.
+- Teremo (a transfer checked at the post office) is a new payment method. "Other" is no longer offered; sales already saved as Other keep that name everywhere.
+- Register: totals for each of these methods under "Not in the drawer", also on the shift report. The drawer count stays cash only.
+- Business setup, Your store: "Payments you accept" can now be changed after the first set-up.
+- **Needs the new `firestore.rules` published before Teremo sales can reach a cloud account.** Until then they wait on the device, and the sync message says so; they are not marked as refused.
+
 ## 2026-12-30 (shorter Business setup, clearer Connect and verification)
 - Business setup is a list of drop-downs, each with a short status. Your store (logo, name, currency, stock warning, cash rounding) is first and open; Business type is second.
 - The two mwakete.com parts are one section, Mwakete store. The Google Apps Script box and its switch moved to Advanced.

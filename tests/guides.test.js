@@ -258,6 +258,7 @@ test("official guides do not claim unavailable features are active", () => {
     /optional/,
   );
   assert.ok(
-    !/verified payment/i.test(text) || /not verified|unverified/i.test(text),
+    !/verified payment/i.test(text) &&
+      /cannot see whether the money arrived/.test(text),
   );
 });

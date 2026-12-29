@@ -195,7 +195,7 @@ test("receipt text shows items, discount, total and sync status", () => {
       ),
   );
 });
-test("non-cash receipts say the payment is NOT verified", () => {
+test("receipts name the payment and never claim it was verified", () => {
   assert.match(
     R.buildReceiptText(
       {
@@ -207,8 +207,18 @@ test("non-cash receipts say the payment is NOT verified", () => {
       },
       "S",
     ),
-    /recorded, NOT verified/,
+    /Paid: Other/,
   );
+  const t = R.buildReceiptText(
+    {
+      ...sale,
+      paymentMethod: "teremo",
+      payments: [{ method: "teremo", amount: 5, reference: "PO-1" }],
+    },
+    "S",
+  );
+  assert.match(t, /Teremo +5\.00\n  ref PO-1/);
+  assert.ok(!/verified|confirmed/i.test(t));
 });
 test("receipt works for a sale with no discount fields (old sales)", () => {
   const old = {

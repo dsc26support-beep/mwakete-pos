@@ -234,18 +234,19 @@ const GuidesCore = (() => {
       category: "sales",
       popular: true,
       title: "Take card, bank or split payments",
-      subtitle: "EFTPOS, internet banking, M-PAiSA, or two methods at once",
+      subtitle:
+        "EFTPOS, internet banking, M-PAiSA, Teremo, or two methods at once",
       description:
-        "Payment method, split payment, two methods, EFTPOS, card, M-PAiSA, internet banking, reference, change.",
+        "Payment method, split payment, two methods, EFTPOS, card, M-PAiSA, Teremo, post office, internet banking, reference, change.",
       steps: [
         "On Quick sale, choose the Payment method.",
-        "For card, internet banking or M-PAiSA you can type the payer's reference number.",
-        "Check that the money really arrived before you hand over the goods. The app only records the payment.",
+        "For card, internet banking, M-PAiSA or Teremo you can type the payer's reference number.",
+        "A short line above the button says what to check, for example that the EFTPOS machine says approved. For Teremo, check the transfer with the post office. The app cannot see the money itself.",
         "To take two methods for one sale, choose Split payment (two methods).",
         "Pick the first payment and type its amount. Pick what pays the rest: the app works out that amount and shows it as Left to pay.",
         "Example: the total is 48.00 and EFTPOS pays 20.00, so 28.00 is left for cash. Either payment can be the cash one.",
         "If part is cash, type the cash received to see the change.",
-        "Split payment shows only if your shop accepts at least two methods.",
+        "To choose which methods show, open Business setup, Your store, Payments you accept. Split payment shows only if you accept at least two.",
       ],
     },
     {
@@ -276,7 +277,7 @@ const GuidesCore = (() => {
         "Complete the sale. A receipt opens: use Print, Copy or Send / share, then Close.",
         "To see an old receipt, open Sales history and tap the sale.",
         "For a small receipt printer (58 mm or 80 mm), open Business setup, Receipt printer, connect it and print a test page. This does not work in iPhone and iPad browsers.",
-        "Receipts for card, bank and mobile payments say the payment is recorded but not verified.",
+        "The receipt shows how the customer paid. For card, bank, M-PAiSA and Teremo, check that the money arrived: the app cannot.",
       ],
     },
     {
@@ -322,7 +323,7 @@ const GuidesCore = (() => {
       steps: [
         "At the start, open Register, count the cash in the drawer and enter it as the opening float. Tap Open register.",
         "Sell as normal. Only the cash part of a split payment is counted.",
-        "At the end, count the cash and type it in. The app shows if you are short or over.",
+        "At the end, count the cash and type it in. The app shows if you are short or over. Not in the drawer lists your EFTPOS, bank, M-PAiSA and Teremo totals, to check separately.",
         "Add a note if something is different, then tap Close register.",
         "Past shifts lists earlier days. The figures are for this device only. You can still sell when the register is closed.",
       ],
@@ -415,14 +416,14 @@ const GuidesCore = (() => {
     {
       id: "g-digital-pay",
       category: "sales",
-      title: "Card and mobile payments are not verified",
-      subtitle: "Recording a payment is not proof of payment",
+      title: "Check that a payment has arrived",
+      subtitle: "Finishing a sale is not proof of payment",
       description:
-        "Mobile money, M-PAiSA, bank transfer, EFTPOS and card are record-only.",
+        "Mobile money, M-PAiSA, Teremo, bank transfer, EFTPOS and card.",
       steps: [
-        "Choosing EFTPOS, internet banking, M-PAiSA or Other only records the method. The app does not check that money arrived.",
-        "Confirm the payment on your EFTPOS machine, or in your bank or mobile-money app, before handing over goods.",
-        "The sale is saved as unverified. That is normal, and does not mean something is wrong.",
+        "EFTPOS, internet banking, M-PAiSA and Teremo sales finish as quickly as cash. But the app is not connected to your bank, and cannot see whether the money arrived.",
+        "Before handing over the goods, look at your EFTPOS machine, your bank or M-PAiSA app, or ask the post office for a Teremo transfer.",
+        "At the end of the day, compare the totals under Not in the drawer in Register with your machine, bank and post office.",
       ],
     },
 
@@ -455,6 +456,7 @@ const GuidesCore = (() => {
         "If you see “Your sales are saved on this device only”, tap Set Up Now to create a cloud account.",
         "Tap Sync now to send waiting sales. A sale becomes Synced only after the server confirms it.",
         "If sync fails, nothing is lost. The sales stay pending and the app tries again by itself.",
+        "If it says Teremo sales are waiting, the business owner must publish the newest cloud rules in Firebase first. The sales are safe on the device and go through by themselves after that.",
         "If a record was refused, the reason is shown on it. Business setup, Sync history lists the last runs.",
       ],
     },

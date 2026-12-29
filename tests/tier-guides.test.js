@@ -53,5 +53,5 @@ test("guides are honest about the ledger, unverified payments and data that stay
   assert.match(text("g-privacy"), /trade customer/);
   assert.match(text("g-customers-reports"), /this device only/);
   assert.match(text("g-reports"), /only the sales saved on this device/);
-  assert.match(text("g-discounts-receipts"), /not verified/);
+  assert.match(text("g-discounts-receipts"), /check that the money arrived/);
 });

@@ -63,6 +63,9 @@ const CheckoutUI = (() => {
     show("splitBox", split);
     show("splitFirstRef", first !== "cash");
     show("splitRestRef", rest !== "cash");
+    const check = C.checkText(split ? [first, rest] : [method]);
+    $("payCheck").textContent = check;
+    show("payCheck", !!check);
     const out = $("changeDue");
     const total = cartTotal();
     out.textContent = "";
@@ -132,14 +135,7 @@ const CheckoutUI = (() => {
       toast(r.error);
       return false;
     }
-    if (
-      r.paymentMethod !== "cash" &&
-      !r.payments.every((p) => p.method === "cash") &&
-      !confirm(
-        "This records a payment method only. It does NOT verify that a digital payment succeeded. Continue?",
-      )
-    )
-      return false;
+    // Saved as not confirmed by a bank (paymentVerified false) unless it is all cash. The till only reminds staff to look.
     sale.paymentMethod = r.paymentMethod;
     sale.paymentVerified = r.paymentVerified;
     sale.payments = r.payments;
