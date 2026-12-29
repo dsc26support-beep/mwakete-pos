@@ -27,6 +27,12 @@ const SetupUI = (() => {
       TierCore.TIERS[await TierCore.getTier(POSDB)]?.title || "",
       "",
     ],
+    supportPanel: async () => {
+      const n = await Diagnostics.recent();
+      return n
+        ? [n + (n === 1 ? " recent problem" : " recent problems"), "todo"]
+        : ["No problems", "ok"];
+    },
     cloudPanel: cloudStatus,
     mwaketePanel: mwaketeStatus,
     printerPanel: async () =>
@@ -112,6 +118,7 @@ const SetupUI = (() => {
       clearTimeout(timer);
       timer = setTimeout(() => render().catch(() => {}), 50);
     };
+    document.addEventListener("pos:problem", soon);
     const watch = new MutationObserver(soon);
     for (const id of [
       "cloudStatus",

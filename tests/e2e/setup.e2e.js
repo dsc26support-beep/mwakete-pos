@@ -47,7 +47,10 @@ const eq = (a, b, m) => {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const base = "http://localhost:" + server.address().port;
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  const ctx = await browser.newContext({
+    serviceWorkers: "block",
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
   const page = await ctx.newPage();
   const errors = [];
   const dialogs = [];
@@ -108,11 +111,12 @@ const eq = (a, b, m) => {
     [
       "Your store",
       "Business type",
+      "Diagnostics for support",
       "Cloud account",
       "Mwakete store",
       "Receipt printer",
       "This device and screen lock",
-      "Backup and support",
+      "Backup",
       "Sync history",
       "Install the app",
       "Advanced: Google connection",
@@ -187,6 +191,81 @@ const eq = (a, b, m) => {
     (await isOpen("cloudPanel")) && (await page.isVisible("#cloudForm")),
     "Set Up Now opens Cloud account",
   );
+
+  console.log("Diagnostics for support, and an email button that always works");
+  await goSetup();
+  await wait("supportPanel", "No problems");
+  await page.evaluate(() => Diagnostics.log({ message: "Printer jam" }));
+  await wait("supportPanel", "1 recent problem");
+  await toggle("supportPanel");
+  await page.waitForFunction(() =>
+    /Printer jam/.test(document.getElementById("diagText").textContent),
+  );
+  eq(
+    [
+      await page.getAttribute("#diagMessenger", "href"),
+      await page.innerText("#diagPhone"),
+    ],
+    ["https://m.me/moote.nakau", "Phone +686 73052765"],
+    "Messenger and phone are there",
+  );
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 360, height: 740 });
+  eq(
+    await page.evaluate(() => {
+      const box = document
+        .getElementById("supportPanel")
+        .getBoundingClientRect();
+      return [
+        ...document.querySelectorAll("#supportPanel .button, #diagText"),
+      ].filter((el) => el.getBoundingClientRect().right > box.right).length;
+    }),
+    0,
+    "nothing runs off a small phone screen",
+  );
+  await page.setViewportSize(size);
+  await page.click("#diagMail");
+  ok(await page.isVisible("#mailPanel"), "Email support opens the choices");
+  eq(
+    await page.innerText("#mailAddress"),
+    "admin@mwakete.com",
+    "the address is on the screen",
+  );
+  const gmail = new URL(await page.getAttribute("#mailGmail", "href"));
+  ok(
+    gmail.host === "mail.google.com" &&
+      gmail.searchParams.get("to") === "admin@mwakete.com" &&
+      /Printer jam/.test(gmail.searchParams.get("body")),
+    "Gmail opens with the address and the diagnostics",
+  );
+  ok(
+    /^mailto:admin@mwakete\.com\?subject=.*Printer%20jam/.test(
+      await page.getAttribute("#mailApp", "href"),
+    ),
+    "so does the email app",
+  );
+  await page.click("#mailCopyAddress");
+  await page.waitForFunction(
+    () => document.getElementById("mailState").textContent !== "",
+  );
+  eq(await page.innerText("#mailState"), "Address copied.", "it can be copied");
+  eq(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    "admin@mwakete.com",
+    "the clipboard has the address",
+  );
+  await page.click("#mailClose");
+  await toggle("supportPanel");
+  await page.click('.tab[data-view="help"]');
+  await page.click('a.contact-link[href^="mailto:"]');
+  ok(
+    (await page.isVisible("#mailPanel")) &&
+      (await page.isHidden("#mailCopyText")),
+    "the email link on the Help page asks too",
+  );
+  await page.click("#mailClose");
+
+  await goSetup();
 
   console.log("Connect to Mwakete keeps the reason on the screen");
   const signedIn = (verified) =>
@@ -304,11 +383,7 @@ const eq = (a, b, m) => {
     "the sale is still here, waiting",
   );
   await goSetup();
-  eq(
-    await status("advancedPanel"),
-    "Address removed",
-    "the heading says so",
-  );
+  eq(await status("advancedPanel"), "Address removed", "the heading says so");
   await toggle("advancedPanel");
   ok(await page.isVisible("#googleCleared"), "and the section says why");
   await page.click("#googleCleared [data-open-setup]");

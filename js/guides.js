@@ -457,6 +457,7 @@ const GuidesCore = (() => {
         "Tap Sync now to send waiting sales. A sale becomes Synced only after the server confirms it.",
         "If sync fails, nothing is lost. The sales stay pending and the app tries again by itself.",
         "If it says Teremo sales are waiting, the business owner must publish the newest cloud rules in Firebase first. The sales are safe on the device and go through by themselves after that.",
+        "Still stuck? In Business setup, open Diagnostics for support and tap Email support or Messenger.",
         "If a record was refused, the reason is shown on it. Business setup, Sync history lists the last runs.",
       ],
     },
@@ -489,7 +490,7 @@ const GuidesCore = (() => {
         "Backup file, restore, lost phone, new phone, new computer, move to another device.",
       steps: [
         "Your customer list, price lists and settings live only on this device. If it is lost or broken, a backup file is the only full copy.",
-        "In Business setup, go to Backup and support and tap Download a backup file. Do this often, for example every week.",
+        "In Business setup, open Backup and tap Download a backup file. Do this often, for example every week.",
         "Keep the file somewhere safe that is not this device. It is not encrypted, so keep it private.",
         "To restore, tap Restore from a backup file, choose the file and check the preview.",
         "Restoring puts records back and deletes nothing. Sales already on the device are kept.",
@@ -932,7 +933,7 @@ const GuidesCore = (() => {
       rows = [];
     if (/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(c.email))
       rows.push(
-        `<div class="resource-row"><div><strong><a class="contact-link" href="mailto:${esc(c.email)}">Email: ${esc(c.email)}</a></strong><small>Opens your email app</small></div></div>`,
+        `<div class="resource-row"><div><strong><a class="contact-link" href="mailto:${esc(c.email)}">Email: ${esc(c.email)}</a></strong><small>Choose your email app, Gmail, or copy the address</small></div></div>`,
       );
     if (normalizeUrl(c.messenger).ok)
       rows.push(

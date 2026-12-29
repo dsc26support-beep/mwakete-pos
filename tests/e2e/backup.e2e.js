@@ -348,9 +348,11 @@ const eq = (a, b, m) => {
   const boom = errors.findIndex((e) => /Test boom/.test(e));
   ok(boom >= 0, "(the deliberate test error happened)");
   errors.splice(boom, 1);
-  await page.click("#diagBox summary");
+  // open-setup.js opens every section: close this one and open it again, as a person would
+  await page.click("#supportPanel > summary");
+  await page.click("#supportPanel > summary");
   await page.waitForFunction(() =>
-    /MWAKETE POS DIAGNOSTICS/.test(
+    /MWAKETE POS DIAGNOSTICS[\s\S]*Test boom/.test(
       document.getElementById("diagText").textContent,
     ),
   );

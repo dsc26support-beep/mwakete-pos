@@ -87,7 +87,9 @@ const BackupUI = (() => {
     if (window.Audit)
       await Audit.log(
         "backup-restore",
-        n + " records restored" + (kept ? ", " + kept + " already here kept" : ""),
+        n +
+          " records restored" +
+          (kept ? ", " + kept + " already here kept" : ""),
       );
     toast(
       n +
@@ -101,15 +103,11 @@ const BackupUI = (() => {
   async function diagnostics() {
     const text = Diagnostics.buildReport(await Diagnostics.gather());
     $("diagText").textContent = text;
-    const to =
-      typeof GuidesCore !== "undefined" ? GuidesCore.SUPPORT_EMAIL : "";
-    $("diagMail").href =
-      "mailto:" +
-      to +
-      "?subject=" +
-      encodeURIComponent("Mwakete POS diagnostics") +
-      "&body=" +
-      encodeURIComponent(text.slice(0, 1500));
+    $("diagMail").href = SupportMail.links({
+      to: GuidesCore.SUPPORT_EMAIL,
+      subject: "Mwakete POS diagnostics",
+      body: text,
+    }).app;
     return text;
   }
 
@@ -129,10 +127,22 @@ const BackupUI = (() => {
         e.target.closest("#backupRestore") &&
         restore().catch((err) => toast("Restore stopped: " + err.message)),
     );
-    $("diagBox").addEventListener(
+    const contacts = GuidesCore.SUPPORT_CONTACTS;
+    $("diagMessenger").href = contacts.messenger;
+    $("diagPhone").href = "tel:" + contacts.phone;
+    $("diagPhone").textContent = "Phone " + contacts.phoneDisplay;
+    $("supportPanel").addEventListener(
       "toggle",
-      () => $("diagBox").open && diagnostics(),
+      () => $("supportPanel").open && diagnostics(),
     );
+    if ($("supportPanel").open) await diagnostics();
+    // The chat opens by the link itself; the text already on the screen is copied at the same time.
+    $("diagMessenger").addEventListener("click", () => {
+      navigator.clipboard
+        ?.writeText($("diagText").textContent)
+        .then(() => toast("Copied. Paste it into the chat."))
+        .catch(() => {});
+    });
     $("diagCopy").addEventListener("click", async () => {
       const text = await diagnostics();
       try {

@@ -68,6 +68,7 @@ const FILES = [
   "./js/customer-picker-ui.js",
   "./js/retail-ui.js",
   "./js/guides.js",
+  "./js/support-mail.js",
   "./js/help.js",
   "./js/integrations/google.js",
   "./js/integrations/mwakete.js",

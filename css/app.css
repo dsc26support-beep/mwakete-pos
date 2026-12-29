@@ -210,3 +210,8 @@
 /* Quiet reminder above the button that finishes a sale. */
 .pay-check{margin:0 0 10px;font-size:13px;color:#6a4300}
 #registerOther h3{margin:16px 0 4px}
+.mail-choices{display:grid;gap:8px;margin:12px 0}
+#mailAddress{overflow-wrap:anywhere;user-select:all}
+#supportPanel .row-actions{flex-wrap:wrap}
+#supportPanel a.button,.mail-choices a.button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+#diagText{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5}

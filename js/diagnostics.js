@@ -2,7 +2,7 @@
  * Nothing is sent anywhere automatically. The summary has versions, counts and error messages only: no sales, product names,
  * customer names, amounts or email addresses. */
 const Diagnostics = (() => {
-  const APP_VERSION = "2026.11.25"; // change with each release (and the service worker cache number)
+  const APP_VERSION = "2026.12.30"; // change with each release (and the service worker cache number)
   const MAX_ERRORS = 30;
   const KEY = "errorLog";
   const clean = (s, n = 300) =>
@@ -20,6 +20,11 @@ const Diagnostics = (() => {
       ...(list || []),
     ].slice(0, MAX_ERRORS);
   }
+  // How many problems in the last 7 days: shown on the closed section in Business setup.
+  const recentCount = (list, now = Date.now()) =>
+    (list || []).filter((e) => e && now - e.at < 7 * 864e5).length;
+  const recent = async () =>
+    recentCount((await POSDB.get("settings", KEY))?.value);
   const stamp = (t) =>
     new Date(t).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 
@@ -75,6 +80,7 @@ const Diagnostics = (() => {
       .then(async () => {
         const cur = (await POSDB.get("settings", KEY))?.value || [];
         await POSDB.put("settings", { key: KEY, value: addError(cur, e) });
+        document.dispatchEvent(new CustomEvent("pos:problem"));
       })
       .catch(() => {}); // logging must never raise an error of its own
   }
@@ -139,7 +145,16 @@ const Diagnostics = (() => {
       userAgent: navigator.userAgent,
     };
   }
-  return { APP_VERSION, addError, buildReport, install, gather, log };
+  return {
+    APP_VERSION,
+    addError,
+    recentCount,
+    recent,
+    buildReport,
+    install,
+    gather,
+    log,
+  };
 })();
 if (typeof module !== "undefined") module.exports = Diagnostics;
 if (typeof window !== "undefined") Diagnostics.install();

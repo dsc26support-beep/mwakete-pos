@@ -439,6 +439,18 @@
         <p class="muted">Pick what fits your business. You can change this later; your products and sales are kept.</p>
         <div id="tierChoices" class="chips"></div>
       </details>
+      <details class="panel setup-sec" id="supportPanel">
+        <summary><h2>Diagnostics for support</h2><span class="setup-status"></span></summary>
+        <p class="hint">If something is not working, send this to support. It has version numbers, counts and error messages only: no sales, product or customer names, amounts or email addresses. Nothing is sent unless you send it.</p>
+        <div class="row-actions">
+          <button class="button primary" type="button" id="diagCopy">Copy diagnostics</button>
+          <a class="button secondary" id="diagMail" href="mailto:admin@mwakete.com">Email support</a>
+          <a class="button secondary" id="diagMessenger" target="_blank" rel="noopener noreferrer">Messenger</a>
+          <a class="button secondary" id="diagPhone">Phone</a>
+        </div>
+        <p class="hint">Email: <strong>admin@mwakete.com</strong>. For Messenger, the diagnostics are copied first, so you can paste them into the chat.</p>
+        <pre id="diagText" tabindex="0" aria-label="Diagnostics for support"></pre>
+      </details>
       <details class="panel setup-sec" id="cloudPanel">
         <summary><h2>Cloud account</h2><span class="setup-status"></span></summary>
           <span class="brand-mark signin-mark" data-brand-mark aria-hidden="true">M</span>
@@ -593,8 +605,8 @@
         <div class="row-actions"><button id="auditExport" class="button secondary" type="button">Export log (CSV)</button></div>
         <div id="auditList"></div>
       </details>
-      <details class="panel setup-sec" id="backupPanel">
-        <summary><h2>Backup and support</h2><span class="setup-status"></span></summary>
+      <details class="panel setup-sec" id="backupPanel" data-owner-only>
+        <summary><h2>Backup</h2><span class="setup-status"></span></summary>
         <div data-owner-only>
           <p class="hint">Customers, price lists and settings live <strong>only on this device</strong>. Download a backup file now and then, and keep it somewhere safe (for example your email or a USB stick). Restoring puts those records back; it never deletes anything, and a record with the same ID is replaced.</p>
           <div class="row-actions">
@@ -604,15 +616,6 @@
           <p id="backupLast" class="muted"></p>
           <div id="backupPreview" aria-live="polite"></div>
         </div>
-        <details id="diagBox">
-          <summary>Diagnostics for support</summary>
-          <p class="hint">If something is not working, copy this and send it to support. It has version numbers, counts and error messages only: no sales, product or customer names, amounts or email addresses. Nothing is sent unless you send it.</p>
-          <div class="row-actions">
-            <button class="button secondary" type="button" id="diagCopy">Copy</button>
-            <a class="button secondary" id="diagMail" href="#">Email support</a>
-          </div>
-          <pre id="diagText" tabindex="0" aria-label="Diagnostics for support"></pre>
-        </details>
       </details>
       <details class="panel setup-sec" id="syncPanel">
         <summary><h2>Sync history</h2><span class="setup-status"></span></summary>
@@ -814,6 +817,21 @@
       </form>
     </div>
   </div>
+  <div id="mailPanel" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mailTitle">
+    <div class="modal-card">
+      <h3 id="mailTitle">Email support</h3>
+      <p>Write to <strong id="mailAddress"></strong></p>
+      <div class="mail-choices">
+        <a class="button primary full" id="mailApp">Open email app</a>
+        <a class="button secondary full" id="mailGmail" target="_blank" rel="noopener noreferrer">Open Gmail in the browser</a>
+        <button class="button secondary full" type="button" id="mailCopyAddress">Copy address</button>
+        <button class="button secondary full" type="button" id="mailCopyText">Copy message</button>
+      </div>
+      <p class="hint">If the email app does not open, this device has none set up. Use Gmail, or copy the address and message.</p>
+      <p id="mailState" class="muted" role="status"></p>
+      <div class="modal-actions"><button class="button secondary" type="button" id="mailClose">Close</button></div>
+    </div>
+  </div>
   <div id="heldPanel" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="heldTitle">
     <div class="modal-card">
       <h3 id="heldTitle">Held sales</h3>
@@ -913,6 +931,7 @@
   <script src="./js/customer-picker-ui.js"></script>
   <script src="./js/retail-ui.js"></script>
   <script src="./js/guides.js"></script>
+  <script src="./js/support-mail.js"></script>
   <script src="./js/help.js"></script>
   <script src="./js/a11y.js"></script>
   <script src="./js/app.js"></script>

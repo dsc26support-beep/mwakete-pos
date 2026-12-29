@@ -119,3 +119,11 @@ test("only the 10 newest problems are shown", () => {
   assert.match(t, /E24/);
   assert.doesNotMatch(t, /E14\b/);
 });
+
+test("recent problems are the ones of the last 7 days", () => {
+  const day = 864e5;
+  const now = 100 * day;
+  const at = (d) => ({ at: now - d * day, message: "x" });
+  assert.equal(D.recentCount([at(0), at(6.9), at(7), at(30)], now), 2);
+  assert.equal(D.recentCount(undefined, now), 0);
+});

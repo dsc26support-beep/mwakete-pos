@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-30 (support section, and an email button that always works)
+- "Email support" did nothing on a device with no email app set up. It now asks: open the email app, open Gmail in the browser, or copy the address or message. The same for the email link and saved reports on the Help page.
+- "Diagnostics for support" is its own section in Business setup, under Business type, with email, Messenger and phone. Its heading shows how many problems the app noted in the last 7 days. "Backup and support" is now "Backup".
+- The app version in the diagnostics was out of date; it is now 2026.12.30.
+- Screen readers now read the date and amount of a credit note in Sales history. This was the accessibility fault the scan reported only now and then.
+
 ## 2026-12-30 (EFTPOS, bank, M-PAiSA and Teremo as quick as cash)
 - These sales finish with one tap: no warning pop-up, no "record only" or "unverified" words at the till or on receipts. A quiet line says what to check, per method. The record itself still says it was not confirmed by a bank (`paymentVerified: false`); the app cannot see the money.
 - Teremo (a transfer checked at the post office) is a new payment method. "Other" is no longer offered; sales already saved as Other keep that name everywhere.

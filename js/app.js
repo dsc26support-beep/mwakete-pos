@@ -568,6 +568,7 @@ window.addEventListener("offline", connection);
   await CloudReportUI.init();
   await QuotesUI.init();
   await PurchasingUI.init();
+  SupportMail.init();
   await HelpCentre.init();
   await CloudUI.init();
   await restoreDraft();

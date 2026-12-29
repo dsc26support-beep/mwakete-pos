@@ -66,7 +66,7 @@ const HelpCentre = (() => {
   // Opt-in technical details only: no sales, product or customer data.
   function diagnostics() {
     return {
-      appVersion: "shell-v8",
+      appVersion: Diagnostics.APP_VERSION,
       online: navigator.onLine,
       userAgent: navigator.userAgent,
     };
@@ -167,7 +167,7 @@ const HelpCentre = (() => {
             r,
             reportForm.elements.diagnostics.checked ? diagnostics() : null,
           );
-        if (url) location.href = url;
+        if (url) SupportMail.open(url);
         return;
       }
       const rr = t.closest("[data-remove-report]");

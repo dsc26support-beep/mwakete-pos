@@ -136,13 +136,12 @@ const NAMES = {
     "Sync now",
     "Sync needs attention",
     "Sync history",
+    "Diagnostics for support",
+    "Email support",
+    "Messenger",
   ],
   "g-cloud": ["Create account", "I have verified", "Forgot password"],
-  "g-backup": [
-    "Backup and support",
-    "Download a backup file",
-    "Restore from a backup file",
-  ],
+  "g-backup": ["Download a backup file", "Restore from a backup file"],
   "g-staff": [
     "Add staff member",
     "Join business",

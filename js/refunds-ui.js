@@ -184,7 +184,7 @@ const RefundsUI = (() => {
       ? refunds
           .map(
             (r) =>
-              `<div class="sale-row" data-refund-id="${esc(r.id)}" tabindex="0" role="button" aria-label="Open credit note ${esc(r.number)}"><div><strong>${esc(r.number)}</strong><small>${new Date(r.createdAt).toLocaleString()} · ${esc(r.method)} · ${esc(STATUS[r.syncStatus] || r.syncStatus)}${r.syncError ? " — " + esc(r.syncError) : ""}</small></div><div><strong>−${fmt(r.total)}</strong>${r.syncStatus === "rejected" ? ` <button class="text-button" type="button" data-retry-refund="${esc(r.id)}">Retry</button>` : ""}</div></div>`,
+              `<div class="sale-row" data-refund-id="${esc(r.id)}" tabindex="0" role="button"><div><strong>${esc(r.number)}</strong><small>${new Date(r.createdAt).toLocaleString()} · ${esc(r.method)} · ${esc(STATUS[r.syncStatus] || r.syncStatus)}${r.syncError ? " — " + esc(r.syncError) : ""}</small></div><div><strong>−${fmt(r.total)}</strong>${r.syncStatus === "rejected" ? ` <button class="text-button" type="button" data-retry-refund="${esc(r.id)}">Retry</button>` : ""}</div></div>`,
           )
           .join("")
       : '<p class="empty">No refunds yet.</p>';

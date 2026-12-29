@@ -24,12 +24,13 @@ goal: Till fixes the owner requests from screenshots of the live site; each via 
 - Price lists: percent fill then by hand; list price does not follow later base price changes.
 - Packs keep their id when edited: held sales refer to it.
 - Payments: one tap + quiet reminder; paymentVerified stays false in the record. Teremo = transfer checked at island post offices. Other retired, old sales keep it. Register: separate totals, drawer cash only.
+- Support: own section under Business type (email, Messenger, phone; problem count 7 days). mailto did nothing without an email app -> js/support-mail.js asks app / Gmail / copy.
 - Category SUGGEST only. Remove needs X + confirm. Split = two methods, second pays the rest.
 - Header shows shop name only, no "Mwakete POS" subtitle.
 - Working style: clarifying questions before builds, short plan, plain language.
 
 ## verified
-- PR 44: unit 571/571; 33 offline browser suites; axe scan 3/3 alone; rules emulator 71/71
+- PR 44: unit 574/574; 33 offline browser suites; axe scan 3/3 alone; rules emulator 71/71
 - unverified: real mwakete.com connection, real verification email, firebase-cloud.e2e.js, any real phone/till
 
 ## gotchas
@@ -37,7 +38,7 @@ goal: Till fixes the owner requests from screenshots of the live site; each via 
 - Bump cache in service-worker.js + tests/mwakete-push.frontend.test.js; new js needs index.html tag + FILES
 - tests/guides-current.test.js ties guide wording to button labels
 - Suites touching setup call tests/helpers/open-setup.js; #saleCustomer needs { force: true }
-- a11y needs axe-core on NODE_PATH; fails ~1 in 3 on refund row, main too. Some suites fail under load: rerun alone
+- a11y needs axe-core on NODE_PATH (refund-row fault fixed in PR 44). Some suites fail under load: rerun alone
 - Rules tests: firebase-tools@13.35.1 (Java 21); needs ~90 s
 - Merge to main auto-deploys the live site
 
