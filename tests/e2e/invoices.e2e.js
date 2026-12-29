@@ -66,6 +66,7 @@ const eq = (a, b, m) => {
     });
   });
   const page = await ctx.newPage();
+  await require("../helpers/open-setup")(page);
   const errors = [];
   const dialogs = [];
   let acceptDialogs = true;

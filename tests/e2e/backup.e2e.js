@@ -52,6 +52,7 @@ const eq = (a, b, m) => {
     permissions: ["clipboard-read", "clipboard-write"],
   });
   const page = await ctx.newPage();
+  await require("../helpers/open-setup")(page);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {

@@ -50,6 +50,7 @@ const eq = (a, b, m) => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ serviceWorkers: "block" });
   const page = await ctx.newPage();
+  await require("../helpers/open-setup")(page);
   const errors = [];
   const outbound = [];
   page.on("pageerror", (e) => errors.push(e.message));

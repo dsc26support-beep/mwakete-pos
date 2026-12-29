@@ -53,6 +53,7 @@ async function until(fn, label, ms = 15000) {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ serviceWorkers: "block" });
   const page = await ctx.newPage();
+  await require("../helpers/open-setup")(page);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("dialog", (d) => d.accept());

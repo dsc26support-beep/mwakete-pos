@@ -491,6 +491,8 @@ $("settingsForm").addEventListener("submit", async (e) => {
       return;
     }
   else await POSDB.remove("settings", "apiUrl");
+  await POSDB.remove("settings", "googleUrlCleared"); // read and dealt with
+  if (window.SetupUI) await SetupUI.render();
   toast("Settings saved.");
 });
 $("syncNow").addEventListener("click", async () => {
@@ -524,6 +526,7 @@ window.addEventListener("offline", connection);
     MarketplaceCategories.refresh()
       .then(() => renderProductTable())
       .catch(() => {});
+  if (window.SetupUI) await SetupUI.clearWrongAddress();
   // The edition is read first, so the right screens show from the first moment (also after an offline reload).
   await TierUI.init();
   await refresh();
@@ -538,6 +541,7 @@ window.addEventListener("offline", connection);
     render: renderCart,
   });
   await CatalogueUI.init();
+  await SetupUI.init();
   await TxnUI.init();
   await DeliveryUI.init();
   await AnalyticsUI.init();

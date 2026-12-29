@@ -620,7 +620,11 @@ const FirebaseBackend = (() => {
           String(email).trim(),
           password,
         );
-        await sdk.authMod.sendEmailVerification(cred.user).catch(() => {});
+        // The account exists either way; the person is told when the email could not be sent.
+        return await sdk.authMod
+          .sendEmailVerification(cred.user)
+          .then(() => ({ emailSent: true }))
+          .catch(() => ({ emailSent: false }));
       } catch (e) {
         throw new Error(friendlyAuthError(e));
       }

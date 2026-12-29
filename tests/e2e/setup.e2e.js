@@ -1,0 +1,369 @@
+/* Browser test (not part of `npm test`): needs Playwright + Chromium.
+ *   NODE_PATH=$(npm root -g) node tests/e2e/setup.e2e.js
+ * Business setup: the drop-downs, their order and status, the reason when Connect to Mwakete fails,
+ * mwakete.com's address in the Google box, and email verification.
+ */
+const assert = require("node:assert/strict");
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const root = path.join(__dirname, "../..");
+const types = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".svg": "image/svg+xml",
+  ".webmanifest": "application/json",
+};
+const server = http.createServer((req, res) => {
+  let p = req.url.split("?")[0];
+  if (p === "/") p = "/index.html";
+  fs.readFile(path.join(root, p), (e, d) => {
+    if (e) {
+      res.writeHead(404);
+      return res.end();
+    }
+    res.writeHead(200, {
+      "content-type": types[path.extname(p)] || "text/plain",
+    });
+    res.end(d);
+  });
+});
+let passed = 0;
+const ok = (c, m) => {
+  assert.ok(c, m);
+  passed++;
+  console.log("  ✓ " + m);
+};
+const eq = (a, b, m) => {
+  assert.deepEqual(a, b, m);
+  passed++;
+  console.log("  ✓ " + m);
+};
+
+(async () => {
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const base = "http://localhost:" + server.address().port;
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  const page = await ctx.newPage();
+  const errors = [];
+  const dialogs = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (
+      m.type() === "error" &&
+      !/fonts\.g|ERR_|Failed to load resource/.test(m.text())
+    )
+      errors.push(m.text());
+  });
+  page.on("dialog", (d) => {
+    dialogs.push(d.message());
+    d.accept();
+  });
+  const MW =
+    "https://script.google.com/macros/s/AKfycby70Y4gCJtA5g2-4hKjdKoAxSJG22T0Tm_9bgup4fmPyid8YVdoYr23BbkB6Nh-kaSn/exec";
+  // mwakete.com, as far as this test needs it.
+  let answer = { ok: false, error: "This account could not be found." };
+  const calls = [];
+  await page.route("https://script.google.com/**", (r) => {
+    calls.push(JSON.parse(r.request().postData() || "{}"));
+    return r.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(answer),
+    });
+  });
+  const load = async () => {
+    await page.goto(base + "/");
+    await page.waitForSelector("#year");
+    await page.waitForFunction(
+      () => document.querySelector("#tierPanel .setup-status").textContent,
+    );
+  };
+  await load();
+  const goSetup = () => page.click('.tab[data-view="setup"]');
+  const isOpen = (id) =>
+    page.evaluate((x) => document.getElementById(x).open, id);
+  const status = (id) => page.innerText("#" + id + " > summary .setup-status");
+  const wait = (id, text) =>
+    page.waitForFunction(
+      ([i, t]) =>
+        document.querySelector("#" + i + " > summary .setup-status")
+          .textContent === t,
+      [id, text],
+    );
+  const setting = (k) =>
+    page.evaluate(async (x) => (await POSDB.get("settings", x))?.value, k);
+  const toggle = (id) => page.click("#" + id + " > summary");
+
+  console.log("Order, and what is open");
+  await goSetup();
+  eq(
+    await page
+      .locator("#view-setup details.setup-sec:visible > summary h2")
+      .allInnerTexts(),
+    [
+      "Your store",
+      "Business type",
+      "Cloud account",
+      "Mwakete store",
+      "Receipt printer",
+      "This device and screen lock",
+      "Backup and support",
+      "Sync history",
+      "Install the app",
+      "Advanced: Google connection",
+    ],
+    "your store first, then business type; Tax only shows in Wholesale",
+  );
+  eq(
+    await page.evaluate(() =>
+      [...document.querySelectorAll("details.setup-sec[open]")].map(
+        (d) => d.id,
+      ),
+    ),
+    ["storePanel"],
+    "only your store is open",
+  );
+  ok(await page.isVisible("#logoFile + *, .logo-pick"), "with the logo");
+  for (const n of ["businessName", "currency", "stockGuard", "cashRounding"])
+    ok(await page.isVisible(`#storePanel [name="${n}"]`), "and " + n);
+  eq(
+    await page.locator("#storePanel [name=apiUrl]").count(),
+    0,
+    "the Google address is not there",
+  );
+  eq(
+    [
+      await status("storePanel"),
+      await status("tierPanel"),
+      await status("cloudPanel"),
+      await status("backupPanel"),
+    ],
+    ["Add your business name", "Counter", "Not signed in", "No backup yet"],
+    "closed sections say how things stand",
+  );
+  await toggle("tierPanel");
+  await toggle("cloudPanel");
+  eq(
+    [
+      await isOpen("storePanel"),
+      await isOpen("tierPanel"),
+      await isOpen("cloudPanel"),
+    ],
+    [true, true, true],
+    "several can be open",
+  );
+  await toggle("cloudPanel");
+  ok(await page.isHidden("#cloudForm"), "and closed again");
+
+  console.log("Saving the store, and the status follows");
+  await page.fill('#settingsForm [name="businessName"]', "Teuea Store");
+  await page.click('#storePanel button[type="submit"]');
+  await wait("storePanel", "Teuea Store");
+  ok(true, "the heading shows the saved name");
+  await page.click('[data-tier="wholesale"]');
+  await wait("tierPanel", "Wholesale");
+  ok(await page.isVisible("#taxPanel"), "Tax appears with Wholesale");
+
+  console.log("Links from elsewhere open the right section");
+  await page.click('.tab[data-view="sale"]');
+  await page.evaluate(async () => {
+    await POSDB.put("sales", {
+      id: "s1",
+      createdAt: 1,
+      total: 1,
+      items: [],
+      paymentMethod: "cash",
+      syncStatus: "pending",
+    });
+    await POSSynchroniser.run().catch(() => {});
+  });
+  await page.click("#syncSetup");
+  ok(
+    (await isOpen("cloudPanel")) && (await page.isVisible("#cloudForm")),
+    "Set Up Now opens Cloud account",
+  );
+
+  console.log("Connect to Mwakete keeps the reason on the screen");
+  const signedIn = (verified) =>
+    page.evaluate((v) => {
+      window.__verified = v;
+      Object.assign(FirebaseBackend, {
+        isSignedIn: () => true,
+        isVerified: () => window.__verified,
+        email: () => "shop@example.com",
+        getIdToken: async () => "test-token",
+        refresh: async () => window.__verified,
+      });
+    }, verified);
+  await toggle("mwaketePanel");
+  await page.click("#mwConnect");
+  await page.waitForTimeout(200);
+  ok(
+    /Sign in to your cloud account first/.test(
+      await page.innerText("#mwReason"),
+    ),
+    "signed out: it says to sign in first, and stays",
+  );
+  await signedIn(true);
+  await page.click("#mwConnect");
+  await page.waitForTimeout(300);
+  eq(
+    await page.innerText("#mwReason"),
+    "Could not connect. Mwakete said: This account could not be found.",
+    "Mwakete's own reason stays on the screen",
+  );
+  ok(await page.isEnabled("#mwConnect"), "and it can be tried again");
+  await signedIn(false);
+  await page.click("#mwConnect");
+  await page.waitForTimeout(300);
+  ok(
+    /email is not verified yet/.test(await page.innerText("#mwReason")),
+    "an unverified email is pointed out",
+  );
+  answer = { ok: true, linkRequired: true };
+  await signedIn(true);
+  await page.click("#mwConnect");
+  await page.waitForTimeout(300);
+  ok(
+    /sign in with this account once to link it/.test(
+      await page.innerText("#mwReason"),
+    ),
+    "an account to link: the instruction stays too",
+  );
+
+  console.log("Connected once: it reconnects by itself after a restart");
+  answer = {
+    ok: true,
+    token: "session",
+    owner: { StoreName: "Teuea Online" },
+    products: [],
+  };
+  await page.click("#mwConnect");
+  await wait("mwaketePanel", "Connected");
+  ok(true, "the heading says Connected");
+  await load();
+  await goSetup();
+  eq(await status("mwaketePanel"), "Optional, not linked", "after a restart");
+  await signedIn(true);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await wait("mwaketePanel", "Connected");
+  ok(true, "signed in again, it reconnects without a tap");
+  await toggle("mwaketePanel");
+  await page.click("#mwDisconnect");
+  await wait("mwaketePanel", "Optional, not linked");
+
+  console.log("mwakete.com's address in the Google box");
+  await toggle("advancedPanel");
+  await page.fill('[name="apiUrl"]', MW);
+  await page.click('#advancedPanel button[type="submit"]');
+  await page.waitForTimeout(200);
+  ok(
+    /own address, not your Google backend/.test(await page.innerText("#toast")),
+    "it is refused",
+  );
+  eq(await setting("apiUrl"), undefined, "and not saved");
+  const other =
+    "https://script.google.com/macros/s/AKfycbOwnBackend000000/exec";
+  await page.fill('[name="apiUrl"]', other);
+  await page.click('#advancedPanel button[type="submit"]');
+  await wait("advancedPanel", "Google backend set");
+  eq(
+    [await setting("apiUrl"), await setting("businessName")],
+    [other, "Teuea Store"],
+    "a business's own backend is saved, with the store settings kept",
+  );
+  // A till where it was saved before this version.
+  await page.evaluate(async (u) => {
+    await POSDB.put("settings", { key: "apiUrl", value: u });
+    await POSDB.put("settings", { key: "mwaketeHubPush", value: true });
+  }, MW);
+  calls.length = 0;
+  await load();
+  eq(
+    [await setting("apiUrl"), await setting("mwaketeHubPush")],
+    [undefined, false],
+    "an address saved earlier is removed at the next start",
+  );
+  await page.click("#syncNow");
+  await page.waitForTimeout(300);
+  eq(
+    calls.filter((c) => c.type === "pos_sync"),
+    [],
+    "and no sales are sent to it",
+  );
+  eq(
+    await page.evaluate(
+      async () => (await POSDB.get("sales", "s1")).syncStatus,
+    ),
+    "pending",
+    "the sale is still here, waiting",
+  );
+  await goSetup();
+  eq(
+    await status("advancedPanel"),
+    "Address removed",
+    "the heading says so",
+  );
+  await toggle("advancedPanel");
+  ok(await page.isVisible("#googleCleared"), "and the section says why");
+  await page.click("#googleCleared [data-open-setup]");
+  ok(await isOpen("cloudPanel"), "with a way to the cloud account");
+
+  console.log("A wrong value in a closed section is shown");
+  await page.fill('[name="apiUrl"]', "not an address");
+  await toggle("advancedPanel");
+  ok(!(await isOpen("advancedPanel")), "Advanced is closed");
+  await page.click('#storePanel button[type="submit"]');
+  await page.waitForTimeout(150);
+  ok(await isOpen("advancedPanel"), "saving opens it");
+  await page.fill('[name="apiUrl"]', "");
+
+  console.log("Email verification is noticed when the person comes back");
+  await signedIn(false);
+  await page.evaluate(() => {
+    window.__verified = false;
+    window.dispatchEvent(new Event("focus"));
+  });
+  await page.waitForTimeout(150);
+  await page.evaluate(() => (window.__verified = false));
+  await page.waitForTimeout(5100);
+  await page.evaluate(() => {
+    FirebaseBackend.refresh = async () => (window.__verified = true);
+    window.dispatchEvent(new Event("focus"));
+  });
+  await page.waitForTimeout(200);
+  ok(
+    /Email verified/.test(await page.innerText("#toast")),
+    "the link worked: the app says so by itself",
+  );
+
+  console.log("On a phone");
+  await page.setViewportSize({ width: 360, height: 740 });
+  ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    "nothing scrolls sideways",
+  );
+  ok(
+    await page.evaluate(() =>
+      [...document.querySelectorAll(".setup-sec:not(.hidden) > summary")].every(
+        (s) => s.offsetHeight >= 44,
+      ),
+    ),
+    "headings are big enough to tap",
+  );
+
+  eq(errors, [], "no page errors");
+  await browser.close();
+  server.close();
+  console.log("\n" + passed + " browser checks passed");
+})().catch((e) => {
+  console.error("\nFAILED:", e.message);
+  process.exit(1);
+});

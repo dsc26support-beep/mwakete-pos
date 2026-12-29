@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-30 (shorter Business setup, clearer Connect and verification)
+- Business setup is a list of drop-downs, each with a short status. Your store (logo, name, currency, stock warning, cash rounding) is first and open; Business type is second.
+- The two mwakete.com parts are one section, Mwakete store. The Google Apps Script box and its switch moved to Advanced.
+- "Connect to Mwakete": the reason for a failure stays on the screen. Before, it was replaced at once by the standing text.
+- A till that was connected to the store account now reconnects by itself after a restart, as it was meant to. The check for a signed-in account never passed before.
+- mwakete.com's own address is refused in the Google Apps Script box. Where it was already saved, it is removed, the switch that needs it is turned off, and Advanced says why. Sales stay on the device.
+- Email verification: the app says when the email could not be sent, notices by itself that the link worked, and explains spam and used links. The service worker no longer handles Google's sign-in and email-link pages. Cache v59.
+
 ## 2026-12-30 (pack sizes in Edit product)
 - Wholesale: pack sizes can be added, changed and removed on a product that already exists (up to five). Before, only while adding a product.
 - The question before saving below cost now also looks at fixed pack prices, per unit. Cache v58.

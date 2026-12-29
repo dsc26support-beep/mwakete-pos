@@ -22,7 +22,7 @@ const app = [
 // guide id -> words that the guide uses AND the app shows
 const NAMES = {
   "g-setup": [
-    "Set up your business",
+    "Your store",
     "Save settings",
     "Store logo",
     "Add your business name",

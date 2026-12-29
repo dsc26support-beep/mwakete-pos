@@ -405,99 +405,9 @@
       </div>
     </section>
     <section id="view-setup" class="view hidden">
-      <div class="panel setup-panel" id="mwaketePanel">
-        <p class="eyebrow">OPTIONAL</p><h2>Mwakete Marketplace link</h2>
-        <p>Status: <strong id="mwStatus">Not connected</strong></p>
-        <p id="mwReason" class="muted"></p>
-        <p class="hint">This POS works fully without Mwakete: sales, stock and customers stay in your own business account. Connecting lets you sign in with your Mwakete account and import your online catalogue.</p>
-        <ul id="mwNeeds" class="hint"></ul>
-        <div class="row-actions"><button id="mwConnect" class="button primary" type="button" disabled>Connect to Mwakete</button><button id="mwDisconnect" class="button secondary" type="button" disabled>Disconnect</button></div>
-        <div id="mwTwoFA" class="row-actions hidden"><input id="mwCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Email code" aria-label="One-time code from your email"><button id="mwVerify" class="button primary" type="button">Verify code</button></div>
-        <div id="mwImportRow" class="row-actions hidden"><button id="mwImport" class="button secondary" type="button">Import my online catalogue</button><span id="mwImportStatus" class="muted" aria-live="polite"></span></div>
-        <div id="mwPublishRow" class="row-actions hidden"><button id="mwPublish" class="button secondary" type="button">Publish my products to Mwakete</button><span id="mwPublishStatus" class="muted" aria-live="polite"></span></div>
-        <div id="mwLinkRow" class="row-actions hidden"><button id="mwLinkTill" class="button primary" type="button">Keep this till linked</button><span class="muted">Shares stock on this till even after you sign out. No code or secret needed.</span></div>
-        <div id="mwSyncRow" class="row-actions hidden"><button id="mwSync" class="button primary" type="button">Sync now with Mwakete</button><span id="mwSyncStatus" class="muted" aria-live="polite"></span></div>
-      </div>
-      <div class="panel setup-panel" id="syncPanel">
-        <p class="eyebrow">SYNC</p><h2>Sync history</h2>
-        <p class="hint">The last 20 finished sync runs on this device. A record the cloud refused stays on the device; fix it, then press <strong>Sync now</strong>. Failed runs retry by themselves.</p>
-        <div id="syncHistory" aria-live="polite"></div>
-        <div class="row-actions"><button id="syncHistoryClear" class="button secondary" type="button">Clear history</button></div>
-      </div>
-      <div class="panel setup-panel" id="installPanel">
-        <p class="eyebrow">INSTALL</p><h2>Use it like an app</h2>
-        <p id="installText" class="muted"></p>
-        <button id="installBtn" class="button primary hidden" type="button">Install the app</button>
-        <p class="hint">Version <span id="installVersion"></span>. Updates download in the background; you are asked before the screen reloads, so a sale in progress is never interrupted.</p>
-      </div>
-      <div class="panel setup-panel" id="securityPanel">
-        <p class="eyebrow">SECURITY</p><h2>This device and screen lock</h2>
-        <p class="muted">These protections live on this device. They stop casual misuse and make changes to the activity log detectable. They cannot stop someone who controls the device itself, so keep backups and use cloud sign-in for staff.</p>
-        <form id="deviceForm" class="settings-form">
-          <label>Device name<input name="deviceName" maxlength="30" placeholder="e.g. Front till"></label>
-          <p class="hint">Device code: <code id="deviceCodeText">…</code> · App version <span id="appVersionText"></span> · Storage kept by the browser: <span id="persistText">unknown</span></p>
-          <div class="row-actions"><button class="button primary" type="submit">Save name</button><button class="button secondary" type="button" id="persistBtn">Ask the browser to keep my data</button></div>
-        </form>
-        <form id="pinForm" class="settings-form">
-          <label>Lock PIN (4 to 8 digits)<input name="pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>
-          <label>Lock after idle<select name="idle" id="idleSelect"><option value="0">Never</option><option value="1">1 minute</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option></select></label>
-          <p id="pinState" class="hint" role="status"></p>
-          <div class="row-actions"><button class="button primary" type="submit">Save lock settings</button><button class="button secondary" type="button" id="lockNow">Lock now</button><button class="button secondary" type="button" id="pinClear">Remove PIN</button></div>
-        </form>
-        <h3>Manager approval</h3>
-        <p class="muted">Ask for a manager's PIN when a discount or a refund is bigger than a limit you set. Leave a limit at 0 for no limit. Signed-in owners and managers are not asked.</p>
-        <form id="approvalForm" class="settings-form">
-          <label>Approval PIN (4 to 8 digits)<input name="pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>
-          <label>Ask above this discount (%)<input name="discountPct" type="number" min="0" max="100" step="0.1" value="0"></label>
-          <label>Ask above this refund amount<input name="refundAmount" type="number" min="0" step="0.01" value="0"></label>
-          <p id="approvalState" class="hint" role="status"></p>
-          <div class="row-actions"><button class="button primary" type="submit">Save approval settings</button><button class="button secondary" type="button" id="approvalClear">Remove approval PIN</button></div>
-        </form>
-        <h3>Activity log</h3>
-        <div class="filter-row" role="search"><input id="auditText" type="search" placeholder="Search the log" aria-label="Search the activity log"><select id="auditAction" aria-label="Type"><option value="">All activity</option></select></div>
-        <p id="auditState" class="hint" role="status"></p>
-        <p id="auditCloudState" class="hint" role="status"></p>
-        <div class="row-actions"><button id="auditExport" class="button secondary" type="button">Export log (CSV)</button></div>
-        <div id="auditList"></div>
-      </div>
-      <div class="panel setup-panel">
-        <p class="eyebrow">BUSINESS TYPE</p><h2>Choose your POS</h2>
-        <p class="muted">Pick what fits your business. You can change this later; your products and sales are kept.</p>
-        <div id="tierChoices" class="chips"></div>
-      </div>
-      <div class="panel setup-panel hidden" data-feature="tax">
-        <p class="eyebrow">WHOLESALE</p><h2>Tax</h2>
-        <p class="muted">Used on Wholesale invoices and quotes. Prices are entered before tax. Default 12.5%.</p>
-        <form id="taxForm" class="settings-form">
-          <label>Tax rate (%)<input name="taxRate" type="number" min="0" max="100" step="0.01" value="12.5" required></label>
-          <label>Your tax registration number (optional)<input name="taxNumber" maxlength="30" placeholder="Optional"></label>
-          <button class="button primary" type="submit">Save tax settings</button>
-        </form>
-      </div>
-      <div class="panel" id="backupPanel">
-        <p class="eyebrow">YOUR DATA</p><h2>Backup and support</h2>
-        <div data-owner-only>
-          <p class="hint">Customers, price lists and settings live <strong>only on this device</strong>. Download a backup file now and then, and keep it somewhere safe (for example your email or a USB stick). Restoring puts those records back; it never deletes anything, and a record with the same ID is replaced.</p>
-          <div class="row-actions">
-            <button class="button secondary" type="button" id="backupDownload">Download a backup file</button>
-            <label class="button secondary">Restore from a backup file<input type="file" id="backupFile" accept=".json,application/json" hidden></label>
-          </div>
-          <p id="backupLast" class="muted"></p>
-          <div id="backupPreview" aria-live="polite"></div>
-        </div>
-        <details id="diagBox">
-          <summary>Diagnostics for support</summary>
-          <p class="hint">If something is not working, copy this and send it to support. It has version numbers, counts and error messages only: no sales, product or customer names, amounts or email addresses. Nothing is sent unless you send it.</p>
-          <div class="row-actions">
-            <button class="button secondary" type="button" id="diagCopy">Copy</button>
-            <a class="button secondary" id="diagMail" href="#">Email support</a>
-          </div>
-          <pre id="diagText" tabindex="0" aria-label="Diagnostics for support"></pre>
-        </details>
-      </div>
-      <div class="panel setup-panel">
-        <p class="eyebrow">GET STARTED</p><h2>Set up your business</h2>
-        <p class="muted">Your business name and currency are stored locally on this device (if you link to mwakete.com, your store name, logo and, if you choose, stock are also kept in step with your Mwakete store). Connect a Google backend when the secure provisioning service is configured.</p>
+      <details class="panel setup-sec" id="storePanel" open>
+        <summary><h2>Your store</h2><span class="setup-status"></span></summary>
+        <p class="muted">Your logo, name and these settings are kept on this device. The name and logo show at the top of the screen and on receipts.</p>
         <div class="logo-box">
           <span class="brand-mark logo-preview" data-brand-mark aria-hidden="true">M</span>
           <div>
@@ -508,7 +418,75 @@
             <p class="hint">PNG, JPG or WebP. It is shrunk to fit and kept on this device only.</p>
           </div>
         </div>
-        <div class="logo-box link-box" id="brandLinkBox">
+        <form id="settingsForm" class="settings-form">
+          <label>Business name<input name="businessName" maxlength="100" placeholder="Your business name" required></label>
+          <label>Currency code<input name="currency" maxlength="8" value="AUD" required></label>
+          <label>When a sale needs more than the stock on this device<select name="stockGuard"><option value="warn">Warn, but allow the sale</option><option value="block">Do not allow the sale</option></select></label>
+          <label>Round cash payments to the nearest<select name="cashRounding"><option value="0">No rounding</option><option value="0.05">5 cents</option><option value="0.1">10 cents</option></select></label>
+          <button class="button primary" type="submit">Save settings</button>
+        </form>
+      </details>
+      <details class="panel setup-sec" id="tierPanel">
+        <summary><h2>Business type</h2><span class="setup-status"></span></summary>
+        <p class="muted">Pick what fits your business. You can change this later; your products and sales are kept.</p>
+        <div id="tierChoices" class="chips"></div>
+      </details>
+      <details class="panel setup-sec" id="cloudPanel">
+        <summary><h2>Cloud account</h2><span class="setup-status"></span></summary>
+          <span class="brand-mark signin-mark" data-brand-mark aria-hidden="true">M</span>
+        <h3>Back up and sync with your email</h3>
+          <p class="muted">Optional and free. Sales are always saved on this device first, and are sent to your private cloud account when you are online and signed in. Never use your email password here: choose a new password for this app.</p>
+          <p id="cloudStatus" class="muted" role="status">Not signed in.</p>
+          <form id="cloudForm" class="settings-form" novalidate>
+            <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <label>Password (at least 8 characters)<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128"></label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="button primary" type="submit" id="cloudSignIn">Sign in</button>
+              <button class="button secondary" type="button" id="cloudSignUp">Create account</button>
+              <button class="button secondary" type="button" id="cloudReset">Forgot password</button>
+            </div>
+          </form>
+          <div id="cloudVerify" class="notice warn hidden">
+            <strong>Verify your email to start syncing</strong>
+            <p>We sent a link to <strong id="cloudVerifyEmail">your email</strong>. Open it, then come back here. If it is not there, look in spam or junk. Only the newest email works, and its link works once. If the page says the link was already used, press the button below: it may have worked. Your sales stay saved on this device until then.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="button primary" type="button" id="cloudRefresh">I have verified</button>
+              <button class="button secondary" type="button" id="cloudResend">Send the email again</button>
+            </div>
+          </div>
+          <div id="cloudOwner" class="hidden">
+            <h4>Your business code</h4>
+            <p class="muted">Staff need this code to join your business. It is not a password, but share it only with people you trust.</p>
+            <p><code id="cloudBizCode"></code> <button class="text-button" type="button" id="cloudCopyBiz">Copy</button></p>
+            <h4>Staff</h4>
+            <p class="muted">A staff member creates their own account, verifies their email, and sends you their <b>staff code</b>. <b>Cashier</b>: sells and refunds, sees only their own sales. <b>Manager</b>: also manages products, customers, stock and orders, and sees every sale. <b>Inventory staff</b>: manages products, stock and orders, cannot sell. <b>Auditor</b>: can read everything, changes nothing. Only you manage staff and the business.</p>
+            <form id="staffForm" class="settings-form">
+              <label>Staff code<input name="staffCode" maxlength="128" autocomplete="off" required></label>
+              <label>Name<input name="staffName" maxlength="100" required></label>
+              <label>Role<select name="staffRole"><option value="cashier">Cashier</option><option value="manager">Manager</option><option value="inventory">Inventory staff</option><option value="auditor">Auditor (read only)</option></select></label>
+              <button class="button primary" type="submit">Add staff member</button>
+            </form>
+            <div id="staffList"></div>
+          </div>
+          <div id="cloudStaffJoin" class="hidden">
+            <h4>Work for another business (cashier)</h4>
+            <p class="muted">Your staff code: <code id="cloudMyCode"></code> <button class="text-button" type="button" id="cloudCopyMine">Copy</button></p>
+            <form id="joinForm" class="settings-form">
+              <label>Business code from the owner<input name="bizCode" maxlength="128" autocomplete="off" required></label>
+              <button class="button secondary" type="submit">Join business</button>
+            </form>
+          </div>
+          <div id="cloudCashier" class="notice hidden">
+            <strong>You are working as a cashier</strong>
+            <p>This device uses the owner's business. Products come from the owner and cannot be edited here.</p>
+            <button class="button secondary" type="button" id="cloudLeave">Leave this business</button>
+          </div>
+          <button class="button secondary hidden" type="button" id="cloudSignOut">Sign out</button>
+      </details>
+      <details class="panel setup-sec" id="mwaketePanel">
+        <summary><h2>Mwakete store</h2><span class="setup-status"></span></summary>
+        <p class="hint">Optional. The POS works fully without a Mwakete store.</p>
+        <div class="link-box" id="brandLinkBox">
           <div class="link-body">
             <strong>Keep in step with mwakete.com</strong>
             <p class="muted" id="brandLinkState" role="status">Not linked. Your name and logo stay on this device only.</p>
@@ -543,9 +521,20 @@
             </div>
           </div>
         </div>
-        <div class="logo-box link-box">
-          <div class="link-body">
-            <strong>Receipt printer</strong>
+        <h3>Import or publish products</h3>
+        <p>Status: <strong id="mwStatus">Not connected</strong></p>
+        <p id="mwReason" class="muted"></p>
+        <p class="hint">Uses your cloud account to open your store on mwakete.com, so you can copy products in or out.</p>
+        <ul id="mwNeeds" class="hint"></ul>
+        <div class="row-actions"><button id="mwConnect" class="button primary" type="button" disabled>Connect to Mwakete</button><button id="mwDisconnect" class="button secondary" type="button" disabled>Disconnect</button></div>
+        <div id="mwTwoFA" class="row-actions hidden"><input id="mwCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Email code" aria-label="One-time code from your email"><button id="mwVerify" class="button primary" type="button">Verify code</button></div>
+        <div id="mwImportRow" class="row-actions hidden"><button id="mwImport" class="button secondary" type="button">Import my online catalogue</button><span id="mwImportStatus" class="muted" aria-live="polite"></span></div>
+        <div id="mwPublishRow" class="row-actions hidden"><button id="mwPublish" class="button secondary" type="button">Publish my products to Mwakete</button><span id="mwPublishStatus" class="muted" aria-live="polite"></span></div>
+        <div id="mwLinkRow" class="row-actions hidden"><button id="mwLinkTill" class="button primary" type="button">Keep this till linked</button><span class="muted">Shares stock on this till even after you sign out. No code or secret needed.</span></div>
+        <div id="mwSyncRow" class="row-actions hidden"><button id="mwSync" class="button primary" type="button">Sync now with Mwakete</button><span id="mwSyncStatus" class="muted" aria-live="polite"></span></div>
+      </details>
+      <details class="panel setup-sec" id="printerPanel">
+        <summary><h2>Receipt printer</h2><span class="setup-status"></span></summary>
             <p class="muted" id="printerState" role="status"></p>
             <button class="button secondary" type="button" data-printer="bluetooth" hidden>Connect by Bluetooth</button>
             <button class="button secondary" type="button" data-printer="usb" hidden>Connect by USB</button>
@@ -556,72 +545,91 @@
               <button class="button secondary" type="button" id="printerForget">Remove printer</button>
             </div>
             <p class="hint">For 58 mm and 80 mm ESC/POS printers. If a Bluetooth printer is not in the first list, pair it in the phone's settings and use the last button.</p>
-          </div>
-        </div>
-        <form id="settingsForm" class="settings-form">
-          <label>Business name<input name="businessName" maxlength="100" placeholder="Your business name" required></label>
-          <label>Currency code<input name="currency" maxlength="8" value="AUD" required></label>
-          <label>When a sale needs more than the stock on this device<select name="stockGuard"><option value="warn">Warn, but allow the sale</option><option value="block">Do not allow the sale</option></select></label>
-          <label>Round cash payments to the nearest<select name="cashRounding"><option value="0">No rounding</option><option value="0.05">5 cents</option><option value="0.1">10 cents</option></select></label>
-          <label>Google Apps Script Web App URL<input name="apiUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
-          <label class="check"><input name="mwaketeHubPush" type="checkbox"> Send in-store sales to my Mwakete online store, so selling in the shop also reduces the online stock</label>
-          <p class="hint">Needs the Google Apps Script URL above, and the Integration Hub connected on your mwakete.com store. The signing secret stays in your Google backend, never in this app.</p>
-          <button class="button primary" type="submit">Save settings</button>
+      </details>
+      <details class="panel setup-sec hidden" id="taxPanel" data-feature="tax">
+        <summary><h2>Tax</h2><span class="setup-status"></span></summary>
+        <p class="muted">Used on Wholesale invoices and quotes. Prices are entered before tax. Default 12.5%.</p>
+        <form id="taxForm" class="settings-form">
+          <label>Tax rate (%)<input name="taxRate" type="number" min="0" max="100" step="0.01" value="12.5" required></label>
+          <label>Your tax registration number (optional)<input name="taxNumber" maxlength="30" placeholder="Optional"></label>
+          <button class="button primary" type="submit">Save tax settings</button>
         </form>
-        <div class="notice"><strong>Google connection safety</strong><p>Never enter your Google password here. The production Google sign-in and automatic spreadsheet / Apps Script provisioning flow requires a verified Google OAuth client and deployment configuration. This starter does not pretend that provisioning is already active.</p></div>
-        <div class="panel" id="cloudPanel">
-          <span class="brand-mark signin-mark" data-brand-mark aria-hidden="true">M</span>
-          <p class="eyebrow">CLOUD ACCOUNT</p><h3>Back up and sync with your email</h3>
-          <p class="muted">Optional and free. Sales are always saved on this device first, and are sent to your private cloud account when you are online and signed in. Never use your email password here: choose a new password for this app.</p>
-          <p id="cloudStatus" class="muted" role="status">Not signed in.</p>
-          <form id="cloudForm" class="settings-form" novalidate>
-            <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
-            <label>Password (at least 8 characters)<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128"></label>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="button primary" type="submit" id="cloudSignIn">Sign in</button>
-              <button class="button secondary" type="button" id="cloudSignUp">Create account</button>
-              <button class="button secondary" type="button" id="cloudReset">Forgot password</button>
-            </div>
-          </form>
-          <div id="cloudVerify" class="notice warn hidden">
-            <strong>Verify your email to start syncing</strong>
-            <p>We sent a link to your email. Open it, then press the button below. Your sales stay saved on this device until then.</p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="button primary" type="button" id="cloudRefresh">I have verified</button>
-              <button class="button secondary" type="button" id="cloudResend">Send the email again</button>
-            </div>
+      </details>
+      <details class="panel setup-sec" id="securityPanel">
+        <summary><h2>This device and screen lock</h2><span class="setup-status"></span></summary>
+        <p class="muted">These protections live on this device. They stop casual misuse and make changes to the activity log detectable. They cannot stop someone who controls the device itself, so keep backups and use cloud sign-in for staff.</p>
+        <form id="deviceForm" class="settings-form">
+          <label>Device name<input name="deviceName" maxlength="30" placeholder="e.g. Front till"></label>
+          <p class="hint">Device code: <code id="deviceCodeText">…</code> · App version <span id="appVersionText"></span> · Storage kept by the browser: <span id="persistText">unknown</span></p>
+          <div class="row-actions"><button class="button primary" type="submit">Save name</button><button class="button secondary" type="button" id="persistBtn">Ask the browser to keep my data</button></div>
+        </form>
+        <form id="pinForm" class="settings-form">
+          <label>Lock PIN (4 to 8 digits)<input name="pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>
+          <label>Lock after idle<select name="idle" id="idleSelect"><option value="0">Never</option><option value="1">1 minute</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option></select></label>
+          <p id="pinState" class="hint" role="status"></p>
+          <div class="row-actions"><button class="button primary" type="submit">Save lock settings</button><button class="button secondary" type="button" id="lockNow">Lock now</button><button class="button secondary" type="button" id="pinClear">Remove PIN</button></div>
+        </form>
+        <h3>Manager approval</h3>
+        <p class="muted">Ask for a manager's PIN when a discount or a refund is bigger than a limit you set. Leave a limit at 0 for no limit. Signed-in owners and managers are not asked.</p>
+        <form id="approvalForm" class="settings-form">
+          <label>Approval PIN (4 to 8 digits)<input name="pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>
+          <label>Ask above this discount (%)<input name="discountPct" type="number" min="0" max="100" step="0.1" value="0"></label>
+          <label>Ask above this refund amount<input name="refundAmount" type="number" min="0" step="0.01" value="0"></label>
+          <p id="approvalState" class="hint" role="status"></p>
+          <div class="row-actions"><button class="button primary" type="submit">Save approval settings</button><button class="button secondary" type="button" id="approvalClear">Remove approval PIN</button></div>
+        </form>
+        <h3>Activity log</h3>
+        <div class="filter-row" role="search"><input id="auditText" type="search" placeholder="Search the log" aria-label="Search the activity log"><select id="auditAction" aria-label="Type"><option value="">All activity</option></select></div>
+        <p id="auditState" class="hint" role="status"></p>
+        <p id="auditCloudState" class="hint" role="status"></p>
+        <div class="row-actions"><button id="auditExport" class="button secondary" type="button">Export log (CSV)</button></div>
+        <div id="auditList"></div>
+      </details>
+      <details class="panel setup-sec" id="backupPanel">
+        <summary><h2>Backup and support</h2><span class="setup-status"></span></summary>
+        <div data-owner-only>
+          <p class="hint">Customers, price lists and settings live <strong>only on this device</strong>. Download a backup file now and then, and keep it somewhere safe (for example your email or a USB stick). Restoring puts those records back; it never deletes anything, and a record with the same ID is replaced.</p>
+          <div class="row-actions">
+            <button class="button secondary" type="button" id="backupDownload">Download a backup file</button>
+            <label class="button secondary">Restore from a backup file<input type="file" id="backupFile" accept=".json,application/json" hidden></label>
           </div>
-          <div id="cloudOwner" class="hidden">
-            <h4>Your business code</h4>
-            <p class="muted">Staff need this code to join your business. It is not a password, but share it only with people you trust.</p>
-            <p><code id="cloudBizCode"></code> <button class="text-button" type="button" id="cloudCopyBiz">Copy</button></p>
-            <h4>Staff</h4>
-            <p class="muted">A staff member creates their own account, verifies their email, and sends you their <b>staff code</b>. <b>Cashier</b>: sells and refunds, sees only their own sales. <b>Manager</b>: also manages products, customers, stock and orders, and sees every sale. <b>Inventory staff</b>: manages products, stock and orders, cannot sell. <b>Auditor</b>: can read everything, changes nothing. Only you manage staff and the business.</p>
-            <form id="staffForm" class="settings-form">
-              <label>Staff code<input name="staffCode" maxlength="128" autocomplete="off" required></label>
-              <label>Name<input name="staffName" maxlength="100" required></label>
-              <label>Role<select name="staffRole"><option value="cashier">Cashier</option><option value="manager">Manager</option><option value="inventory">Inventory staff</option><option value="auditor">Auditor (read only)</option></select></label>
-              <button class="button primary" type="submit">Add staff member</button>
-            </form>
-            <div id="staffList"></div>
-          </div>
-          <div id="cloudStaffJoin" class="hidden">
-            <h4>Work for another business (cashier)</h4>
-            <p class="muted">Your staff code: <code id="cloudMyCode"></code> <button class="text-button" type="button" id="cloudCopyMine">Copy</button></p>
-            <form id="joinForm" class="settings-form">
-              <label>Business code from the owner<input name="bizCode" maxlength="128" autocomplete="off" required></label>
-              <button class="button secondary" type="submit">Join business</button>
-            </form>
-          </div>
-          <div id="cloudCashier" class="notice hidden">
-            <strong>You are working as a cashier</strong>
-            <p>This device uses the owner's business. Products come from the owner and cannot be edited here.</p>
-            <button class="button secondary" type="button" id="cloudLeave">Leave this business</button>
-          </div>
-          <button class="button secondary hidden" type="button" id="cloudSignOut">Sign out</button>
+          <p id="backupLast" class="muted"></p>
+          <div id="backupPreview" aria-live="polite"></div>
         </div>
-        <div class="notice"><strong>Mwakete Marketplace connection</strong><p>Optional. Use <strong>Keep in step with mwakete.com</strong> above to link this till to your store. See Help &amp; guides, Link the POS to your Mwakete store.</p></div>
-      </div>
+        <details id="diagBox">
+          <summary>Diagnostics for support</summary>
+          <p class="hint">If something is not working, copy this and send it to support. It has version numbers, counts and error messages only: no sales, product or customer names, amounts or email addresses. Nothing is sent unless you send it.</p>
+          <div class="row-actions">
+            <button class="button secondary" type="button" id="diagCopy">Copy</button>
+            <a class="button secondary" id="diagMail" href="#">Email support</a>
+          </div>
+          <pre id="diagText" tabindex="0" aria-label="Diagnostics for support"></pre>
+        </details>
+      </details>
+      <details class="panel setup-sec" id="syncPanel">
+        <summary><h2>Sync history</h2><span class="setup-status"></span></summary>
+        <p class="hint">The last 20 finished sync runs on this device. A record the cloud refused stays on the device; fix it, then press <strong>Sync now</strong>. Failed runs retry by themselves.</p>
+        <div id="syncHistory" aria-live="polite"></div>
+        <div class="row-actions"><button id="syncHistoryClear" class="button secondary" type="button">Clear history</button></div>
+      </details>
+      <details class="panel setup-sec" id="installPanel">
+        <summary><h2>Install the app</h2><span class="setup-status"></span></summary>
+        <p id="installText" class="muted"></p>
+        <button id="installBtn" class="button primary hidden" type="button">Install the app</button>
+        <p class="hint">Version <span id="installVersion"></span>. Updates download in the background; you are asked before the screen reloads, so a sale in progress is never interrupted.</p>
+      </details>
+      <details class="panel setup-sec" id="advancedPanel">
+        <summary><h2>Advanced: Google connection</h2><span class="setup-status"></span></summary>
+        <p class="hint">The older way to sync, for a business that runs its own Google Apps Script. Most shops should use a cloud account, and link a till to share stock with their Mwakete store.</p>
+        <div id="googleCleared" class="notice warn hidden"><strong>We removed the address from this box</strong><p>It was mwakete.com's own address. It cannot store your shop's records, so your sales could not sync through it. Your sales are still on this device. To back them up, use a cloud account. To share stock with your online store, link this till under Mwakete store.</p><button class="button secondary" type="button" data-open-setup="cloudPanel">Open Cloud account</button></div>
+        <div class="settings-form">
+          <label>Google Apps Script Web App URL<input name="apiUrl" form="settingsForm" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+          <label class="check"><input name="mwaketeHubPush" form="settingsForm" type="checkbox"> Send in-store sales to my Mwakete online store, so selling in the shop also reduces the online stock</label>
+          <p class="hint">Needs the Google Apps Script URL above, and the Integration Hub connected on your mwakete.com store. The signing secret stays in your Google backend, never in this app.</p>
+          <button class="button primary" type="submit" form="settingsForm">Save Google settings</button>
+        </div>
+        <div class="notice"><strong>Google connection safety</strong><p>Never enter your Google password here. The production Google sign-in and automatic spreadsheet / Apps Script provisioning flow requires a verified Google OAuth client and deployment configuration. This starter does not pretend that provisioning is already active.</p></div>
+      </details>
     </section>
     <section id="view-help" class="view hidden">
       <div class="panel">
@@ -880,6 +888,7 @@
   <script src="./js/scan-ui.js"></script>
   <script src="./js/pwa-ui.js"></script>
   <script src="./js/brand-ui.js"></script>
+  <script src="./js/setup-ui.js"></script>
   <script src="./js/brand-sync-ui.js"></script>
   <script src="./js/stock-link.js"></script>
   <script src="./js/printer.js"></script>

@@ -204,7 +204,7 @@ const BrandUI = (() => {
 
   /* "Add your business name" in the header: opens the box in Business setup. */
   function askName() {
-    document.querySelector('.tab[data-view="setup"]')?.click();
+    SetupUI.open("storePanel");
     const box = document.querySelector('#settingsForm [name="businessName"]');
     if (!box) return;
     box.scrollIntoView({ block: "center" });

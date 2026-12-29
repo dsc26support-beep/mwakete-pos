@@ -391,8 +391,7 @@ async function applyCloud(result, sentProducts, sentDeletes, CloudBackend) {
 /* "Set Up Now": opens Business setup at the Cloud account form. */
 function openCloudSetup(e) {
   e.preventDefault();
-  document.querySelector('.tab[data-view="setup"]')?.click();
-  document.getElementById("cloudPanel")?.scrollIntoView({ block: "start" });
+  SetupUI.open("cloudPanel");
   document
     .getElementById("cloudForm")
     ?.elements.email.focus({ preventScroll: true });

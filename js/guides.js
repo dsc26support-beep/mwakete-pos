@@ -62,11 +62,11 @@ const GuidesCore = (() => {
       steps: [
         "The first time you open the POS, a card on Quick sale offers to set up your shop. It asks for your business name, currency, business type, the payments you accept and a name for this device.",
         "To change things later, open Business setup.",
-        "Under Set up your business, enter your business name and currency code (for example AUD), then tap Save settings. If there is no name yet, tap Add your business name at the top of the screen.",
-        "Under Store logo, tap Choose a picture. Your name and logo show at the top of the screen and on receipts.",
+        "Business setup is a list of drop-downs: tap a heading to open or close it. Under Your store, enter your business name and currency code (for example AUD), then tap Save settings. If there is no name yet, tap Add your business name at the top of the screen.",
+        "There, under Store logo, tap Choose a picture. Your name and logo show at the top of the screen and on receipts.",
         "Choose what happens when a sale needs more than the stock you have: warn, or do not allow the sale.",
         "Choose whether cash is rounded to the nearest 5 or 10 cents.",
-        "Leave the Google Apps Script box empty unless you already use one.",
+        "Leave Advanced: Google connection alone. Most shops do not need it.",
       ],
     },
     {
@@ -77,7 +77,7 @@ const GuidesCore = (() => {
       description:
         "Counter for restaurants and micro-sellers, Retail for shops, Wholesale for trade sellers. Edition.",
       steps: [
-        "Open Business setup and look at Business type.",
+        "Open Business setup and tap Business type.",
         "Counter is the simple POS: a short product list and fast sales. It is the default.",
         "Retail adds barcode scanning, low-stock alerts, discounts, receipts, refunds, customers, reports, the cash register and stock changes.",
         "Wholesale adds everything in Retail plus price lists, pack sizes (cartons), trade customers, invoices, quotes and purchase orders.",
@@ -94,7 +94,7 @@ const GuidesCore = (() => {
       description:
         "Install, home screen, iPhone, Android, computer, update, new version.",
       steps: [
-        "Open the POS in your browser while online. A pop-up asks “Install Mwakete POS?”. Tap Install. You can also open Business setup and use Install the app.",
+        "Open the POS in your browser while online. A pop-up asks “Install Mwakete POS?”. Tap Install. You can also use Install the app in Business setup.",
         "On an iPhone or iPad, tap the browser's Share button, then Add to Home Screen.",
         "Updates download by themselves. You are asked before the screen reloads, so a sale in progress is not interrupted.",
         "If something in these guides is not on your screen, go online, close the app and open it again to get the latest version.",
@@ -469,9 +469,10 @@ const GuidesCore = (() => {
       description:
         "Cloud account, create account, sign in, verify email, forgot password, set up now, backup.",
       steps: [
-        "Go online and open Business setup. Go to Cloud account, or tap Set Up Now in the sync message.",
+        "Go online, open Business setup and tap Cloud account. Or tap Set Up Now in the sync message.",
         "Type your email and a new password of at least 8 characters. Do not use your email's own password. Tap Create account.",
-        "Open the link sent to your email, then come back and tap I have verified. Nothing syncs until you do this.",
+        "Open the link sent to your email, then come back to the POS. If it still asks, tap I have verified. Nothing syncs until your email is verified.",
+        "No email? Look in spam or junk, then tap Send the email again. Only the newest email works. If the page says the link was already used, tap I have verified: it may have worked.",
         "Your sales, refunds, payments, shifts, stock changes and products are now copied to your private account whenever you are online.",
         "Regular customers, price list names, cost prices and pictures are not included. Trade customers you invoice are, without their phone or email. Download a backup file for the rest.",
         "Forgot the password? Type your email and tap Forgot password.",
@@ -518,11 +519,11 @@ const GuidesCore = (() => {
       steps: [
         "This is optional. The POS works fully without a Mwakete store.",
         "On mwakete.com, open POS & Integrations and press Add a till. You get a code that works once.",
-        "In the POS, open Business setup. Under Keep in step with mwakete.com, type the code and a name for this till, then tap Link this till.",
+        "In the POS, open Business setup, then Mwakete store. Under Keep in step with mwakete.com, type the code and a name for this till, then tap Link this till.",
         "Check your online stock first. With Share stock on, products with the same barcode take the online count.",
         "After that, a sale here lowers your online stock, and online orders lower the stock here, while the POS is open and online. Link each till.",
         "If names or logos differ when you link, the ones on mwakete.com are used.",
-        "To copy products in or out, use Connect to Mwakete at the top of Business setup. It needs your cloud account. You can then import your online catalogue or publish your products.",
+        "To copy products in or out, use Connect to Mwakete in the same section. Sign in to your cloud account first, with the same email as your store. If it cannot connect, the reason is shown under the heading. You can then import your online catalogue or publish your products.",
         "Customers and staff are never shared. Tap Unlink to stop. If a till is lost, remove it on mwakete.com.",
       ],
     },
@@ -536,7 +537,7 @@ const GuidesCore = (() => {
       steps: [
         "Status today: automatic Google Sheets sign-in and setup is NOT available yet. For backup and sync, use a cloud account.",
         "Never type your Google password into Mwakete POS or share it with staff.",
-        "If your owner or Mwakete support gave you an Apps Script Web App URL, paste it in Business setup. It must start with https://script.google.com.",
+        "If your owner or Mwakete support gave you an Apps Script Web App URL, paste it in Business setup, Advanced: Google connection. It must start with https://script.google.com. Do not paste mwakete.com's own address: the app refuses it.",
         "Do not use a Web App URL from someone you do not trust.",
       ],
     },
