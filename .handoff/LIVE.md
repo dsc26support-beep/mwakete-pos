@@ -1,11 +1,11 @@
 # handoff: till-ux-fixes (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-29 23:10 UTC
+generated: 2026-12-29 23:35 UTC
 goal: Small till UX fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. No open build work. PR 42 (business name in header, heading, tab, footer; v57) merged and live. Owner still has to type the name on their device. mwakete.com Privacy Policy may need 2 corrections (see PR 41).
+1. Pack sizes in Edit PR (v58, branch claude/fervent-keller-xiys7z): merge only on owner yes. mwakete.com Privacy Policy may need 2 corrections (see PR 41).
 2. Credit: owner told to try Wholesale "On account" with made-up customers first (Accounts page warns ledger not production-ready). Loyalty/discounts: not built, plan first.
 3. PR 38 is dependabot's (deploy workflow bump), not ours; untouched.
 
@@ -28,7 +28,7 @@ goal: Small till UX fixes the owner requests from screenshots of the live site; 
 - Working style: clarifying questions before builds, short plan, plain language.
 
 ## verified
-- PR 42: unit 568/568; 31 offline browser suites; axe scan
+- packs PR: unit 569/569; 32 offline browser suites; axe scan
 - unverified: firebase emulator suites (firebase-cloud.e2e.js edited, never run); any real phone/till
 
 ## gotchas
@@ -42,7 +42,7 @@ goal: Small till UX fixes the owner requests from screenshots of the live site; 
 - Merge to main auto-deploys the live site
 
 ## open-questions
-- Pack sizes + tax exempt only settable when adding a product, not in Edit: offered to owner 2026-12-27, awaiting answer (matters if they sell cartons)
+- Tax exempt still only settable when adding a product, not in Edit: offered to owner 2026-12-29
 - Price list names are device-only; other tills do not get them
 - Kiribati words babai, kamaimai, tibuta: owner to confirm / add more
 - Owner had 2 sales waiting to sync, no cloud account set up yet
