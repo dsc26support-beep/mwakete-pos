@@ -1,7 +1,7 @@
 # handoff: till-ux-fixes (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-30 01:20 UTC
+generated: 2026-12-30 04:10 UTC
 goal: Till fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
@@ -26,7 +26,7 @@ goal: Till fixes the owner requests from screenshots of the live site; each via 
 - Packs keep their id when edited: held sales refer to it.
 - Payments: one tap + quiet reminder; paymentVerified stays false in the record. Teremo = transfer checked at island post offices. Other retired, old sales keep it. Register: separate totals, drawer cash only.
 - Support: own section under Business type (email, Messenger, phone; problem count 7 days). mailto did nothing without an email app -> js/support-mail.js asks app / Gmail / copy.
-- js/page-links.js: page names in helper texts/guides become links by rule, texts stay plain; new wording: run its test. Hidden page -> Business type + message (owner). Category SUGGEST only. Remove needs X + confirm. Split = two methods, second pays the rest.
+- js/page-links.js: page names in helper texts/guides become links by rule, so texts stay plain; ambiguous words (Stock, Products) need a lead word like in/open; toasts, buttons, labels, dialogs not linked on purpose; new wording: run its test. Hidden page -> Business type + message (owner). Category SUGGEST only. Remove needs X + confirm. Split = two methods, second pays the rest.
 - App Install tab (<=1024px) = mwakete.com's register-sw.js one, white inside, x hides for the visit; replaces pop-up there; z-index 29 keeps it under cart/menus/dialogs. Header shows shop name only, no "Mwakete POS" subtitle.
 - Working style: clarifying questions before builds, short plan, plain language.
 
@@ -41,7 +41,7 @@ goal: Till fixes the owner requests from screenshots of the live site; each via 
 - Suites touching setup call tests/helpers/open-setup.js; #saleCustomer needs { force: true }
 - a11y needs axe-core on NODE_PATH (refund-row fault fixed in PR 44). Some suites fail under load: rerun alone
 - Rules tests: firebase-tools@13.35.1 (Java 21); needs ~90 s
-- Merge to main auto-deploys the live site
+- Merge to main auto-deploys the live site. 20261230-0109 auto-snapshot is outdated: all of it is committed
 
 ## open-questions
 - mwakete.com Privacy Policy may need 2 corrections (PR 41)
