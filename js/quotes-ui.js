@@ -22,7 +22,9 @@ const QuotesUI = (() => {
 
   const taxRate = async () => {
     const v = (await POSDB.get("settings", "taxRate"))?.value;
-    return v === undefined || v === "" ? 12.5 : Number(v);
+    return v === undefined || v === ""
+      ? WholesaleCore.DEFAULT_TAX_RATE
+      : Number(v);
   };
   const businessName = async () =>
     (await POSDB.get("settings", "businessName"))?.value;

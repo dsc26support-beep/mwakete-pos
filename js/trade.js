@@ -120,7 +120,7 @@ const TradeCore = (() => {
         taxExempt: !!i.taxExempt,
       })),
       0,
-      input.taxRate === undefined ? 12.5 : input.taxRate,
+      input.taxRate === undefined ? 0 : input.taxRate,
     );
     if (!t.ok) return t;
     const q = {

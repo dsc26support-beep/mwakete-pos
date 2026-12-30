@@ -39,7 +39,7 @@ const PageLinks = (() => {
     ["setup:mwaketePanel", plain("your Mwakete store")],
     ["setup:cloudPanel", plain("Cloud account|(?:a|your) cloud account")],
     ["setup:backupPanel", led("Backup")],
-    ["setup:taxPanel", led("VAT")],
+    ["setup:taxPanel", led("TAX")],
     ["view:sale", plain("Quick sale")],
     ["view:sales", plain("Sales history")],
     ["view:pricelists", plain("Price lists")],

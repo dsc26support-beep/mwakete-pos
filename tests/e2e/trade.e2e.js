@@ -82,6 +82,9 @@ const eq = (a, b, m) => {
   console.log("Quotes need Wholesale");
   await setTier("retail");
   ok(await page.isHidden('[data-view="quotes"]'), "no Quotes tab on Retail");
+  await page.evaluate(() =>
+    POSDB.put("settings", { key: "taxRate", value: 12.5 }),
+  );
   await setTier("wholesale");
   await page.evaluate(async () => {
     await POSDB.put("customers", {
