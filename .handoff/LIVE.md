@@ -5,9 +5,9 @@ generated: 2026-12-30 ~21:00 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
-1. mwakete-pos PR 54 (draft): connection test + docs/INTEGRATION_TEST.md + CLAUDE.md pointer. Owner asked, not answered yet: merge when green?
-2. Owner, live: DSC26 > Settings > Delivery Methods > Pick & Pay ON, then repeat tests B, C, D. When told, run `npm run check:stores` and compare stock (was 198). Add the result to the table in docs/INTEGRATION_TEST.md.
-3. After B, C, D pass live: P1 inventory authority (D1 marketplace owns stock, POS copy = cache; D2 keep the old count sync until all tills are on deltas). Then D3 per-store POS_HUB, item 4, item 5, D6. Confirm each business-logic step with owner first.
+1. PR 54 (connection test) merged. Its small follow-up PR records the owner's decision below.
+2. Live tests are NOT needed (owner, 30 Dec): Claude's own run is enough. Do not ask for them. Pick & Pay is still off in both test stores: owner's choice.
+3. Next: P1 inventory authority (D1 marketplace owns stock, POS copy = cache; D2 keep the old count sync until all tills are on deltas). Then D3 per-store POS_HUB, item 4, item 5, D6. Confirm each business-logic step with owner first.
 4. Hub push setup: suggested to skip. Till codes do more (both ways, no secret). Owner has not said yes in words.
 
 ## state
@@ -37,7 +37,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Bash hook: max 10 separators, 500 chars: use script files.
 
 ## open-questions
-- Merge PR 54? Skip the hub?
+- Skip the hub? Start P1?
 - Connect to Mwakete was failing; owner paused it to 2 Jan 2027
 - Is `teremo` in the published firestore.rules? Not confirmed
 - Backend answers took 2.5 to 5 s in one check: watch it

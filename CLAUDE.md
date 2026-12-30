@@ -20,7 +20,7 @@
 10. Update README and SECURITY.md when behaviour changes.
 
 ## Connection test (POS and mwakete.com)
-`docs/INTEGRATION_TEST.md` is the standing test for stock, tills and online orders. Run parts 1 and 2 yourself when asked for "the connection test", when such a problem is reported (before guessing at a cause), and when the files it lists change. Part 3 is the owner's, in the test stores only. Add each run to its Results table.
+`docs/INTEGRATION_TEST.md` is the standing test for stock, tills and online orders. Run parts 1 and 2 yourself when asked for "the connection test", when such a problem is reported (before guessing at a cause), and when the files it lists change. When they pass, that is enough: do not ask the owner for a live test or wait for one (owner, 30 December 2026). Say in one line what was not tested live. Part 3 is optional, in the test stores only. Add each run to its Results table.
 
 ## Completion report
 Report completed, partial, not implemented and blocked items separately. Include changed files, API assumptions, security controls, tests and failures, deployment steps, required secrets/configuration and remaining production blockers.
