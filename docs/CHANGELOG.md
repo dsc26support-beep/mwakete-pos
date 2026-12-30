@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-30 (sync card: send the verification email)
+- While the signed-in email is not verified, the button on the sync card says "Send Email" and the text "Send verification email to (your email)". It sends the email, or starts syncing if the email was verified in the meantime. Not more than one email a minute.
+
 ## 2026-12-30 (Connect to Mwakete: linking an account, and a reason you can find)
 - If the email already has a Mwakete account, the POS now emails a code and links the account when the code is typed in. Before, it said to sign in on mwakete.com, which never made the link.
 - The reason for a failure is in red right under the button, and in the message at the bottom.

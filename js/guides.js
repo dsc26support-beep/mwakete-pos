@@ -454,6 +454,7 @@ const GuidesCore = (() => {
       steps: [
         "Sync copies your sales to your cloud account. If you have no cloud account, sales stay safely on this device but nowhere else.",
         "If you see “Your sales are saved on this device only”, tap Set Up Now to create a cloud account.",
+        "If the button says Send Email, your email is not verified yet. Tap it, open the link we send you, and come back: syncing starts by itself.",
         "Tap Sync now to send waiting sales. A sale becomes Synced only after the server confirms it.",
         "If sync fails, nothing is lost. The sales stay pending and the app tries again by itself.",
         "If it says Teremo sales are waiting, the business owner must publish the newest cloud rules in Firebase first. The sales are safe on the device and go through by themselves after that.",
@@ -475,7 +476,7 @@ const GuidesCore = (() => {
         "Go online, open Business setup and tap Cloud account. Or tap Set Up Now in the sync message.",
         "Type your email and a new password of at least 8 characters. Do not use your email's own password. Tap Create account.",
         "Open the link sent to your email, then come back to the POS. If it still asks, tap I have verified. Nothing syncs until your email is verified.",
-        "No email? Look in spam or junk, then tap Send the email again. Only the newest email works. If the page says the link was already used, tap I have verified: it may have worked.",
+        "No email? Look in spam or junk, then tap Send Email in the sync message at the top, or Send the email again. Only the newest email works. If the page says the link was already used, tap I have verified: it may have worked.",
         "Your sales, refunds, payments, shifts, stock changes and products are now copied to your private account whenever you are online.",
         "Regular customers, price list names, cost prices and pictures are not included. Trade customers you invoice are, without their phone or email. Download a backup file for the rest.",
         "Forgot the password? Type your email and tap Forgot password.",

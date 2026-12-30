@@ -504,6 +504,7 @@ $("settingsForm").addEventListener("submit", async (e) => {
   toast("Settings saved.");
 });
 $("syncNow").addEventListener("click", async () => {
+  if (CloudUI.needsVerify()) return CloudUI.sendVerify();
   try {
     await POSSynchroniser.run();
   } catch (e) {

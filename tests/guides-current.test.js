@@ -133,6 +133,7 @@ const NAMES = {
   "g-sync": [
     "Your sales are saved on this device only",
     "Set Up Now",
+    "Send Email",
     "Sync now",
     "Sync needs attention",
     "Sync history",

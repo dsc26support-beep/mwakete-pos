@@ -814,7 +814,7 @@ const FirebaseBackend = (() => {
       if (!user.emailVerified)
         throw Object.assign(
           new Error(
-            "Verify your email to sync. Open Business setup → Cloud account.",
+            "Send verification email to " + (user.email || "your email"),
           ),
           { noBackoff: true },
         );

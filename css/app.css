@@ -216,3 +216,4 @@
 #supportPanel a.button,.mail-choices a.button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 #diagText{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
 #mwReason.mw-problem{padding:10px 12px;border-radius:10px;background:#fdecec;color:#8a1c1c;font-weight:600}
+#syncDetail{overflow-wrap:anywhere}

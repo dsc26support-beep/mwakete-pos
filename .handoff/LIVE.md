@@ -5,7 +5,7 @@ generated: 2026-12-30 01:00 UTC
 goal: Till fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. Connect PR (v60, draft): merge ONLY on owner's yes. PR 44 is live (v59).
+1. PR 45 (v60, draft; Connect linking + sync card Send Email while unverified, owner's wording): merge ONLY on owner's yes. PR 44 is live (v59).
 2. Connect cause (from marketplace repo simple-kiri-shop, FirebaseAuth.gs): its server calls accounts:lookup with FIREBASE_API_KEY = POS web key, which is referrer-locked. Probed: 403 without referer, normal answer with it. OWNER must make a 2nd key (Identity Toolkit only, no website restriction) and set that Script Property. Not confirmed which key is set there.
    Owner must also publish firestore.rules by hand (merge deploys Hosting only); until then Teremo sales wait on the device, not lost.
 3. Verification link: owner skipped the question, symptom unknown; ask what the page says. Page itself loads.

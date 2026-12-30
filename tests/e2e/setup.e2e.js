@@ -462,6 +462,66 @@ const eq = (a, b, m) => {
   ok(await isOpen("advancedPanel"), "saving opens it");
   await page.fill('[name="apiUrl"]', "");
 
+  console.log("The sync card sends the verification email");
+  // The real refusal of an unverified account, from the real sync.
+  await signedIn(false);
+  await page.evaluate(() => {
+    window.__sent = 0;
+    window.__synced = 0;
+    Object.assign(FirebaseBackend, {
+      role: () => "owner",
+      isDirty: () => false,
+      sendVerification: async () => void window.__sent++,
+      refresh: async () => (window.__verified = !!window.__opened),
+      sync: async () => {
+        if (window.__verified) window.__synced++;
+        throw Object.assign(
+          new Error("Send verification email to shop@example.com"),
+          { noBackoff: true },
+        );
+      },
+    });
+    window.dispatchEvent(new Event("online"));
+  });
+  await page.waitForFunction(
+    () =>
+      document.getElementById("syncDetail").textContent ===
+      "Send verification email to shop@example.com",
+  );
+  eq(
+    [await page.innerText("#syncStatus"), await page.innerText("#syncNow")],
+    ["Sync needs attention", "Send Email"],
+    "the button and the text ask for the email",
+  );
+  await page.click("#syncNow");
+  await page.waitForFunction(() => window.__sent === 1);
+  await page.waitForFunction(() =>
+    /We sent a link to shop@example\.com/.test(
+      document.getElementById("syncDetail").textContent,
+    ),
+  );
+  ok(true, "it is sent, and the text says where to");
+  await page.click("#syncNow");
+  await page.waitForFunction(() =>
+    /a moment ago/.test(document.getElementById("toast").textContent),
+  );
+  eq(
+    await page.evaluate(() => window.__sent),
+    1,
+    "a second tap does not send another",
+  );
+  await page.evaluate(() => (window.__opened = true)); // the link, on a phone
+  await page.click("#syncNow");
+  await page.waitForFunction(() => window.__synced === 1);
+  eq(
+    [
+      await page.innerText("#syncNow"),
+      await page.evaluate(() => window.__sent),
+    ],
+    ["Sync now", 1],
+    "verified elsewhere: it syncs, and the button is Sync now again",
+  );
+
   console.log("Email verification is noticed when the person comes back");
   await signedIn(false);
   await page.evaluate(() => {

@@ -78,7 +78,41 @@ const CloudUI = (() => {
     }
   }
 
+  /* The sync card: nothing can sync before the email is verified, so its button sends that email instead. */
+  const needsVerify = () =>
+    typeof FirebaseBackend !== "undefined" &&
+    navigator.onLine &&
+    FB().isSignedIn() &&
+    !FB().isVerified();
+  function renderSyncButton() {
+    $("syncNow").textContent = needsVerify() ? "Send Email" : "Sync now";
+  }
+  let lastSent = 0;
+  const sendVerify = () =>
+    run($("syncNow"), async () => {
+      // Verified on another device in the meantime? Then sync, and send nothing.
+      if (await FB().refresh()) {
+        toast("Email verified. Your sales can sync now.");
+        renderSyncButton();
+        return POSSynchroniser.run().catch(() => {});
+      }
+      if (Date.now() - lastSent < 60000)
+        throw new Error(
+          "We sent the email a moment ago. Look in spam or junk, or try again in a minute.",
+        );
+      await FB().sendVerification();
+      lastSent = Date.now();
+      setSyncUI(
+        "Verify your email",
+        "We sent a link to " +
+          FB().email() +
+          ". Open it, then come back here. Not there? Look in spam or junk.",
+      );
+      toast("Verification email sent.");
+    });
+
   function render() {
+    renderSyncButton();
     const f = FB(),
       signedIn = f.isSignedIn(),
       verified = f.isVerified(),
@@ -188,6 +222,7 @@ const CloudUI = (() => {
     $("cloudResend").addEventListener("click", () =>
       run($("cloudResend"), async () => {
         await FB().sendVerification();
+        lastSent = Date.now();
         toast("Verification email sent.");
       }),
     );
@@ -309,6 +344,8 @@ const CloudUI = (() => {
     render();
     start();
     window.addEventListener("online", () => start());
+    for (const e of ["online", "offline"])
+      window.addEventListener(e, renderSyncButton);
   }
-  return { init, canSell, ROLE_LABEL };
+  return { init, canSell, ROLE_LABEL, needsVerify, sendVerify };
 })();
