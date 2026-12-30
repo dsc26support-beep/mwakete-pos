@@ -21,6 +21,8 @@ const MwaketeUI = (() => {
   let pendingToken = null;
   // {codeToken, linkToken} while the code that links an existing Mwakete account is awaited.
   let pendingLink = null;
+  // The pending one-time catalogue-import plan (preview shown, not yet written).
+  let seedPlan = null;
 
   // Milestone E-2 automatic sync (only while connected this session).
   let syncing = false; // in-flight guard, so triggers never overlap
@@ -128,6 +130,11 @@ const MwaketeUI = (() => {
     show("mwImportRow", connected);
     show("mwPublishRow", connected);
     show("mwSyncRow", connected);
+    show("mwSeedRow", connected);
+    if (!connected) {
+      seedPlan = null;
+      show("mwSeedConfirmRow", false);
+    }
     show("mwLinkRow", connected && !(await BrandSyncUI.linked()));
     // The marketplace API is known now (funnel Milestones A/B), so there is no
     // "what the team must supply" list any more.
@@ -641,6 +648,124 @@ const MwaketeUI = (() => {
     }
   }
 
+  // One-time "Import my Mwakete products" (catalogue sync-down). The REVERSE of
+  // Publish: it seeds the POS from the vendor's existing marketplace listings,
+  // matched by SKU -> barcode -> variant id (never by name), skipping anything
+  // already in the till. Owner-authorised (needs the connected owner session)
+  // and explicit: it always shows a PREVIEW + COUNT before writing anything, and
+  // never overwrites a local product. The catalogue then works offline.
+  const seedNote = (m) => {
+    const s = $("mwSeedStatus");
+    if (s) s.textContent = m;
+  };
+
+  async function onSeedPreview() {
+    if (!ownerSession) return;
+    $("mwSeed").disabled = true;
+    show("mwSeedConfirmRow", false);
+    seedPlan = null;
+    seedNote("Reading your Mwakete catalogue\u2026");
+    try {
+      const listings = await MwaketeIntegration.listOwnerProducts(ownerSession.ownerToken);
+      const local = await POSDB.all("products");
+      const plan = CatalogueImport.buildPlan(listings, local);
+      const c = plan.counts;
+      if (c.total === 0) {
+        seedNote("Your Mwakete store has no products to import yet.");
+        return;
+      }
+      const needBit = c.needIdentifier
+        ? ", " + c.needIdentifier + " need a code on mwakete.com"
+        : "";
+      if (c.toImport === 0) {
+        seedNote(
+          "Nothing new to import \u2014 " + c.skipped + " already in your till" + needBit + ".",
+        );
+        return;
+      }
+      seedPlan = plan;
+      const names = plan.toImport
+        .slice(0, 5)
+        .map((t) => t.name)
+        .join(", ");
+      seedNote(
+        "Found " +
+          c.total +
+          " product(s) online: " +
+          c.toImport +
+          " new to import, " +
+          c.skipped +
+          " already in your till" +
+          needBit +
+          ". New: " +
+          names +
+          (c.toImport > 5 ? " and " + (c.toImport - 5) + " more" : "") +
+          ". Nothing is saved until you confirm.",
+      );
+      show("mwSeedConfirmRow", true);
+    } catch (e) {
+      seedNote((e && e.message) || "Could not read your Mwakete catalogue. Please try again.");
+      toast("Could not read your Mwakete catalogue.");
+    } finally {
+      $("mwSeed").disabled = false;
+    }
+  }
+
+  async function onSeedConfirm() {
+    if (!ownerSession || !seedPlan) return;
+    $("mwSeedConfirm").disabled = true;
+    const toWrite = seedPlan.toImport;
+    seedNote("Importing " + toWrite.length + " product(s)\u2026");
+    let done = 0;
+    try {
+      for (const t of toWrite) {
+        // The plan already skipped everything in the till, so a put here only
+        // ever adds a new product; its id derives from the marketplace id, so a
+        // repeat run is idempotent and never duplicates.
+        await POSDB.put("products", t.record);
+        done++;
+      }
+    } catch (e) {
+      // Report what actually happened, not what was planned.
+      seedNote(
+        "Imported " +
+          done +
+          " of " +
+          toWrite.length +
+          " before a problem: " +
+          ((e && e.message) || "please try again") +
+          ".",
+      );
+      toast("Import stopped early. " + done + " imported.");
+      $("mwSeedConfirm").disabled = false;
+      return;
+    }
+    const summary = CatalogueImport.summarize({
+      toImport: done,
+      skipped: seedPlan.counts.skipped,
+      needIdentifier: seedPlan.counts.needIdentifier,
+    });
+    seedPlan = null;
+    show("mwSeedConfirmRow", false);
+    $("mwSeedConfirm").disabled = false;
+    seedNote(summary + " Open Products to see them.");
+    toast(summary);
+    if (typeof refreshProducts === "function") await refreshProducts();
+    if (window.CatalogueUI && typeof CatalogueUI.render === "function") {
+      try {
+        CatalogueUI.render();
+      } catch (e) {
+        /* the Products screen re-renders itself when next opened */
+      }
+    }
+  }
+
+  function onSeedCancel() {
+    seedPlan = null;
+    show("mwSeedConfirmRow", false);
+    seedNote("Import cancelled. Nothing was changed.");
+  }
+
   async function init() {
     await render();
     $("mwLinkTill").addEventListener("click", onLinkTill);
@@ -659,6 +784,12 @@ const MwaketeUI = (() => {
     if (pub) pub.addEventListener("click", onPublish);
     const sync = $("mwSync");
     if (sync) sync.addEventListener("click", onSync);
+    const seed = $("mwSeed");
+    if (seed) seed.addEventListener("click", onSeedPreview);
+    const seedC = $("mwSeedConfirm");
+    if (seedC) seedC.addEventListener("click", onSeedConfirm);
+    const seedX = $("mwSeedCancel");
+    if (seedX) seedX.addEventListener("click", onSeedCancel);
     startAuto();
   }
 

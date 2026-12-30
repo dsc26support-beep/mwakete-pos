@@ -47,6 +47,7 @@
         <p class="eyebrow">WELCOME</p><h2>Set up your shop in a minute</h2>
         <p class="muted">Name your business, choose the edition and the payments you accept. You can change all of it later.</p>
         <div class="row-actions"><button id="setupStart" class="button primary" type="button">Start set-up</button><button id="setupSkip" class="button secondary" type="button">Not now</button></div>
+        <p class="hint" id="setupImportHint">Already selling on mwakete.com? <button class="text-button" type="button" data-open-setup="mwaketePanel">Import your products</button> once you connect your store.</p>
       </div>
       <div class="workspace">
         <div class="panel catalog">
@@ -552,6 +553,8 @@
         <div class="row-actions"><button id="mwConnect" class="button primary" type="button" disabled>Connect to Mwakete</button><button id="mwDisconnect" class="button secondary" type="button" disabled>Disconnect</button></div>
         <p id="mwReason" class="muted" role="status"></p>
         <div id="mwTwoFA" class="row-actions hidden"><input id="mwCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Email code" aria-label="One-time code from your email"><button id="mwVerify" class="button primary" type="button">Verify code</button></div>
+        <div id="mwSeedRow" class="row-actions hidden"><button id="mwSeed" class="button primary" type="button">Import my Mwakete products</button><span id="mwSeedStatus" class="muted" aria-live="polite"></span></div>
+        <div id="mwSeedConfirmRow" class="row-actions hidden"><button id="mwSeedConfirm" class="button primary" type="button">Import these products</button><button id="mwSeedCancel" class="button secondary" type="button">Cancel</button></div>
         <div id="mwImportRow" class="row-actions hidden"><button id="mwImport" class="button secondary" type="button">Import my online catalogue</button><span id="mwImportStatus" class="muted" aria-live="polite"></span></div>
         <div id="mwPublishRow" class="row-actions hidden"><button id="mwPublish" class="button secondary" type="button">Publish my products to Mwakete</button><span id="mwPublishStatus" class="muted" aria-live="polite"></span></div>
         <div id="mwLinkRow" class="row-actions hidden"><button id="mwLinkTill" class="button primary" type="button">Keep this till linked</button><span class="muted">Shares stock on this till even after you sign out. No code or secret needed.</span></div>
@@ -879,6 +882,7 @@
   <script src="./js/category-suggest.js"></script>
   <script src="./js/integrations/google.js"></script>
   <script src="./js/integrations/mwakete.js"></script>
+  <script src="./js/integrations/catalogue-import.js"></script>
   <script src="./js/integrations/mwakete-push.js"></script>
   <script src="./js/integrations/mwakete-ui.js"></script>
   <script src="./js/integrations/firebase-config.js"></script>
