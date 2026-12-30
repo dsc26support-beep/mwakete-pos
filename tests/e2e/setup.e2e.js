@@ -195,6 +195,17 @@ const eq = (a, b, m) => {
       /Your Tax registration number from the Ministry of Finance/.test(tax),
     "with the owner's words",
   );
+  eq(
+    [
+      await status("taxPanel"),
+      await page.inputValue('#taxForm [name="taxRate"]'),
+    ],
+    ["0%", "0"],
+    "a new shop starts at 0%",
+  );
+  await page.fill('#taxForm [name="taxRate"]', "12.5");
+  await page.click('#taxForm button[type="submit"]');
+  await wait("taxPanel", "12.5%");
   await page.fill('#taxForm [name="taxRate"]', "0");
   await page.fill('#taxForm [name="taxNumber"]', "");
   await page.click('#taxForm button[type="submit"]');
@@ -471,6 +482,17 @@ const eq = (a, b, m) => {
     await POSDB.put("settings", { key: "apiUrl", value: u });
     await POSDB.put("settings", { key: "mwaketeHubPush", value: true });
     await POSDB.put("settings", { key: "currency", value: "USD" });
+    // It charged VAT at the old automatic 12.5%: no rate was ever saved.
+    await POSDB.remove("settings", "taxRate");
+    await POSDB.put("sales", {
+      id: "vat1",
+      createdAt: 2,
+      total: 112.5,
+      items: [],
+      paymentMethod: "cash",
+      syncStatus: "synced",
+      invoice: { number: "INV-1", mode: "paid", taxRate: 12.5, total: 112.5 },
+    });
   }, MW);
   calls.length = 0;
   await load();
@@ -480,6 +502,11 @@ const eq = (a, b, m) => {
     "an address saved earlier is removed at the next start",
   );
   eq(await setting("currency"), "AUD", "another currency becomes AUD");
+  eq(
+    await setting("taxRate"),
+    12.5,
+    "a till that invoiced with VAT and never saved a rate keeps 12.5%",
+  );
   await page.click("#syncNow");
   await page.waitForTimeout(300);
   eq(

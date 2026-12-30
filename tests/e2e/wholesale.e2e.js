@@ -207,8 +207,8 @@ const eq = (a, b, m) => {
   );
   eq(
     await page.inputValue("#taxForm [name=taxRate]"),
-    "12.5",
-    "tax rate defaults to 12.5",
+    "0",
+    "the VAT rate starts at 0",
   );
   // The browser's own max=100 check would stop this first; bypass it to test the app's own validation too.
   await page.evaluate(() => {

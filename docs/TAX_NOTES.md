@@ -15,7 +15,7 @@ Written 2026-11-26 from public web search results. The text of the law itself co
 Sources: Kiribati VAT Act on PacLII (https://pacliirms.austlii.edu.au/ki/legis/num_act/vata2013132), Ministry of Finance forms (https://www.mfed.gov.ki), vatcalc.com Kiribati pages.
 
 ## What this app does today
-- Wholesale invoices add 12.5% on the discounted taxable amount, rounded half up once per invoice, with a per-product "tax exempt" flag (`js/invoices.js`).
+- Wholesale invoices add the shop's own rate (0% until it is set, since 30 Dec 2026) on the discounted taxable amount, rounded half up once per invoice, with a per-product "tax exempt" flag (`js/invoices.js`).
 - Invoices show a number (INV-device-n), date, customer name, optional customer and seller tax numbers, lines, subtotal, discount, tax and total.
 - Credit notes (refunds) are separate numbered documents (CN-device-n) that never change the original invoice.
 - Retail and Counter receipts show no tax (the shop is assumed not to add VAT on those tills).

@@ -1,7 +1,8 @@
 # Changelog
 
 ## 2026-12-30 (TAX section wording)
-- Business setup: the VAT section is called TAX. The number is "Your Tax registration number from the Ministry of Finance" and may stay empty. The helper text is "If your prices are already VAT inclusive, leave it at 0%." Nothing else changes: the rate a shop has not set is still 12.5%, and invoices, quotes and reports say VAT.
+- Business setup: the VAT section is called TAX. The number is "Your Tax registration number from the Ministry of Finance" and may stay empty. The helper text is "If your prices are already VAT inclusive, leave it at 0%." Invoices, quotes and reports say VAT.
+- **The VAT rate starts at 0%** instead of 12.5%, for a till where no rate was saved. A till that already made invoices with VAT keeps the rate of its newest one. A shop that adds VAT sets its rate on every till, also on a new one.
 
 ## 2026-12-30 (products sync by themselves; loading dots)
 - New products on mwakete.com are added to a linked or connected till by themselves. Products added on a till connected with "Connect to Mwakete" go online by themselves, if they have a price and a category. Only products added from now on: the ones that were there before are put online with Publish. Each has a switch in Business setup, Mwakete store. mwakete.com's name and price are kept when they differ.

@@ -1,7 +1,7 @@
 /* Wholesale tier logic (PR 1: trade selling). Pure functions + HTML builders so everything is unit-testable in Node.
  * Prices are stored in MAJOR units (like the rest of the app) and computed in integer minor units (cents).
  * Stock is ALWAYS counted in base units; a pack sale reduces stock by units x quantity.
- * Tax (12.5% by default) is computed here but only applied to invoices/quotes from PR 2 onward.
+ * Tax (0% until the shop sets its rate) is computed here but only applied to invoices/quotes from PR 2 onward.
  * Everything is LOCAL to the device; a server must re-validate totals.
  */
 const WholesaleCore = (() => {
@@ -16,7 +16,7 @@ const WholesaleCore = (() => {
     credit: 1e9,
     maxPrice: 1e9,
   };
-  const DEFAULT_TAX_RATE = 12.5;
+  const DEFAULT_TAX_RATE = 0; // until the shop sets its own (owner, 30 Dec 2026; it was 12.5 before)
   const esc = (s) =>
     String(s ?? "").replace(
       /[&<>"']/g,
@@ -291,6 +291,14 @@ const WholesaleCore = (() => {
       return { ok: false, error: "VAT rate can have at most 2 decimals." };
     return { ok: true, value: Math.round(n * 100) / 100 };
   }
+  /* The rate of the newest invoice with VAT on this till, or undefined. A till that charged VAT without ever saving a
+   * rate used the old default: it is saved for that till, so its invoices do not change. */
+  function rateInUse(sales) {
+    const last = (sales || [])
+      .filter((s) => s && s.invoice && Number(s.invoice.taxRate) > 0)
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+    return last ? Number(last.invoice.taxRate) : undefined;
+  }
   // lines: [{price, qty, taxExempt}]. Tax is computed ONCE on the taxable subtotal (round half up, integer cents).
   function computeTaxTotals(lines, rate = DEFAULT_TAX_RATE) {
     const r = validateTaxRate(rate);
@@ -374,6 +382,7 @@ const WholesaleCore = (() => {
   return {
     LIMITS,
     DEFAULT_TAX_RATE,
+    rateInUse,
     esc,
     toMinor,
     fromMinor,

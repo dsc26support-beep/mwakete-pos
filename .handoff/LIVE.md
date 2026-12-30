@@ -1,11 +1,11 @@
 # handoff: till-ux-fixes (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-30 06:50 UTC
+generated: 2026-12-30 09:40 UTC
 goal: Till fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. PR 48 (draft, v62, tested): TAX section title, helper sentence, number label. Asked owner: merge as is, or first start new shops at 0%? Why: a never-set rate is 12.5% (WholesaleCore.DEFAULT_TAX_RATE), but the owner's sentence says "leave it at 0%"; VAT-inclusive shops would overcharge. Merge ONLY on owner's yes. PR 47 live (v61). Connect to Mwakete paused until 2 Jan 2027 (reminder set); red text was missing from owner's message. Auto-publish needs Connect to work.
+1. PR 48 (draft, v62): TAX section wording + VAT starts at 0% (owner chose). A till with VAT invoices but no saved rate keeps the newest invoice's rate (WholesaleCore.rateInUse), so nothing drops silently. Rate is per device: a new till of a VAT-adding shop must set it. Merge ONLY on owner's yes. PR 47 live (v61).
 2. Order for owner: verify email FIRST (sync card said it is unverified; Mwakete refuses that too), retry Connect, change key only if red text says "Sign-in failed - please try again". Key theory (from marketplace repo simple-kiri-shop, FirebaseAuth.gs): its server calls accounts:lookup with FIREBASE_API_KEY = POS web key, which is referrer-locked. Probed: 403 without referer, normal answer with it. OWNER must make a 2nd key (Identity Toolkit only, no website restriction) and set that Script Property. Not confirmed which key is set there.
    firestore.rules: owner said published + Teremo syncing, then pasted the OLD text (no 'teremo' in validPayLine, else identical) asking if it is new. Unknown: their Step 3 backup, or what is live. Asked them to search 'teremo' on the Firebase page; fix = that one line, Publish. Merge deploys Hosting only.
 3. Verification link: owner skipped the question, symptom unknown; ask what the page says. Page itself loads.

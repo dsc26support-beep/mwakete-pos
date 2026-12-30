@@ -227,25 +227,34 @@ test("product wholesale extras: bad input is rejected", () => {
 });
 
 /* ---- tax ---- */
-test("tax rate defaults to 12.5 and is validated", () => {
-  assert.equal(W.validateTaxRate("").value, 12.5);
+test("a till that invoiced with VAT keeps that rate; one that never did has none", () => {
+  const inv = (createdAt, taxRate) => ({ createdAt, invoice: { taxRate } });
+  assert.equal(W.rateInUse([inv(1, 12.5), inv(3, 10), inv(2, 12.5)]), 10);
+  assert.equal(W.rateInUse([inv(1, 0), { createdAt: 2 }]), undefined);
+  assert.equal(W.rateInUse([]), undefined);
+});
+test("tax rate starts at 0 and is validated", () => {
+  assert.equal(W.validateTaxRate("").value, 0);
   assert.equal(W.validateTaxRate("15").value, 15);
   assert.equal(W.validateTaxRate("0").value, 0);
   for (const bad of ["-1", "101", "abc", "12.345", "Infinity"])
     assert.equal(W.validateTaxRate(bad).ok, false, bad);
 });
 test("tax: 12.5% on a simple total", () => {
-  const t = W.computeTaxTotals([{ price: 100, qty: 2 }]);
+  const t = W.computeTaxTotals([{ price: 100, qty: 2 }], 12.5);
   assert.deepEqual(
     [t.subtotal, t.taxable, t.tax, t.total, t.rate],
     [200, 200, 25, 225, 12.5],
   );
 });
 test("tax: exempt lines are excluded from the taxable amount", () => {
-  const t = W.computeTaxTotals([
-    { price: 100, qty: 1 },
-    { price: 50, qty: 2, taxExempt: true },
-  ]);
+  const t = W.computeTaxTotals(
+    [
+      { price: 100, qty: 1 },
+      { price: 50, qty: 2, taxExempt: true },
+    ],
+    12.5,
+  );
   assert.deepEqual(
     [t.subtotal, t.taxable, t.tax, t.total],
     [200, 100, 12.5, 212.5],
@@ -253,19 +262,25 @@ test("tax: exempt lines are excluded from the taxable amount", () => {
 });
 test("tax: rounds half up to the cent, once on the taxable subtotal", () => {
   // 0.04 * 12.5% = 0.005 -> rounds up to 0.01
-  assert.equal(W.computeTaxTotals([{ price: 0.04, qty: 1 }]).tax, 0.01);
+  assert.equal(W.computeTaxTotals([{ price: 0.04, qty: 1 }], 12.5).tax, 0.01);
   // 0.03 * 12.5% = 0.00375 -> 0.00
-  assert.equal(W.computeTaxTotals([{ price: 0.03, qty: 1 }]).tax, 0);
+  assert.equal(W.computeTaxTotals([{ price: 0.03, qty: 1 }], 12.5).tax, 0);
   // three lines of 0.04: tax on the 0.12 subtotal = 0.015 -> 0.02 (per-line rounding would give 0.03)
   assert.equal(
-    W.computeTaxTotals([
-      { price: 0.04, qty: 1 },
-      { price: 0.04, qty: 1 },
-      { price: 0.04, qty: 1 },
-    ]).tax,
+    W.computeTaxTotals(
+      [
+        { price: 0.04, qty: 1 },
+        { price: 0.04, qty: 1 },
+        { price: 0.04, qty: 1 },
+      ],
+      12.5,
+    ).tax,
     0.02,
   );
-  assert.equal(W.computeTaxTotals([{ price: 0.1, qty: 3 }]).subtotal, 0.3);
+  assert.equal(
+    W.computeTaxTotals([{ price: 0.1, qty: 3 }], 12.5).subtotal,
+    0.3,
+  );
 });
 test("tax: zero rate, empty cart, invalid rate", () => {
   assert.equal(W.computeTaxTotals([{ price: 10, qty: 1 }], 0).total, 10);

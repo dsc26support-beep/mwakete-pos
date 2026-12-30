@@ -81,7 +81,7 @@ const GuidesCore = (() => {
         "Counter is the simple POS: a short product list and fast sales. It is the default.",
         "Retail adds barcode scanning, low-stock alerts, discounts, receipts, refunds, customers, reports, the cash register and stock changes.",
         "Wholesale adds everything in Retail plus price lists, pack sizes (cartons), trade customers, invoices, quotes and purchase orders.",
-        "Every Wholesale sale becomes a tax invoice (12.5% VAT by default), paid at the till or on account.",
+        "Every Wholesale sale becomes a tax invoice (VAT is 0% until you set your rate), paid at the till or on account.",
         "You can switch any time. Your products, sales, customers and price lists are kept. Switching to a smaller type only hides screens.",
         "Business type is a setting on this device. Set it on each till.",
       ],
@@ -390,7 +390,7 @@ const GuidesCore = (() => {
       description:
         "Tax invoice, on account, credit, credit limit, balance, payment received, statement, delivery note, VAT 12.5%, tax.",
       steps: [
-        "Every Wholesale sale is a tax invoice. Prices are entered before VAT, and 12.5% is added (change the rate in Business setup, TAX). No VAT is added to products marked VAT exempt.",
+        "Every Wholesale sale is a tax invoice. The VAT rate starts at 0%. If your prices already include VAT, leave it. If not, type your rate, for example 12.5%, in Business setup, TAX, and it is added to each invoice. Set it on every till. No VAT is added to products marked VAT exempt.",
         "To sell on credit, choose a trade customer, then set Payment method to On account (invoice). The amount is added to what they owe.",
         "If the invoice would take the customer over their credit limit you are warned and can still continue. The check can be out of date, because it uses what this device knows.",
         "The invoice opens when you finish. Print or copy it, or tap Delivery note for a list of goods without prices. You can open any invoice again from Accounts.",

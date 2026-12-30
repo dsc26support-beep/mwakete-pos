@@ -545,6 +545,10 @@ window.addEventListener("offline", connection);
       key: "currency",
       value: OnboardingCore.CURRENCY,
     });
+  if (!(await POSDB.get("settings", "taxRate"))) {
+    const rate = WholesaleCore.rateInUse(await POSDB.all("sales"));
+    if (rate) await POSDB.put("settings", { key: "taxRate", value: rate });
+  }
   if (window.SetupUI) await SetupUI.clearWrongAddress();
   // The edition is read first, so the right screens show from the first moment (also after an offline reload).
   await TierUI.init();
