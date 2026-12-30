@@ -1,12 +1,12 @@
 # POS and mwakete.com: the connection test
 
-How to test that a till and the online store share one stock count. Three parts. Claude runs parts 1 and 2 itself; part 3 needs the owner.
+How to test that a till and the online store share one stock count. Three parts. Claude runs parts 1 and 2 itself. **When they pass, that is enough** (owner, 30 December 2026): part 3 is optional, and nothing waits for it.
 
 | Part | What it tests | Touches live data? | Who |
 |---|---|---|---|
 | 1. Full test | The real POS app in a browser with the real mwakete.com backend code, tests A to D | No, all in memory | Claude |
 | 2. Live store check | Whether the live stores can take an order now | Reads public pages only | Claude |
-| 3. Live test | The same tests A to D on the live site | Yes, in a test store | Owner |
+| 3. Live test | The same tests A to D on the live site | Yes, in a test store | Owner, optional |
 
 ## When to run it
 - Someone says "run the connection test", or reports a problem with stock, tills or online orders: parts 1 and 2, **before** guessing at a cause.
@@ -49,7 +49,7 @@ In a Claude cloud session put `NODE_USE_ENV_PROXY=1` before it. The network must
 
 It prints the backend version and, for each store, READY or NOT READY with the reason. Add a store's address name to look at one only: `npm run check:stores -- dsc26`. "Careful: pick-up is off" means that customers on some islands cannot order.
 
-## Part 3: live test (owner)
+## Part 3: live test (owner, optional)
 The owner's test stores are **DSC26** and **Mote Nakau Fishing** (owner, 30 December 2026). Any other store may be a real seller's: do not test there. Claude cannot do this part: it needs the seller's and the customer's sign-in. Never ask for a password, a till code or a key.
 
 1. Run part 2. The store must be READY, with **Pick & Pay** on (Settings, Delivery Methods).
@@ -75,4 +75,5 @@ Report which parts were run and their real output. Part 1 passing does not prove
 ## Results
 | Date | Part 1 | Part 2 | Part 3 |
 |---|---|---|---|
-| 30 Dec 2026 | 33 of 33 | Backend `aud1-2026-12-30`. DSC26 ready, pick-up off. Mote Nakau Fishing not ready: no product showing | A: DSC26 socks 200 to 198. B and C: the order was not accepted; to be tried again with Pick & Pay on. D: not reported |
+| 30 Dec 2026 | 33 of 33 | Backend `aud1-2026-12-30`. DSC26 ready, pick-up off. Mote Nakau Fishing not ready: no product showing | A: DSC26 socks 200 to 198. B and C: the order was not accepted; D: not reported |
+| 30 Dec 2026, after PR 54 | 33 of 33. Also unit 615/615, marketplace stock 27/27 and order rooms 183/183 | Same as above, socks 198 | Not needed (owner) |
