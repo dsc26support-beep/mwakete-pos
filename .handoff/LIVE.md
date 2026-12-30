@@ -5,9 +5,9 @@ generated: 2026-12-30 ~21:00 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
-1. PR 54 (connection test) merged. Its small follow-up PR records the owner's decision below.
+1. PR 56: docs/STOCK_PLAN.md + step 1 BUILT (v65). Merge only on the owner's word. Then decision A (which count wins when a till is linked) before step 2.
 2. Live tests are NOT needed (owner, 30 Dec): Claude's own run is enough. Do not ask for them. Pick & Pay is still off in both test stores: owner's choice.
-3. Next: P1 inventory authority (D1 marketplace owns stock, POS copy = cache; D2 keep the old count sync until all tills are on deltas). Then D3 per-store POS_HUB, item 4, item 5, D6. Confirm each business-logic step with owner first.
+3. P1 inventory authority = that plan (D1 marketplace owns stock, POS copy = cache; D2 keep the old count sync until all tills are on deltas). Then D3 per-store POS_HUB, item 4, item 5, D6. Confirm each business-logic step with owner first.
 4. Hub push setup: suggested to skip. Till codes do more (both ways, no secret). Owner has not said yes in words.
 
 ## state
@@ -27,6 +27,8 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - rules 78/78, unit 615/615, connection 33/33. Live A: DSC26 socks 200 -> 198
 - unverified: live B, C, D; real emails; phone; printer
 
+- Step 1: Edit product, bulk, CSV, stock take saved whole old records and wiped sales from the count. Now POSDB.saveProduct / addStock; tests/product-save.test.js guards it.
+
 ## gotchas
 - Backend deploy: GitHub Actions "Deploy Apps Script", check then deploy. invalid_grant = owner renews CLASPRC_JSON (PowerShell: npx @google/clasp@2 login). Login lasts about 16 h. Never in chat.
 - Every .gs change needs a new APP_VERSION, or getVersion proves nothing.
@@ -37,7 +39,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Bash hook: max 10 separators, 500 chars: use script files.
 
 ## open-questions
-- Skip the hub? Start P1?
+- Skip the hub? Merge 56? Decision A?
 - Connect to Mwakete was failing; owner paused it to 2 Jan 2027
 - Is `teremo` in the published firestore.rules? Not confirmed
 - Backend answers took 2.5 to 5 s in one check: watch it

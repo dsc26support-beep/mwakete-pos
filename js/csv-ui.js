@@ -116,7 +116,9 @@ const CsvUI = (() => {
       const todo = preview.items.filter(
         (i) => i.action === "add" || i.action === "update",
       );
-      for (const it of todo) await POSDB.put("products", it.product);
+      for (const it of todo)
+        if (it.action === "add") await POSDB.put("products", it.product);
+        else await POSDB.saveProduct(it.before, it.product);
       toast(todo.length + " product(s) imported.");
       reset();
       if (typeof refresh === "function") await refresh();

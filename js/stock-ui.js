@@ -105,6 +105,18 @@ const StockUI = (() => {
 
   /* ---------- stock take ---------- */
   const counts = {};
+  /* The stock on record at the moment each count was typed. What is sold between counting and "Apply" comes off the count. */
+  const recorded = {};
+  async function noteRecord(e) {
+    const id = e.target.dataset && e.target.dataset.take;
+    if (!id) return;
+    const p = await POSDB.get("products", id);
+    if (p) recorded[id] = Number(p.stock) || 0;
+  }
+  const counted = () =>
+    products.map((p) =>
+      p.id in recorded ? { ...p, stock: recorded[p.id] } : p,
+    );
   function readCounts() {
     for (const i of document.querySelectorAll("#takeTable [data-take]"))
       counts[i.dataset.take] = i.value;
@@ -131,7 +143,7 @@ const StockUI = (() => {
   }
   function takeResult() {
     readCounts();
-    return S.stockTake(products, counts);
+    return S.stockTake(counted(), counts);
   }
   function showTake() {
     const t = takeResult();
@@ -153,7 +165,7 @@ const StockUI = (() => {
     const t = showTake();
     if (!t.rows.length) return toast("Enter at least one count.");
     const dev = (await POSDB.get("settings", "deviceCode"))?.value;
-    const r = S.stockTakeMoves(products, counts, {
+    const r = S.stockTakeMoves(counted(), counts, {
       idFor: () => uid(),
       note: "Stock take " + new Date().toLocaleDateString(),
       deviceId: dev,
@@ -170,11 +182,13 @@ const StockUI = (() => {
     )
       return;
     for (const m of r.moves) {
-      const p = await POSDB.get("products", m.move.productId); // re-read: a sale may just have changed it
       await POSDB.put("stockMoves", m.move); // the movement is saved before the stock changes
-      await POSDB.put("products", { ...p, stock: m.newStock });
+      await POSDB.addStock(m.move.productId, m.move.delta);
     }
-    for (const k of Object.keys(counts)) delete counts[k];
+    for (const k of Object.keys(counts)) {
+      delete counts[k];
+      delete recorded[k];
+    }
     if (window.Audit)
       Audit.log(
         "product-bulk",
@@ -191,6 +205,7 @@ const StockUI = (() => {
     $("stockForm").addEventListener("input", preview);
     $("stockProduct").addEventListener("change", renderHistory);
     $("takeFilter").addEventListener("input", renderTake);
+    $("takeTable").addEventListener("input", noteRecord);
     $("takeCheck").addEventListener("click", showTake);
     $("takeApply").addEventListener("click", applyTake);
     $("takeCsv").addEventListener("click", () => {
@@ -221,7 +236,7 @@ const StockUI = (() => {
       const dev = (await POSDB.get("settings", "deviceCode"))?.value;
       if (dev) r.value.deviceId = dev; // which till made the change
       await POSDB.put("stockMoves", r.value);
-      await POSDB.put("products", { ...p, stock: r.newStock }); // stock only: the catalogue timestamp is untouched
+      await POSDB.addStock(p.id, r.value.delta); // stock only: the catalogue timestamp is untouched
       formEl.elements.qty.value = "";
       formEl.elements.note.value = "";
       toast(p.name + " is now " + r.newStock + " in stock.");

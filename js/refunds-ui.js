@@ -135,14 +135,8 @@ const RefundsUI = (() => {
             r.value.method +
             ")",
         );
-      for (const u of R.restockUnits(r.value)) {
-        const p = await POSDB.get("products", u.productId);
-        if (p)
-          await POSDB.put("products", {
-            ...p,
-            stock: (Number(p.stock) || 0) + u.units,
-          });
-      }
+      for (const u of R.restockUnits(r.value))
+        await POSDB.addStock(u.productId, u.units);
       close();
       await render();
       if (typeof refresh === "function") await refresh();

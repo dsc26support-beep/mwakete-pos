@@ -305,10 +305,9 @@ const MwaketeUI = (() => {
       for (const it of items) {
         if (!it.mwaketeProductId) continue; // every listing has one; skip anything odd
         const prev = byMw.get(String(it.mwaketeProductId)) || null;
-        await POSDB.put(
-          "products",
-          MwaketeIntegration.posImportRecord(it, prev),
-        );
+        const rec = MwaketeIntegration.posImportRecord(it, prev);
+        if (prev) await POSDB.saveProduct(prev, rec);
+        else await POSDB.put("products", rec);
         prev ? updated++ : added++;
       }
       if (typeof refreshProducts === "function") await refreshProducts();

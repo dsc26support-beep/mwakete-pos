@@ -361,6 +361,15 @@ function loadSync(initial) {
     remove: async (s, k) => {
       data[s] = data[s].filter((x) => x[keyOf[s]] !== k);
     },
+    update: async (s, k, fn) => {
+      const cur = await POSDB.get(s, k);
+      const next = cur ? fn(cur) || null : null;
+      return next && POSDB.put(s, next);
+    },
+    saveProduct: (before, next) =>
+      POSDB.update("products", next.id, (cur) =>
+        require("../js/db.js").changed(cur, before, next),
+      ),
   };
   const ctx = vm.createContext({
     POSDB,

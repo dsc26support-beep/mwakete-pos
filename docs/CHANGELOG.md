@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-31 (no sale is lost from the stock count)
+- Saving a product no longer brings back an old stock count. Before, a sale or an online order that came in while **Edit product**, a bulk change, a CSV import or a stock take was open was wiped from the count, on the till and, for a sale not yet sent, online too. The sale itself was always kept in Sales history.
+- Stock take: what is sold between typing a count and "Apply" comes off the counted number.
+- CSV import with "Also replace the stock count": what is sold after the file was opened comes off the number in the file.
+- Counts that are already wrong are not repaired by this: do a stock take.
+
 ## 2026-12-30 (central stores pilot, switched off: cashier rights)
 - Firestore rules for `stores/**`: only the owner or a manager creates products or changes prices; a cashier changes stock only, by selling, and reads only their own sales. Nothing changes in the app: this backend is off, and the rules take effect only when `firestore.rules` is published by hand.
 
