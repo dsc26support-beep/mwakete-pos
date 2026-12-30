@@ -68,6 +68,23 @@ const eq = (a, b, m) => {
   const products = () => page.evaluate(() => POSDB.all("products"));
   const byName = async () =>
     Object.fromEntries((await products()).map((p) => [p.name, p]));
+  /* A changed choice is worked out against the saved products first, so the preview follows a moment later. */
+  const shows = (re) =>
+    page
+      .waitForFunction(
+        ([src]) =>
+          new RegExp(src).test(
+            document
+              .getElementById("csvPreview")
+              .innerText.replace(/\s+/g, " "),
+          ),
+        [re.source],
+        { timeout: 5000 },
+      )
+      .then(
+        () => true,
+        () => false,
+      );
   const pick = async (csv) => {
     await page.setInputFiles("#csvFile", {
       name: "products.csv",
@@ -152,10 +169,7 @@ const eq = (a, b, m) => {
     "the known product is skipped, the new one added",
   );
   await page.selectOption("#csvDup", "update");
-  ok(
-    /1 to update/.test(await text("#csvPreview")),
-    "choosing update shows it as an update",
-  );
+  ok(await shows(/1 to update/), "choosing update shows it as an update");
   await page.click("#csvImport");
   await page.waitForFunction(
     () => document.getElementById("csvPreview").textContent === "",
@@ -169,6 +183,10 @@ const eq = (a, b, m) => {
   await pick("name,barcode,price,stock\nTea,T1,9,77\n");
   await page.selectOption("#csvDup", "update");
   await page.check("#csvStock");
+  ok(
+    await shows(/9\.00 77/),
+    "the preview shows the new count before anything is imported",
+  );
   await page.click("#csvImport");
   await page.waitForFunction(
     () => document.getElementById("csvPreview").textContent === "",
@@ -187,10 +205,7 @@ const eq = (a, b, m) => {
   );
   await page.selectOption('[data-csv-field="name"]', "0");
   await page.selectOption('[data-csv-field="price"]', "1");
-  ok(
-    /1 to add/.test(await text("#csvPreview")),
-    "after choosing the columns the preview works",
-  );
+  ok(await shows(/1 to add/), "after choosing the columns the preview works");
   await page.click("#csvImport");
   await page.waitForFunction(
     () => document.getElementById("csvPreview").textContent === "",

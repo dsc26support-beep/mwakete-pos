@@ -44,7 +44,7 @@ const InvoiceCore = (() => {
   /* ---------- totals ---------- */
   // lines: [{price, qty, taxExempt}] (major units). discount: major units (>= 0, <= subtotal). rate: percent 0..100, <= 2 decimals.
   // The discount reduces the taxable base pro-rata; tax is computed once on the discounted taxable base.
-  function computeInvoiceTotals(lines, discount = 0, rate = 12.5) {
+  function computeInvoiceTotals(lines, discount = 0, rate = 0) {
     const r = Number(rate);
     if (
       !Number.isFinite(r) ||

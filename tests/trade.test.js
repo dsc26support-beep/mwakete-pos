@@ -17,6 +17,7 @@ const quote = (over = {}, lines = [L("a", 3, 10), L("b", 2, 5)], opts = {}) =>
       customer: { id: "c1", name: "Trade Co" },
       lines,
       validUntil: NOW + 7 * DAY,
+      taxRate: 12.5,
       ...over,
     },
     products,
@@ -30,6 +31,8 @@ test("a quote totals its lines with tax on the taxable ones only, exactly", () =
     [r.value.subtotal, r.value.tax, r.value.total],
     [40, 3.75, 43.75],
   ); // tax 12.5% of 30; salt is exempt
+  const none = quote({ taxRate: undefined }).value;
+  assert.deepEqual([none.tax, none.total], [0, 40], "no rate set: no VAT");
   assert.deepEqual(
     [
       r.value.status,
