@@ -1,24 +1,25 @@
 # handoff: till-ux-fixes (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-30 01:00 UTC
+generated: 2026-12-30 01:20 UTC
 goal: Till fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
 1. PR 45 (v60, draft; Connect linking + sync card Send Email while unverified, owner's wording): merge ONLY on owner's yes. PR 44 is live (v59).
-2. Connect cause (from marketplace repo simple-kiri-shop, FirebaseAuth.gs): its server calls accounts:lookup with FIREBASE_API_KEY = POS web key, which is referrer-locked. Probed: 403 without referer, normal answer with it. OWNER must make a 2nd key (Identity Toolkit only, no website restriction) and set that Script Property. Not confirmed which key is set there.
+2. Order for owner: verify email FIRST (sync card said it is unverified; Mwakete refuses that too), retry Connect, change key only if red text says "Sign-in failed - please try again". Key theory (from marketplace repo simple-kiri-shop, FirebaseAuth.gs): its server calls accounts:lookup with FIREBASE_API_KEY = POS web key, which is referrer-locked. Probed: 403 without referer, normal answer with it. OWNER must make a 2nd key (Identity Toolkit only, no website restriction) and set that Script Property. Not confirmed which key is set there.
    Owner must also publish firestore.rules by hand (merge deploys Hosting only); until then Teremo sales wait on the device, not lost.
 3. Verification link: owner skipped the question, symptom unknown; ask what the page says. Page itself loads.
 4. Credit: owner to try Wholesale "On account" with made-up customers first. Loyalty/discounts: not built, plan first.
 
 ## state
 - live: v53 to v59 (PRs 36, 37, 39, 41, 42, 43, 44): split payment, safe Remove, Add form + suggested category, customer box, price lists, 35 guides, shop name in header, packs in Edit, setup drop-downs, support section, one-tap EFTPOS/bank/M-PAiSA/Teremo
-- open: Connect PR, branch claude/fervent-keller-xiys7z
+- open: PR 45, all pushed and green, asked, awaiting answer; branch claude/fervent-keller-xiys7z
 
 ## decisions
 - Setup: store open, rest closed; one Mwakete section; Google box under Advanced (owner chose all three).
 - Owner had pasted mwakete.com's own script URL as private backend: now refused, removed at start, hub-push switch off. Sales would have gone to the wrong place.
 - Connect: same email as an existing account needs emailed code + providerLinkToken (verifyCustomerLogin); signing in on mwakete.com alone never links. Store admins get a 2nd code (2FA).
+- Sync card: button follows account state; tap calls refresh() first (may be verified on phone), 60 s between emails because only the newest link works.
 - Customer box: Walk-in default; hidden select#saleCustomer is the source of truth. Hold clears customer, resume restores.
 - Same person = same name AND phone (families share phones).
 - Price lists: percent fill then by hand; list price does not follow later base price changes.
@@ -30,7 +31,7 @@ goal: Till fixes the owner requests from screenshots of the live site; each via 
 - Working style: clarifying questions before builds, short plan, plain language.
 
 ## verified
-- Connect PR: unit 575/575; 33 browser suites; axe scan. Rules emulator 71/71 (PR 44)
+- PR 45: unit 575/575; 33 browser suites; axe scan. Rules emulator 71/71 (PR 44)
 - unverified: real mwakete.com connection, real verification email, real email app/Gmail, firebase-cloud.e2e.js, any real phone/till
 
 ## gotchas
