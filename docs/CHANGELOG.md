@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-30 (staff codes explained)
+- A wrong staff or business code now says what is wrong (an email, a made-up code, your own code) and where to find the right one. The message stays under the form. Spaces and line breaks in a pasted code are ignored.
+
 ## 2026-12-30 (page names are links)
 - In helper texts, messages and Help guides, the name of another page is a link to it: once in each sentence, on the page's name. A page the business type does not have opens Business type and says which types have it. mwakete.com opens in a new tab.
 - After a link in a guide, a "Back to guide" button returns to the same place in it.

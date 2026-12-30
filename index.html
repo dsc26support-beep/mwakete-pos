@@ -485,6 +485,8 @@
               <label>Staff code<input name="staffCode" maxlength="128" autocomplete="off" required></label>
               <label>Name<input name="staffName" maxlength="100" required></label>
               <label>Role<select name="staffRole"><option value="cashier">Cashier</option><option value="manager">Manager</option><option value="inventory">Inventory staff</option><option value="auditor">Auditor (read only)</option></select></label>
+              <p class="hint">The staff code is on the staff member's own device, in the same section as this one, after they sign in with their own account. It is not their name or email.</p>
+              <p id="staffError" class="form-error" role="alert"></p>
               <button class="button primary" type="submit">Add staff member</button>
             </form>
             <div id="staffList"></div>
@@ -494,6 +496,7 @@
             <p class="muted">Your staff code: <code id="cloudMyCode"></code> <button class="text-button" type="button" id="cloudCopyMine">Copy</button></p>
             <form id="joinForm" class="settings-form">
               <label>Business code from the owner<input name="bizCode" maxlength="128" autocomplete="off" required></label>
+              <p id="joinError" class="form-error" role="alert"></p>
               <button class="button secondary" type="submit">Join business</button>
             </form>
           </div>

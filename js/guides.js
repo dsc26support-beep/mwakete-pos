@@ -507,7 +507,7 @@ const GuidesCore = (() => {
         "Staff, cashier, manager, inventory, auditor, role, business code, staff code, join, remove access.",
       steps: [
         "You need a cloud account first. Each staff member creates their own account on their device and verifies their email.",
-        "They copy their staff code from Business setup, Cloud account, and send it to you.",
+        "They tap Copy next to Your staff code in Business setup, Cloud account, and send it to you. The app makes this long code: it is not a name, an email or a code you choose.",
         "In your Cloud account section, enter their staff code and name, choose a role and tap Add staff member. Send them your business code.",
         "They type your business code and tap Join business.",
         "Cashier: sells and refunds, and sees only their own sales. Manager: also manages products, stock and orders, and sees every sale. Inventory staff: products and stock, no selling. Auditor: reads everything, changes nothing.",

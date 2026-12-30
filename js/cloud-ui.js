@@ -260,13 +260,20 @@ const CloudUI = (() => {
       e.preventDefault();
       const form = e.currentTarget; // currentTarget is null after an await, so keep a reference
       const f = form.elements;
+      const say = (m) => ($("staffError").textContent = m);
+      say("");
       run(form.querySelector("button"), async () => {
-        await FB().saveStaff(
-          f.staffCode.value,
-          f.staffName.value,
-          true,
-          f.staffRole ? f.staffRole.value : "cashier",
-        );
+        await FB()
+          .saveStaff(
+            f.staffCode.value,
+            f.staffName.value,
+            true,
+            f.staffRole ? f.staffRole.value : "cashier",
+          )
+          .catch((err) => {
+            say(err.message); // stays on the screen; the pop-up message does not
+            throw err;
+          });
         if (window.Audit)
           Audit.log(
             "staff-change",
@@ -307,8 +314,15 @@ const CloudUI = (() => {
     $("joinForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const form = e.currentTarget;
+      const say = (m) => ($("joinError").textContent = m);
+      say("");
       run(form.querySelector("button"), async () => {
-        const id = await FB().joinBusiness(form.elements.bizCode.value);
+        const id = await FB()
+          .joinBusiness(form.elements.bizCode.value)
+          .catch((err) => {
+            say(err.message);
+            throw err;
+          });
         await rememberBusiness(id);
         form.reset();
         toast("Joined. Syncing the product list…");
