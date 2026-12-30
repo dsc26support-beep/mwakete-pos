@@ -38,6 +38,12 @@ async function refresh() {
   for (const m of OnboardingCore.METHODS)
     if (m !== "cash")
       $("settingsForm").elements["m_" + m].checked = accepted.includes(m);
+  $("settingsForm").elements.productPhotos.checked =
+    map.productPhotos !== false;
+  if (Photos.use(map.productPhotos !== false)) {
+    renderProducts();
+    renderCart();
+  }
   if (window.RetailUI) await RetailUI.render();
   if (window.AnalyticsUI) await AnalyticsUI.render();
   if (window.SecurityUI) await SecurityUI.render();
@@ -97,9 +103,10 @@ function renderProducts() {
   const shown = items.slice(0, MAX_GRID);
   $("productGrid").innerHTML =
     shown
+      .map((p) => ({ p, photo: Photos.html(p) }))
       .map(
-        (p) =>
-          `<button class="product-card" data-add="${esc(p.id)}"><strong>${esc(p.name)}</strong><span>${money(p.price)}</span><small>${p.stock > 0 ? esc(p.stock) + " in stock" + (p.mwaketeHeld ? ", " + esc(p.mwaketeHeld) + " held online" : "") : '<span class="badge out">Out of stock</span>'}</small></button>`,
+        ({ p, photo }) =>
+          `<button class="product-card${photo ? " with-photo" : ""}" data-add="${esc(p.id)}">${photo}<strong>${esc(p.name)}</strong><span>${money(p.price)}</span><small>${p.stock > 0 ? esc(p.stock) + " in stock" + (p.mwaketeHeld ? ", " + esc(p.mwaketeHeld) + " held online" : "") : '<span class="badge out">Out of stock</span>'}</small></button>`,
       )
       .join("") +
     (items.length > shown.length
@@ -115,7 +122,7 @@ function renderCart() {
     ? cart
         .map(
           (x) =>
-            `<div class="cart-line"><div><strong>${esc(x.name)}</strong><small>${money(x.price)} × ${x.qty}${x.breakPct ? " (" + x.breakPct + "% quantity discount)" : ""}</small></div><div class="qty"><button data-dec="${esc(x.id)}" aria-label="Decrease">−</button><b>${money(x.price * x.qty)}</b><button data-inc="${esc(x.id)}" aria-label="Increase">+</button></div></div>`,
+            `<div class="cart-line">${Photos.html(products.find((p) => p.id === (x.productId || x.id)) || x, "small")}<div class="cart-text"><strong>${esc(x.name)}</strong><small>${money(x.price)} × ${x.qty}${x.breakPct ? " (" + x.breakPct + "% quantity discount)" : ""}</small></div><div class="qty"><button data-dec="${esc(x.id)}" aria-label="Decrease">−</button><b>${money(x.price * x.qty)}</b><button data-inc="${esc(x.id)}" aria-label="Increase">+</button></div></div>`,
         )
         .join("")
     : '<p class="empty">Your cart is empty.</p>';
@@ -479,6 +486,12 @@ $("settingsForm").addEventListener("submit", async (e) => {
     await CheckoutUI.loadRounding();
     await CheckoutUI.applyMethods();
   }
+  const photos = !!f.get("productPhotos");
+  await POSDB.put("settings", { key: "productPhotos", value: photos });
+  if (Photos.use(photos)) {
+    renderProducts();
+    renderCart();
+  }
   // Only sales made after the switch is turned on are sent: older ones are already out of the online count.
   if (
     f.get("mwaketeHubPush") &&
@@ -552,6 +565,7 @@ window.addEventListener("offline", connection);
   if (window.SetupUI) await SetupUI.clearWrongAddress();
   // The edition is read first, so the right screens show from the first moment (also after an offline reload).
   await TierUI.init();
+  await Photos.init();
   await refresh();
   await RetailUI.init();
   await WholesaleUI.init();

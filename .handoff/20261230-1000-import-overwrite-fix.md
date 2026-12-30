@@ -5,12 +5,14 @@ generated: 2026-12-30 UTC
 goal: Continue the PR 48 handoff; check that PRs 46, 47 and 48 work together.
 
 ## next-steps  <!-- resume here -->
-1. PR 49 (https://github.com/dsc26support-beep/mwakete-pos/pull/49, branch claude/stoic-clarke-4x43p7, v63): import fix. Merge ONLY on the owner's word. PR 48 (TAX wording, VAT starts at 0%) was merged 2026-12-30 09:12 UTC and is merged into this branch.
-2. Ask the owner: "Import my Mwakete products" (PR 46) never compares names, so a product that is on the till with the same name and another price is imported a second time. The automatic way (PR 47, owner's choice) leaves it alone and names it. Which one should the import do?
+1. PR 49 is merged and live (v63), on the owner's word. The follow-up PR from branch claude/stoic-clarke-4x43p7 (v64) makes the import leave out and name a product with the same name (owner's choice). Merge ONLY on the owner's word.
+   The same PR adds product photos on Quick sale and in the cart (js/photos.js). Owner's choices: small photo beside the name, first letter when there is none, a small offline copy of online photos, a switch in Business setup. Copies are NOT in the product record: a data: picture there counts as the shop's own and is uploaded.
+   Not seen with real mwakete.com photos: whether its photo host allows the small version and the copy (it falls back to the full photo, then to the letter).
+2. Owner to check the VAT rate on each till that adds VAT (it starts at 0% since PR 48).
 3. Unchanged from the PR 48 note: Connect to Mwakete (paused to 2 Jan 2027), cloud rules ("teremo" search).
 
 ## state
-- main: v62, PRs up to 48 (46 merged after 47, with the same cache number)
+- live: v63, PRs up to 49 (46 merged after 47, with the same cache number)
 - PRs 33 and 34 look replaced by PR 37; PR 2 is an old stacked branch. Not closed: owner's call.
 
 ## decisions

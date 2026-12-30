@@ -96,18 +96,68 @@ test("code match is case- and space-insensitive", () => {
   assert.equal(plan.counts.skipped, 1);
 });
 
-test("NEVER matches by name", () => {
-  const local = [{ id: "l6", name: "Rice", sku: "OTHER" }];
+test("the same name as a product here: left out and named, never a second one", () => {
+  const local = [
+    { id: "l6", name: "Salt", sku: "OTHER", price: 8 },
+    { id: "l7", name: "Tea", price: 3 },
+  ];
   const plan = CI.buildPlan(
-    [listing({ name: "Rice", sku: "RICE1", mwaketeProductId: "p6" })],
+    [
+      listing({ name: " salt ", sku: "S1", price: 1, mwaketeProductId: "p6" }),
+      listing({ name: "Tea", price: 3, mwaketeProductId: "p7" }),
+      listing({ name: "Rice", sku: "RICE1", mwaketeProductId: "p8" }),
+    ],
     local,
   );
-  assert.equal(
-    plan.counts.toImport,
-    1,
-    "same name but different code must import, not skip",
+  assert.deepEqual(
+    plan.toImport.map((t) => t.name),
+    ["Rice"],
   );
-  assert.equal(plan.counts.skipped, 0);
+  assert.deepEqual(
+    plan.sameName.map((t) => t.name),
+    ["salt", "Tea"],
+    "another price, the same price, or no code: all are named",
+  );
+  assert.equal(plan.counts.sameName, 2);
+  assert.equal(plan.counts.skipped, 0, "it is not told as already in the till");
+  assert.equal(plan.counts.needIdentifier, 0);
+});
+
+test("the same name is no reason when the product here is another one online, or put away", () => {
+  const two = [
+    listing({ name: "Rice", sku: "SMALL", mwaketeProductId: "p1" }),
+    listing({ name: "Rice", sku: "LARGE", mwaketeProductId: "p2" }),
+  ];
+  const names = (local, list) =>
+    CI.buildPlan(list || two, local).toImport.map((t) => t.identifier);
+  assert.deepEqual(names([]), ["small", "large"], "two online, none here");
+  assert.deepEqual(
+    names([{ id: "a", name: "Rice", sku: "SMALL" }]),
+    ["large"],
+    "the one here is the small one, by its code",
+  );
+  assert.deepEqual(
+    names([{ id: "a", name: "Rice", sku: "SMALL" }], [two[1], two[0]]),
+    ["large"],
+    "in any order",
+  );
+  assert.deepEqual(
+    names([{ id: "mw_p1", name: "Rice", mwaketeProductId: "p1" }]),
+    ["large"],
+    "the one here is linked already",
+  );
+  assert.deepEqual(
+    names([{ id: "a", name: "Rice", archived: true }]),
+    ["small", "large"],
+    "an archived one does not count",
+  );
+});
+
+test("summarize tells how many were left out for their name", () => {
+  assert.equal(
+    CI.summarize({ toImport: 3, skipped: 2, needIdentifier: 0, sameName: 1 }),
+    "Imported 3, skipped 2, 1 left out for the same name.",
+  );
 });
 
 test("an already-linked product is skipped even if its code changed (link guard)", () => {

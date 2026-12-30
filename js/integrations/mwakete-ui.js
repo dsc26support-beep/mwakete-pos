@@ -831,13 +831,26 @@ const MwaketeUI = (() => {
 
   // One-time "Import my Mwakete products" (catalogue sync-down). The REVERSE of
   // Publish: it seeds the POS from the vendor's existing marketplace listings,
-  // matched by SKU -> barcode -> variant id (never by name), skipping anything
+  // matched by SKU -> barcode -> variant id, naming and leaving out one with the
+  // name of a product that is here and not linked, skipping anything
   // already in the till. Owner-authorised (needs the connected owner session)
   // and explicit: it always shows a PREVIEW + COUNT before writing anything, and
   // never overwrites a local product. The catalogue then works offline.
   const seedNote = (m) => {
     const s = $("mwSeedStatus");
     if (s) s.textContent = m;
+  };
+
+  // The products left out because one here has the same name, and what to do.
+  const sameNameText = (plan) => {
+    const names = plan.sameName.map((t) => t.name);
+    if (!names.length) return "";
+    return (
+      " Left out, because a product here has the same name: " +
+      names.slice(0, 20).join(", ") +
+      (names.length > 20 ? " and " + (names.length - 20) + " more" : "") +
+      ". The same product? Give both the same barcode; this till then takes the online price and stock. A different one? Change one of the names, then import again."
+    );
   };
 
   async function onSeedPreview() {
@@ -866,7 +879,8 @@ const MwaketeUI = (() => {
             c.skipped +
             " already in your till" +
             needBit +
-            ".",
+            "." +
+            sameNameText(plan),
         );
         return;
       }
@@ -887,7 +901,9 @@ const MwaketeUI = (() => {
           ". New: " +
           names +
           (c.toImport > 5 ? " and " + (c.toImport - 5) + " more" : "") +
-          ". Nothing is saved until you confirm.",
+          "." +
+          sameNameText(plan) +
+          " Nothing is saved until you confirm.",
       );
       show("mwSeedConfirmRow", true);
     } catch (e) {
@@ -959,11 +975,16 @@ const MwaketeUI = (() => {
       toImport: done,
       skipped: plan.counts.skipped + came,
       needIdentifier: plan.counts.needIdentifier,
+      sameName: plan.counts.sameName,
     });
     seedPlan = null;
     show("mwSeedConfirmRow", false);
     $("mwSeedConfirm").disabled = false;
-    seedNote(summary + " Open Products to see them.");
+    seedNote(
+      summary +
+        (done ? " Open Products to see them." : "") +
+        sameNameText(plan),
+    );
     toast(summary);
     if (typeof refreshProducts === "function") await refreshProducts();
     if (window.CatalogueUI && typeof CatalogueUI.render === "function") {

@@ -18,6 +18,9 @@
  *    re-run never duplicates or overwrites an already-imported product.
  *  - IDEMPOTENT: the written record's id is derived from the marketplace id, so
  *    a second run skips everything it already wrote.
+ *  - SAME NAME: a listing named like a product here that is not linked to the
+ *    online store is left out and reported, never added as a second one and never
+ *    linked by its name. It is the rule of StockLinkCore.newOnes (owner, 30 Dec 2026).
  *  - NON-DESTRUCTIVE: a matched product is SKIPPED, never overwritten. Nothing a
  *    vendor typed in the POS is touched.
  *  - A listing with no sku, barcode or variant id cannot be matched safely and
@@ -57,6 +60,15 @@
       }
     }
     return null;
+  }
+
+  /* A name as StockLink compares it, so both ways to add products agree. */
+  function plainName(v) {
+    const core =
+      typeof StockLinkCore !== "undefined"
+        ? StockLinkCore
+        : require("../stock-link.js");
+    return core.plain(v);
   }
 
   /* Normalise a sku/barcode for comparison: a string, trimmed, lower-cased.
@@ -202,7 +214,8 @@
    *   { toImport:      [{ record, name, price, category, identifier }],
    *     skipped:       [{ name, matchedBy, localName }],
    *     needIdentifier:[{ name }],
-   *     counts: { total, toImport, skipped, needIdentifier } }
+   *     sameName:      [{ name }],
+   *     counts: { total, toImport, skipped, needIdentifier, sameName } }
    * A listing that matches an existing product is SKIPPED (non-destructive). A
    * listing with no identifier is flagged. Two listings that resolve to the
    * same record are de-duplicated (the first wins; the rest are skipped). */
@@ -212,20 +225,36 @@
       toImport: [],
       skipped: [],
       needIdentifier: [],
+      sameName: [],
       counts: null,
     };
+    // Matched by a code first: a product here that is one listing does not stand
+    // in the way of another listing with its name.
+    const matches = (listings || []).map(
+      (l) => l && findMatch(l, index, recordIdFor(l)),
+    );
+    const taken = new Set(matches.map((m) => m && m.product));
+    const here = new Set(
+      (localProducts || [])
+        .filter((p) => p && !p.mwaketeProductId && !p.archived && !taken.has(p))
+        .map((p) => plainName(p.name)),
+    );
     const seen = new Set(); // record ids already planned this run (de-dupe the listing set)
-    (listings || []).forEach(function (listing) {
+    (listings || []).forEach(function (listing, i) {
       if (!listing) return;
       const name = String(listing.name || "").trim() || "(no name)";
       const id = recordIdFor(listing);
-      const match = findMatch(listing, index, id);
+      const match = matches[i];
       if (match) {
         plan.skipped.push({
           name: name,
           matchedBy: match.by,
           localName: String((match.product && match.product.name) || "").trim(),
         });
+        return;
+      }
+      if (here.has(plainName(listing.name))) {
+        plan.sameName.push({ name: name });
         return;
       }
       if (!hasIdentifier(listing)) {
@@ -257,6 +286,7 @@
       toImport: plan.toImport.length,
       skipped: plan.skipped.length,
       needIdentifier: plan.needIdentifier.length,
+      sameName: plan.sameName.length,
     };
     return plan;
   }
@@ -270,6 +300,8 @@
     const p = Number(counts.needIdentifier) || 0;
     const parts = ["Imported " + n, "skipped " + m];
     if (p) parts.push(p + (p === 1 ? " needs a code" : " need a code"));
+    const s = Number(counts.sameName) || 0;
+    if (s) parts.push(s + " left out for the same name");
     return parts.join(", ") + ".";
   }
 
