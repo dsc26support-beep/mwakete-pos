@@ -21,6 +21,7 @@ const PwaUI = (() => {
       window.matchMedia && matchMedia("(display-mode: standalone)").matches,
     navStandalone: navigator.standalone === true,
     ua: navigator.userAgent,
+    touchPoints: navigator.maxTouchPoints || 0,
     canPrompt: !!deferred,
   });
   function renderInstall() {
@@ -31,13 +32,57 @@ const PwaUI = (() => {
       (typeof Diagnostics !== "undefined" && Diagnostics.APP_VERSION) || "";
   }
 
-  /* The mid-screen "Install Mwakete POS?" pop-up. Shown on every visit until the app is installed;
+  /* Phones and tablets: the "App Install" tab on the right edge, as on mwakete.com. It stays until the app is
+   * installed, or for this visit until the person hides it. Nothing pops up over a sale. */
+  const small = () => matchMedia("(max-width: 1024px)").matches;
+  const FLAG = "posInstalled";
+  const flag = {
+    get: () => {
+      try {
+        return localStorage.getItem(FLAG) === "1";
+      } catch {
+        return false;
+      }
+    },
+    set: (on) => {
+      try {
+        if (on) localStorage.setItem(FLAG, "1");
+        else localStorage.removeItem(FLAG);
+      } catch {}
+    },
+  };
+  let tabHidden = false;
+  function renderTab() {
+    const t = tabHidden ? null : P.installTab(env(), flag.get());
+    $("installTab").classList.toggle("hidden", !t);
+    if (!t) $("installHint").classList.add("hidden");
+    return t;
+  }
+  async function onTab() {
+    if (deferred) {
+      const d = deferred;
+      deferred = null; // a prompt can be used once
+      d.prompt();
+      const choice = await d.userChoice.catch(() => null);
+      if (choice && choice.outcome === "accepted") tabHidden = true;
+      renderInstall();
+      renderTab();
+      return;
+    }
+    const t = renderTab();
+    // After "Cancel" in the browser's prompt, or where there is none: the steps.
+    $("installHint").textContent = (t && t.hint) || P.installAdvice(env()).text;
+    $("installHint").classList.toggle("hidden");
+  }
+
+  /* Computers: the mid-screen "Install Mwakete POS?" pop-up. Shown on every visit until the app is installed;
    * "Not now" only closes it for this visit. Never shown inside the installed app. */
   let popupShown = false;
   function hidePopup() {
     $("installPopup").classList.add("hidden");
   }
   function showPopup() {
+    if (small()) return void renderTab();
     const m = P.installPopup(env());
     if (!m) return;
     popupShown = true;
@@ -149,6 +194,7 @@ const PwaUI = (() => {
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferred = e;
+      flag.set(false); // the browser only offers this when the app is not installed
       renderInstall();
       // The browser is ready to install: ask now (or turn the "steps" pop-up into an Install one).
       if (!popupShown || !$("installPopup").classList.contains("hidden"))
@@ -156,9 +202,21 @@ const PwaUI = (() => {
     });
     window.addEventListener("appinstalled", () => {
       deferred = null;
+      flag.set(true);
+      tabHidden = true;
       renderInstall();
+      renderTab();
       hidePopup();
       toast("Installed.");
+    });
+    $("installTabGo").addEventListener("click", onTab);
+    $("installTabHide").addEventListener("click", () => {
+      tabHidden = true;
+      renderTab();
+    });
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#installTab, #installHint"))
+        $("installHint").classList.add("hidden");
     });
     $("installPopupLater").addEventListener("click", hidePopup);
     $("installPopup").addEventListener("keydown", (e) => {

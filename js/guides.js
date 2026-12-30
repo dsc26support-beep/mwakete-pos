@@ -94,8 +94,9 @@ const GuidesCore = (() => {
       description:
         "Install, home screen, iPhone, Android, computer, update, new version.",
       steps: [
-        "Open the POS in your browser while online. A pop-up asks “Install Mwakete POS?”. Tap Install. You can also use Install the app in Business setup.",
-        "On an iPhone or iPad, tap the browser's Share button, then Add to Home Screen.",
+        "Open the POS in your browser while online. On a phone or tablet, tap App Install on the right edge of the screen. The small x hides it until you open the POS again.",
+        "On a computer, a pop-up asks “Install Mwakete POS?”. Tap Install. You can also use Install the app in Business setup.",
+        "On an iPhone or iPad, App Install shows the steps: tap the browser's Share button, then Add to Home Screen.",
         "Updates download by themselves. You are asked before the screen reloads, so a sale in progress is not interrupted.",
         "If something in these guides is not on your screen, go online, close the app and open it again to get the latest version.",
       ],

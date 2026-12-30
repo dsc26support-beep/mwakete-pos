@@ -114,3 +114,19 @@ test("install pop-up: shown only when installing is possible and not done yet", 
   assert.equal(P.installPopup({ ua: "Mozilla/5.0 (X11; Linux)" }), null);
   assert.equal(P.installPopup({}), null);
 });
+
+test("App Install tab: one tap, steps, or nothing", () => {
+  const and = "Mozilla/5.0 (Linux; Android 14)";
+  const ipad = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)";
+  assert.deepEqual(P.installTab({ canPrompt: true, ua: and }), { hint: "" });
+  assert.match(P.installTab({ ua: and }).hint, /browser menu/);
+  assert.match(P.installTab({ ua: ipad, touchPoints: 5 }).hint, /Share/);
+  assert.equal(P.installTab({ ua: ipad, touchPoints: 0 }), null, "a Mac");
+  assert.equal(P.installTab({ standalone: true, canPrompt: true }), null);
+  assert.equal(P.installTab({ ua: and }, true), null, "installed before");
+  assert.deepEqual(
+    P.installTab({ canPrompt: true, ua: and }, true),
+    { hint: "" },
+    "removed since: the browser offers it again",
+  );
+});
