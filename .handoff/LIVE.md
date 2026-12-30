@@ -1,11 +1,11 @@
 # handoff: till-ux-fixes (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-30 06:30 UTC
+generated: 2026-12-30 06:50 UTC
 goal: Till fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. TAX section wording PR (v62, draft): merge ONLY on owner's yes. Open point told to owner: unset shops start at 12.5%, so "leave it at 0%" does not fit them; default change offered. PR 47 live (v61). Connect to Mwakete paused until 2 Jan 2027 (reminder set); red text was missing from owner's message. Auto-publish needs Connect to work.
+1. PR 48 (draft, v62, tested): TAX section title, helper sentence, number label. Asked owner: merge as is, or first start new shops at 0%? Why: a never-set rate is 12.5% (WholesaleCore.DEFAULT_TAX_RATE), but the owner's sentence says "leave it at 0%"; VAT-inclusive shops would overcharge. Merge ONLY on owner's yes. PR 47 live (v61). Connect to Mwakete paused until 2 Jan 2027 (reminder set); red text was missing from owner's message. Auto-publish needs Connect to work.
 2. Order for owner: verify email FIRST (sync card said it is unverified; Mwakete refuses that too), retry Connect, change key only if red text says "Sign-in failed - please try again". Key theory (from marketplace repo simple-kiri-shop, FirebaseAuth.gs): its server calls accounts:lookup with FIREBASE_API_KEY = POS web key, which is referrer-locked. Probed: 403 without referer, normal answer with it. OWNER must make a 2nd key (Identity Toolkit only, no website restriction) and set that Script Property. Not confirmed which key is set there.
    firestore.rules: owner said published + Teremo syncing, then pasted the OLD text (no 'teremo' in validPayLine, else identical) asking if it is new. Unknown: their Step 3 backup, or what is live. Asked them to search 'teremo' on the Firebase page; fix = that one line, Publish. Merge deploys Hosting only.
 3. Verification link: owner skipped the question, symptom unknown; ask what the page says. Page itself loads.
@@ -13,7 +13,7 @@ goal: Till fixes the owner requests from screenshots of the live site; each via 
 
 ## state
 - live: v53 to v61 (PRs 36, 37, 39, 41, 42, 43, 44, 45, 47): split payment, safe Remove, Add form + suggested category, customer box, price lists, 35 guides, shop name in header, packs in Edit, setup drop-downs, support section, one-tap EFTPOS/bank/M-PAiSA/Teremo, Connect linking by code, Send Email, App Install tab, AUD only, page links, staff code messages, Activity log section, VAT, auto products, loading dots
-- open: none; branch claude/fervent-keller-xiys7z restarted from main
+- open: PR 48; branch claude/fervent-keller-xiys7z
 
 ## decisions
 - Setup: store open, rest closed; one Mwakete section; Google box under Advanced (owner chose all three).
@@ -31,7 +31,7 @@ goal: Till fixes the owner requests from screenshots of the live site; each via 
 - Working style: clarifying questions before builds, short plan, plain language.
 
 ## verified
-- PR 47: unit 589/589; 35 browser suites; axe scan. Rules emulator 71/71 (PR 44)
+- PR 48: unit 589/589; 35 browser suites; axe scan. Rules emulator 71/71 (PR 44)
 - unverified: real mwakete.com connection, real verification email, real email app/Gmail, firebase-cloud.e2e.js, any real phone/till
 
 ## gotchas
@@ -39,7 +39,7 @@ goal: Till fixes the owner requests from screenshots of the live site; each via 
 - Bump cache in service-worker.js + tests/mwakete-push.frontend.test.js; new js needs index.html tag + FILES
 - tests/guides-current.test.js ties guide wording to button labels
 - Suites touching setup call tests/helpers/open-setup.js; #saleCustomer needs { force: true }
-- a11y needs axe-core on NODE_PATH (refund-row fault fixed in PR 44). Some suites fail under load: rerun alone. brandsync raced with the app's own check (skipped while busy): test waits now, app was right
+- a11y needs axe-core on NODE_PATH (refund-row fault fixed in PR 44). Some suites fail under load: rerun alone. brandsync raced with the app's own check (skipped while busy): test waits now, app was right. csv: same kind of early read, fixed in PR 48
 - Rules tests: firebase-tools@13.35.1 (Java 21); needs ~90 s
 - Merge to main auto-deploys the live site. 20261230-0109 auto-snapshot is outdated: all of it is committed
 
