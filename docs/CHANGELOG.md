@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-30 (Connect to Mwakete: linking an account, and a reason you can find)
+- If the email already has a Mwakete account, the POS now emails a code and links the account when the code is typed in. Before, it said to sign in on mwakete.com, which never made the link.
+- The reason for a failure is in red right under the button, and in the message at the bottom.
+- A lost or expired code no longer blocks the screen: tap Connect to Mwakete again.
+- Found, and to be fixed in mwakete.com's settings: its server uses the POS web key, which Google refuses from a server. See Troubleshooting.
+
 ## 2026-12-30 (support section, and an email button that always works)
 - "Email support" did nothing on a device with no email app set up. It now asks: open the email app, open Gmail in the browser, or copy the address or message. The same for the email link and saved reports on the Help page.
 - "Diagnostics for support" is its own section in Business setup, under Business type, with email, Messenger and phone. Its heading shows how many problems the app noted in the last 7 days. "Backup and support" is now "Backup".

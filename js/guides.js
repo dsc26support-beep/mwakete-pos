@@ -526,7 +526,7 @@ const GuidesCore = (() => {
         "Check your online stock first. With Share stock on, products with the same barcode take the online count.",
         "After that, a sale here lowers your online stock, and online orders lower the stock here, while the POS is open and online. Link each till.",
         "If names or logos differ when you link, the ones on mwakete.com are used.",
-        "To copy products in or out, use Connect to Mwakete in the same section. Sign in to your cloud account first, with the same email as your store. If it cannot connect, the reason is shown under the heading. You can then import your online catalogue or publish your products.",
+        "To copy products in or out, use Connect to Mwakete in the same section. Sign in to your cloud account first, with the same email as your store. The first time, Mwakete may email you a code to link your account: type it in the box. If it cannot connect, the reason is shown in red under the button. You can then import your online catalogue or publish your products.",
         "Customers and staff are never shared. Tap Unlink to stop. If a till is lost, remove it on mwakete.com.",
       ],
     },

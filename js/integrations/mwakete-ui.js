@@ -19,6 +19,8 @@ const MwaketeUI = (() => {
   // connected, and the pending token while an emailed 2FA code is awaited.
   let ownerSession = null;
   let pendingToken = null;
+  // {codeToken, linkToken} while the code that links an existing Mwakete account is awaited.
+  let pendingLink = null;
 
   // Milestone E-2 automatic sync (only while connected this session).
   let syncing = false; // in-flight guard, so triggers never overlap
@@ -78,12 +80,24 @@ const MwaketeUI = (() => {
     lastSaid = msg;
     const el = $("mwReason");
     if (el) el.textContent = msg;
+    if (el) el.classList.remove("mw-problem");
+  };
+  const sayProblem = (msg) => {
+    say(msg);
+    const el = $("mwReason");
+    if (el) el.classList.add("mw-problem");
   };
   // A failure, with what the seller can do about it.
   function explain(e) {
     const why = (e && e.message) || "Could not connect to Mwakete.";
     const unverified =
       hasBackend() && FirebaseBackend.isSignedIn() && !FirebaseBackend.isVerified();
+    // Mwakete's words when its own server could not check the sign-in: nothing the seller did.
+    if (/^Sign-in failed - please try again/.test(why) || /not configured on this site/.test(why))
+      return (
+        why +
+        " This is a setting on mwakete.com, not a mistake you made. Send this message to Mwakete support."
+      );
     return (
       why +
       (unverified
@@ -101,15 +115,16 @@ const MwaketeUI = (() => {
   async function render() {
     const connected = !!ownerSession;
     $("mwStatus").textContent = connected ? "Connected" : "Not connected";
-    if (!connected && !pendingToken) {
+    if (!connected && !pendingToken && !pendingLink) {
       const s = await MwaketeIntegration.status();
       if (!lastSaid) $("mwReason").textContent = s.reason;
       $("mwConnect").disabled = !s.configured;
     } else {
-      $("mwConnect").disabled = true;
+      // While a code is awaited it stays on: a lost or expired code is replaced by starting again.
+      $("mwConnect").disabled = connected;
     }
     $("mwDisconnect").disabled = !connected;
-    show("mwTwoFA", !!pendingToken);
+    show("mwTwoFA", !!(pendingToken || pendingLink));
     show("mwImportRow", connected);
     show("mwPublishRow", connected);
     show("mwSyncRow", connected);
@@ -131,7 +146,7 @@ const MwaketeUI = (() => {
     if (result.twoFactorRequired) {
       lastConnectUsed2FA = true; // this store uses 2FA -> no silent reconnect later
       pendingToken = result.pendingToken;
-      say("We emailed you a one-time code. Enter it below to finish connecting.");
+      say("Your store asks for a one-time code. We emailed you one now: enter it below to finish connecting.");
       await render();
       const box = $("mwCode");
       if (box) box.focus();
@@ -156,6 +171,9 @@ const MwaketeUI = (() => {
   async function onConnect() {
     $("mwConnect").disabled = true;
     lastConnectUsed2FA = false;
+    pendingToken = null;
+    pendingLink = null;
+    if ($("mwCode")) $("mwCode").value = "";
     try {
       say("Signing in with your Mwakete account…");
       let idToken;
@@ -168,15 +186,24 @@ const MwaketeUI = (() => {
       }
       const si = await MwaketeIntegration.signIn(idToken);
       if (si.linkRequired) {
-        say(
-          "Open mwakete.com and sign in with this account once to link it, then connect again.",
+        const sent = await MwaketeIntegration.requestLinkCode(
+          si.email || FirebaseBackend.email(),
         );
+        pendingLink = { codeToken: sent.codeToken, linkToken: si.providerLinkToken };
+        say(
+          "You already have a Mwakete account. To link it to this POS, enter the code we emailed to " +
+            sent.sentTo +
+            ". Type the code here; do not use the link in that email. You do this only once.",
+        );
+        await render();
+        if ($("mwCode")) $("mwCode").focus();
         return;
       }
       await openStore(await MwaketeIntegration.ownerFromCustomer(si.customerToken));
     } catch (e) {
-      say("Could not connect. Mwakete said: " + explain(e));
-      toast("Could not connect to Mwakete. The reason is under the button.");
+      const why = explain(e);
+      sayProblem("Could not connect. Mwakete said: " + why);
+      toast("Could not connect: " + why);
     } finally {
       await render();
     }
@@ -188,11 +215,24 @@ const MwaketeUI = (() => {
     if (!code) return;
     $("mwVerify").disabled = true;
     try {
-      await openStore(await MwaketeIntegration.verifyLoginCode(pendingToken, code));
+      if (pendingLink) {
+        const linked = await MwaketeIntegration.confirmLink(
+          pendingLink.codeToken,
+          code,
+          pendingLink.linkToken,
+        );
+        pendingLink = null; // the code works once
+        box.value = "";
+        await openStore(
+          await MwaketeIntegration.ownerFromCustomer(linked.customerToken),
+        );
+      } else
+        await openStore(await MwaketeIntegration.verifyLoginCode(pendingToken, code));
       if (ownerSession && box) box.value = "";
     } catch (e) {
-      say((e && e.message) || "That code did not work. Please try again.");
-      toast("That code did not work.");
+      const why = (e && e.message) || "That code did not work.";
+      sayProblem(why + " For a new code, tap Connect to Mwakete again.");
+      toast(why);
     } finally {
       const v = $("mwVerify");
       if (v) v.disabled = false;
@@ -525,6 +565,7 @@ const MwaketeUI = (() => {
   async function onDisconnect() {
     ownerSession = null;
     pendingToken = null;
+    pendingLink = null;
     // Sales up to now were covered by the account sync: the hub push starts after them.
     await POSDB.put("settings", { key: "mwaketeHubPushSince", value: Date.now() });
     clearPersisted(); // stop silent reconnect on the next launch too

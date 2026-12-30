@@ -418,12 +418,30 @@ const MwaketeIntegration = {
     const r = await callMwakete("firebaseSignIn", { idToken: idToken }, opts);
     if (!r || !r.token) {
       // linkRequired / verifyPending etc. are account states the UI handles.
-      if (r && r.linkRequired) return { linkRequired: true, provider: r.provider, providerLinkToken: r.providerLinkToken };
+      if (r && r.linkRequired) return { linkRequired: true, provider: r.provider, providerLinkToken: r.providerLinkToken, email: r.email || "", sentTo: r.sentTo || "" };
       if (r && r.verifyPending)
         throw Object.assign(new Error("Your email is not verified yet. Open the link in the verification email, then try again."), { code: "auth" });
       throw Object.assign(new Error("Mwakete sign-in did not return a session."), { code: "auth" });
     }
     return { customerToken: r.token, customer: r.customer || null };
+  },
+
+  /* The email already has a Mwakete account, made with a password or Google. Mwakete never joins the two by email
+   * alone: the person proves the account once with an emailed code, and the code is sent back WITH the link token.
+   * Signing in on mwakete.com by itself does not make the link. */
+  async requestLinkCode(email, opts) {
+    const r = await callMwakete("loginCustomer", { email: email }, opts);
+    if (!r || !r.pendingToken) throw Object.assign(new Error("Mwakete could not send the code. Please try again."), { code: "auth" });
+    return { codeToken: r.pendingToken, sentTo: r.sentTo || email };
+  },
+  async confirmLink(codeToken, code, providerLinkToken, opts) {
+    const r = await callMwakete(
+      "verifyCustomerLogin",
+      { token: codeToken, code: code, providerLinkToken: providerLinkToken },
+      opts,
+    );
+    if (!r || !r.token) throw Object.assign(new Error("That code did not work. Please check it and try again."), { code: "auth" });
+    return { customerToken: r.token };
   },
 
   /* Bridge a customer session to the vendor's OWNER session. Returns
