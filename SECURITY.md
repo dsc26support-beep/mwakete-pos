@@ -73,6 +73,11 @@ Security here rests entirely on `firestore.rules` (the `stores/**` and `invites/
   someone who knows the (high-entropy) code, and only the admin may enumerate them.
 - **Central ownership, read-only.** The Mwakete admin (`admin@mwakete.com`, or an `admin` custom
   claim) can **read** every store; the rules grant the admin **no blanket write**.
+- **Roles, as in `businesses/**`.** Only the owner or a manager creates products or changes prices,
+  names and other catalogue fields. A cashier may change only `stock` (and `updatedAt`), because a sale
+  lowers it, and reads only the sales they rang up. A cashier can look up a sale id that is not used
+  yet: the till does so in the transaction that writes the sale. The rules cannot check that a stock
+  change matches a sale. `tests/rules/stores-adapter.test.js` runs the app's own sale code as each role.
 - **Append-only, idempotent sales** stamped with the writer's `cashierUid` (impersonation refused).
   Stock is written by a client-side Firestore **transaction**; a re-sent sale is confirmed without
   decrementing again, and the rules refuse negative stock.

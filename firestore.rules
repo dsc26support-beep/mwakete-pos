@@ -846,7 +846,11 @@ service cloud.firestore {
         // can never be altered or deleted. Every sale carries the writer's uid (audit trail).
         // Owner and managers read every sale; a cashier reads only the sales they rang up
         // (matches /businesses canReadRecord). The admin reads all for central ownership.
-        allow read: if canReadStoreSale(storeId) || isAdmin();
+        // A get of a sale that does not exist yet is allowed to any member: the till looks for it in
+        // the transaction that writes it. Without this, every new sale by a cashier is refused.
+        allow get: if canReadStoreSale(storeId) || isAdmin()
+          || (resource == null && isStoreMember(storeId));
+        allow list: if canReadStoreSale(storeId) || isAdmin();
         allow create: if isStoreMember(storeId)
           && validStoreSale(saleId)
           && request.resource.data.cashierUid == request.auth.uid;

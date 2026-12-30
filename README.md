@@ -75,7 +75,7 @@ Run everything with these (each prints its own pass/fail count):
 | --- | --- | --- |
 | Unit tests (455) | `npm test` | Node 20+ |
 | Browser suites (19: tiers, wholesale, invoices, refunds, register, stock, trade, CSV, resilience, backup, checkout, catalogue, transactions, delivery, analytics, security, scan, PWA, onboarding) | `NODE_PATH=$(npm root -g) npm run test:e2e` | Playwright + Chromium |
-| Firestore rules, emulator (71: `businesses/**`, staff roles, and the Phase A `stores/**` model) | `cd tests/rules && npm install && npm test` | Java 25+ for `firebase-tools@latest`; on an older JDK pin an older CLI, e.g. `npx firebase-tools@13.35.1 emulators:exec --only firestore --project demo-mwakete-pos "node --test *.test.js"` (verified on Java 21) |
+| Firestore rules, emulator (78: `businesses/**`, staff roles, and the Phase A `stores/**` model) | `cd tests/rules && npm install && npm test` | Java 25+ for `firebase-tools@latest`; on an older JDK pin an older CLI, e.g. `npx firebase-tools@13.35.1 emulators:exec --only firestore --project demo-mwakete-pos "node --test *.test.js"` (verified on Java 21) |
 | Cloud flows, owner + cashier, emulators | `NODE_PATH=$(npm root -g) npx -y firebase-tools@latest emulators:exec --only auth,firestore --project mwakete-pos "node tests/e2e/firebase-cloud.e2e.js"` | Playwright, Java 11+ |
 | Accessibility scan (axe, WCAG 2.1 A/AA, every screen and business type, plus keyboard checks on dialogs) | `cd tests/a11y && npm install && NODE_PATH=$(npm root -g) node a11y.e2e.js` | Playwright |
 
@@ -201,6 +201,8 @@ It is **OFF by default and fully reversible**, and it does **not** touch the exi
 - **Isolation is the whole boundary:** a verified user can read/write a store only as an active
   member of it; the Mwakete admin (`admin@mwakete.com` or an `admin` custom claim) can **read**
   every store (central ownership) but has **no blanket write**. Proven by 66 emulator rule tests.
+- **Roles:** the owner and managers manage products and prices and read every sale; a cashier can only
+  change stock, by selling, and reads only their own sales.
 - **Onboarding:** `FirestoreBackend.claimInvite(code)` — an owner invite creates the store and the
   owner membership; a staff invite joins an existing store with the granted role.
 - **Stock:** a sale is written in a Firestore **transaction** that also decrements each line's
