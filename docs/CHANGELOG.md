@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 (Import my Mwakete products: nothing is written over)
+- "Import these products" looks at the till and the cloud account again before it writes. A product that arrived by itself, was sold or was changed after the preview is skipped. Before, it was written over with the online copy, which lost a sale not yet sent to mwakete.com and the cost price. If the cloud account cannot be read, nothing is imported and the button can be tapped again.
+- Switching on "Add new products from my online store to this till" works at once. Before, it did nothing until something changed online or the app was opened again.
+
 ## 2026-12-30 (products sync by themselves; loading dots)
 - New products on mwakete.com are added to a linked or connected till by themselves. Products added on a till connected with "Connect to Mwakete" go online by themselves, if they have a price and a category. Only products added from now on: the ones that were there before are put online with Publish. Each has a switch in Business setup, Mwakete store. mwakete.com's name and price are kept when they differ.
 - No doubles: the same name and price is linked; the same name with another price is left alone and named. The cloud account is read first, because another till may have added the product. Staff tills add and publish nothing. A product removed on a till does not come back by itself; "Add my online products to this till" brings it back.

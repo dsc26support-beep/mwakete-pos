@@ -217,7 +217,7 @@ const StockLink = (() => {
   let touched = 0; // last tap or key on this page
   let lastError = "";
   let clash = []; // online products not added because a product here has the same name
-  let addLater = 0; // when to try again to add new products, after the cloud account could not be asked
+  let addLater = 0; // when to look for new products again although the store's list is the same
 
   /* Products come from the owner's cloud account on a staff till, so only the owner's (or a till without one) adds them. */
   const mayAdd = async () =>
@@ -349,6 +349,7 @@ const StockLink = (() => {
     const auto = !all && (await mayAdd());
     const late = auto && addLater && Date.now() > addLater;
     if (!fresh && !changes.length && !all && !late) return out;
+    if (late) addLater = 0;
 
     const list = StockLinkCore.listings(cache.items);
     const sent = new Set(changes.map((c) => c.id));
@@ -480,6 +481,11 @@ const StockLink = (() => {
     round().catch(() => {});
   }
   const soon = () => plan(SOON_MS);
+  /* Adding was switched on: products that were passed over until now are looked at too. */
+  function lookAgain() {
+    addLater = 1;
+    soon();
+  }
 
   async function render() {
     const box = $("stockLinkOn");
@@ -581,6 +587,7 @@ const StockLink = (() => {
     forget,
     clashText,
     cloudFirst,
+    lookAgain,
     everSupported: () => ls(NEW) === "1",
   };
 })();

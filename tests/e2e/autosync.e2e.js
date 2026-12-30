@@ -394,6 +394,91 @@ const eq = (a, b, m) => {
     "nothing is added and nothing is put online",
   );
 
+  console.log("Import my Mwakete products, while products also come by themselves");
+  await setup();
+  await page.click("#mwSeed");
+  await page.waitForSelector("#mwSeedConfirm:visible");
+  ok(
+    /New: .*Bread/.test(await page.innerText("#mwSeedStatus")),
+    "the preview names the new product",
+  );
+  // Before it is confirmed, Bread arrives by itself, is sold, and gets a cost price.
+  await page.check("#mwAutoAdd");
+  await online();
+  await until(async () => (await names()).includes("Bread"), "Bread by itself");
+  await page.uncheck("#mwAutoAdd");
+  down = true;
+  const bread = shop.find((x) => x.name === "Bread");
+  const breadId = "mw_" + bread.productId;
+  await page.evaluate(
+    (id) =>
+      POSDB.update("products", id, (p) => ({
+        ...p,
+        stock: p.stock - 2,
+        costPrice: 1.5,
+      })),
+    breadId,
+  );
+  await page.click("#mwSeedConfirm");
+  await until(
+    async () => /Imported/.test(await page.innerText("#mwSeedStatus")),
+    "the result",
+  );
+  eq(
+    await page.evaluate(async (id) => {
+      const p = await POSDB.get("products", id);
+      return [p.stock, p.costPrice];
+    }, breadId),
+    [3, 1.5],
+    "the sale and the cost price on this till are kept",
+  );
+  down = false;
+  await online();
+  await until(() => bread.stock === 3, "the sale online");
+  ok(true, "and the store hears of the sale");
+  listing("Honey", 11);
+  await page.click("#mwSeed");
+  await page.waitForSelector("#mwSeedConfirm:visible");
+  await page.click("#mwSeedConfirm");
+  await until(async () => (await names()).includes("Honey"), "Honey imported");
+  ok(true, "a product that is still new is imported");
+  listing("Butter", 4);
+  await cloud("owner", "fails");
+  await page.click("#mwSeed");
+  await page.waitForSelector("#mwSeedConfirm:visible");
+  await page.click("#mwSeedConfirm");
+  await until(
+    async () =>
+      /cloud account could not be read/.test(
+        await page.innerText("#mwSeedStatus"),
+      ),
+    "the reason",
+  );
+  ok(
+    !(await names()).includes("Butter") &&
+      (await page.isVisible("#mwSeedConfirm")),
+    "the cloud cannot be asked: nothing is imported, and it can be tried again",
+  );
+  await page.evaluate(() => {
+    POSSynchroniser.run = () => new Promise((r) => (window.cloudDone = r));
+  });
+  await page.click("#mwSeedConfirm");
+  await page.waitForFunction(() => window.cloudDone);
+  await page.click("#mwSeedCancel");
+  await page.evaluate(() => window.cloudDone());
+  await page.waitForFunction(
+    () => !document.getElementById("mwSeedConfirm").disabled,
+  );
+  ok(
+    !(await names()).includes("Butter") &&
+      /Import cancelled/.test(await page.innerText("#mwSeedStatus")),
+    "Cancel while the cloud is being read: nothing is imported",
+  );
+  await page.evaluate(() => {
+    Object.assign(FirebaseBackend, { isSignedIn: () => false });
+    POSSynchroniser.run = async () => {};
+  });
+
   console.log("Install the app");
   await setup();
   ok(await page.isVisible("#installPanel"), "a computer has the section");

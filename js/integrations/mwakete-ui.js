@@ -870,7 +870,7 @@ const MwaketeUI = (() => {
         );
         return;
       }
-      seedPlan = plan;
+      seedPlan = { ...plan, listings };
       const names = plan.toImport
         .slice(0, 5)
         .map((t) => t.name)
@@ -904,14 +904,39 @@ const MwaketeUI = (() => {
   async function onSeedConfirm() {
     if (!ownerSession || !seedPlan) return;
     $("mwSeedConfirm").disabled = true;
-    const toWrite = seedPlan.toImport;
-    seedNote("Importing " + toWrite.length + " product(s)\u2026");
+    const { listings } = seedPlan;
+    seedNote("Importing " + seedPlan.toImport.length + " product(s)\u2026");
+    // Since the preview, products may have come by themselves, been sold or been
+    // changed, here or on another till. So the cloud account is read and the plan
+    // is made again: what is on the till now is never written over.
+    const cloudRead = await StockLink.cloudFirst();
+    if (!seedPlan) {
+      // Cancelled or disconnected while waiting: the screen already says so.
+      $("mwSeedConfirm").disabled = false;
+      return;
+    }
+    if (!cloudRead) {
+      seedNote(
+        "Nothing was imported: your cloud account could not be read. Please try again.",
+      );
+      $("mwSeedConfirm").disabled = false;
+      return;
+    }
+    const plan = CatalogueImport.buildPlan(
+      listings,
+      await POSDB.all("products"),
+    );
+    const toWrite = plan.toImport;
     let done = 0;
+    let came = 0; // arrived by themselves while this was writing
     try {
       for (const t of toWrite) {
-        // The plan already skipped everything in the till, so a put here only
-        // ever adds a new product; its id derives from the marketplace id, so a
-        // repeat run is idempotent and never duplicates.
+        // Only ever adds; the id derives from the marketplace id, so a repeat run
+        // never duplicates.
+        if (await POSDB.get("products", t.record.id)) {
+          came++;
+          continue;
+        }
         await POSDB.put("products", t.record);
         done++;
       }
@@ -932,8 +957,8 @@ const MwaketeUI = (() => {
     }
     const summary = CatalogueImport.summarize({
       toImport: done,
-      skipped: seedPlan.counts.skipped,
-      needIdentifier: seedPlan.counts.needIdentifier,
+      skipped: plan.counts.skipped + came,
+      needIdentifier: plan.counts.needIdentifier,
     });
     seedPlan = null;
     show("mwSeedConfirmRow", false);
@@ -988,7 +1013,9 @@ const MwaketeUI = (() => {
       box.checked = (await POSDB.get("settings", key))?.value !== false;
       box.addEventListener("change", async () => {
         await POSDB.put("settings", { key, value: box.checked });
-        if (box.checked) tick();
+        if (!box.checked) return;
+        if (id === "mwAutoAdd") StockLink.lookAgain();
+        tick();
       });
     }
     startAuto();
