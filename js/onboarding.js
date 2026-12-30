@@ -2,7 +2,7 @@
  * Pure: validates the answers and says which settings to write. No DOM, no storage. Unit tested in Node. */
 (function (root) {
   const EDITIONS = ["counter", "retail", "wholesale"];
-  const METHODS = ["cash", "eftpos", "internet_banking", "mpaisa", "other"];
+  const METHODS = ["cash", "eftpos", "internet_banking", "mpaisa", "teremo"];
   const clean = (s, n) =>
     String(s == null ? "" : s)
       .replace(/[\u0000-\u001f\u007f]/g, " ")

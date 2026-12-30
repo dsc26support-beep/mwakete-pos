@@ -7,8 +7,31 @@
     eftpos: "EFTPOS / card",
     internet_banking: "Internet banking",
     mpaisa: "M-PAiSA",
-    other: "Other (record only)",
+    teremo: "Teremo", // a transfer sent and checked at the island post offices
+    other: "Other", // no longer offered; kept for sales made before
   };
+  /* What staff should look at before handing over the goods. The app cannot see any of these itself. */
+  const CHECK = {
+    eftpos: "Check that the EFTPOS machine says approved.",
+    internet_banking: "Check your bank app: has the money arrived?",
+    mpaisa: "Check your M-PAiSA message: has the money arrived?",
+    teremo: "Check the Teremo transfer with the post office.",
+  };
+  const checkText = (methods) =>
+    (methods || [])
+      .map((m) => CHECK[m])
+      .filter(Boolean)
+      .join(" ");
+  const finishLabel = (method) =>
+    ({
+      cash: "Complete cash sale",
+      eftpos: "Complete EFTPOS sale",
+      internet_banking: "Complete bank sale",
+      mpaisa: "Complete M-PAiSA sale",
+      teremo: "Complete Teremo sale",
+      split: "Complete split sale",
+      account: "Create invoice (on account)",
+    })[method] || "Complete sale";
   const MAX_LINES = 4;
   const MAX_REF = 40;
   const MAX_HELD = 20;
@@ -334,6 +357,8 @@
 
   const api = {
     METHODS,
+    checkText,
+    finishLabel,
     MAX_HELD,
     changeDue,
     roundCash,

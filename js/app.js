@@ -35,6 +35,10 @@ async function refresh() {
   $("settingsForm").elements.stockGuard.value =
     map.stockGuard === "block" ? "block" : "warn";
   stockGuard = map.stockGuard === "block" ? "block" : "warn";
+  const accepted = OnboardingCore.enabledMethods(map.payMethods);
+  for (const m of OnboardingCore.METHODS)
+    if (m !== "cash")
+      $("settingsForm").elements["m_" + m].checked = accepted.includes(m);
   if (window.RetailUI) await RetailUI.render();
   if (window.AnalyticsUI) await AnalyticsUI.render();
   if (window.SecurityUI) await SecurityUI.render();
@@ -122,12 +126,9 @@ function renderCart() {
   $("checkout").disabled = !cart.length;
   if (window.RetailUI) RetailUI.afterCart(cart);
   if (window.CheckoutUI) CheckoutUI.afterCart(cart);
-  $("checkout").textContent =
-    $("paymentMethod").value === "cash"
-      ? "Complete cash sale"
-      : $("paymentMethod").value === "account"
-        ? "Create invoice (on account)"
-        : "Record payment (unverified)";
+  $("checkout").textContent = CheckoutCore.finishLabel(
+    $("paymentMethod").value,
+  );
   saveDraft();
 }
 /* Crash recovery: the unfinished sale in the cart is kept on the device, so a dead battery or a closed tab does not lose it.
@@ -376,9 +377,7 @@ async function doCheckout() {
     !window.CheckoutUI &&
     method !== "cash" &&
     method !== "account" &&
-    !confirm(
-      "This records a payment method only. It does NOT verify that a digital payment succeeded. Continue?",
-    )
+    !confirm("Has the money arrived?")
   )
     return;
   const total = cart.reduce((n, x) => n + x.price * x.qty, 0),
@@ -468,7 +467,16 @@ $("settingsForm").addEventListener("submit", async (e) => {
     key: "cashRounding",
     value: [0, 0.05, 0.1].includes(step) ? step : 0,
   });
-  if (window.CheckoutUI) await CheckoutUI.loadRounding();
+  await POSDB.put("settings", {
+    key: "payMethods",
+    value: OnboardingCore.METHODS.filter(
+      (m) => m === "cash" || f.get("m_" + m),
+    ),
+  });
+  if (window.CheckoutUI) {
+    await CheckoutUI.loadRounding();
+    await CheckoutUI.applyMethods();
+  }
   // Only sales made after the switch is turned on are sent: older ones are already out of the online count.
   if (
     f.get("mwaketeHubPush") &&
@@ -491,6 +499,8 @@ $("settingsForm").addEventListener("submit", async (e) => {
       return;
     }
   else await POSDB.remove("settings", "apiUrl");
+  await POSDB.remove("settings", "googleUrlCleared"); // read and dealt with
+  if (window.SetupUI) await SetupUI.render();
   toast("Settings saved.");
 });
 $("syncNow").addEventListener("click", async () => {
@@ -524,6 +534,7 @@ window.addEventListener("offline", connection);
     MarketplaceCategories.refresh()
       .then(() => renderProductTable())
       .catch(() => {});
+  if (window.SetupUI) await SetupUI.clearWrongAddress();
   // The edition is read first, so the right screens show from the first moment (also after an offline reload).
   await TierUI.init();
   await refresh();
@@ -538,6 +549,7 @@ window.addEventListener("offline", connection);
     render: renderCart,
   });
   await CatalogueUI.init();
+  await SetupUI.init();
   await TxnUI.init();
   await DeliveryUI.init();
   await AnalyticsUI.init();
@@ -556,6 +568,7 @@ window.addEventListener("offline", connection);
   await CloudReportUI.init();
   await QuotesUI.init();
   await PurchasingUI.init();
+  SupportMail.init();
   await HelpCentre.init();
   await CloudUI.init();
   await restoreDraft();

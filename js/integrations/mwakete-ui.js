@@ -69,10 +69,28 @@ const MwaketeUI = (() => {
     lsDel(NEEDS_2FA_KEY);
   }
 
+  // `const` in a classic script is not a window property, so window.FirebaseBackend is always undefined.
+  const hasBackend = () => typeof FirebaseBackend !== "undefined";
+  // What the last attempt said. It stays on the screen until the next one: render() must not replace the
+  // reason for a failure with the standing text.
+  let lastSaid = "";
   const say = (msg) => {
+    lastSaid = msg;
     const el = $("mwReason");
     if (el) el.textContent = msg;
   };
+  // A failure, with what the seller can do about it.
+  function explain(e) {
+    const why = (e && e.message) || "Could not connect to Mwakete.";
+    const unverified =
+      hasBackend() && FirebaseBackend.isSignedIn() && !FirebaseBackend.isVerified();
+    return (
+      why +
+      (unverified
+        ? " Your cloud account's email is not verified yet. Verify it under Cloud account, then try again."
+        : "")
+    );
+  }
   const show = (id, on) => {
     const el = $(id);
     if (el) el.classList.toggle("hidden", !on);
@@ -85,7 +103,7 @@ const MwaketeUI = (() => {
     $("mwStatus").textContent = connected ? "Connected" : "Not connected";
     if (!connected && !pendingToken) {
       const s = await MwaketeIntegration.status();
-      say(s.reason);
+      if (!lastSaid) $("mwReason").textContent = s.reason;
       $("mwConnect").disabled = !s.configured;
     } else {
       $("mwConnect").disabled = true;
@@ -144,8 +162,8 @@ const MwaketeUI = (() => {
       try {
         idToken = await FirebaseBackend.getIdToken();
       } catch (e) {
-        say("Sign in to the POS with your account first, then connect to Mwakete.");
-        toast("Sign in to the POS first.");
+        say("Sign in to your cloud account first (Business setup, Cloud account), then connect to Mwakete.");
+        toast("Sign in to your cloud account first.");
         return;
       }
       const si = await MwaketeIntegration.signIn(idToken);
@@ -157,8 +175,8 @@ const MwaketeUI = (() => {
       }
       await openStore(await MwaketeIntegration.ownerFromCustomer(si.customerToken));
     } catch (e) {
-      say((e && e.message) || "Could not connect to Mwakete. Please try again.");
-      toast("Could not connect to Mwakete.");
+      say("Could not connect. Mwakete said: " + explain(e));
+      toast("Could not connect to Mwakete. The reason is under the button.");
     } finally {
       await render();
     }
@@ -497,7 +515,7 @@ const MwaketeUI = (() => {
       if (document.visibilityState === "visible") tick();
     });
     // Reconnect silently once the POS's Firebase sign-in is known on this load.
-    if (window.FirebaseBackend && typeof FirebaseBackend.onChange === "function") {
+    if (hasBackend() && typeof FirebaseBackend.onChange === "function") {
       FirebaseBackend.onChange((user) => {
         if (user && !ownerSession && autoConnectWanted()) attemptSilentConnect();
       });
@@ -526,7 +544,7 @@ const MwaketeUI = (() => {
       say("Reconnect to Mwakete to resume automatic sync (we'll email you a code).");
       return;
     }
-    if (!window.FirebaseBackend || typeof FirebaseBackend.getIdToken !== "function") return;
+    if (!hasBackend() || typeof FirebaseBackend.getIdToken !== "function") return;
     silentConnecting = true;
     try {
       const idToken = await FirebaseBackend.getIdToken();

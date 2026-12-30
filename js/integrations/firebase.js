@@ -260,7 +260,7 @@ const FirebaseBackend = (() => {
     /* A ledger record. The rules accept a re-send only from the person who sent it first, so after a backup is restored
      * the owner is refused a cashier's sale that is already there. Before calling that a refusal, look: if the cloud has
      * this very record, it is confirmed. */
-    const ledger = (sub, record, onOk) =>
+    const ledger = (sub, record, onOk, onDeny) =>
       run(
         async () => {
           const ref = fs.doc(dbRef, ...base, sub, record.id);
@@ -274,8 +274,14 @@ const FirebaseBackend = (() => {
         },
         record.id,
         onOk,
-        (id) => rejected.push({ id, ...denyReason }),
+        onDeny || ((id) => rejected.push({ id, ...denyReason })),
       );
+    /* Teremo is newer than the cloud rules a business may have published. A Teremo sale that is refused stays pending,
+     * and so does a credit note for it: they go through by themselves once the new rules are published. */
+    const usesTeremo = (s) =>
+      Array.isArray(s.payments) &&
+      s.payments.some((p) => p && p.method === "teremo");
+    const waitingForRules = new Set();
 
     // Catalogue: the owner, plus managers (everything) and inventory staff (products only), as the rules allow.
     const staffRole = opts.staffRole || "cashier";
@@ -318,8 +324,11 @@ const FirebaseBackend = (() => {
     }
     // Everyone: the ledger. Each record carries the writer's uid.
     for (const s of payload.transactions || [])
-      await ledger("sales", { ...withoutNotes(s), staffUid: uid }, (id) =>
-        acceptedIds.push(id),
+      await ledger(
+        "sales",
+        { ...withoutNotes(s), staffUid: uid },
+        (id) => acceptedIds.push(id),
+        usesTeremo(s) ? (id) => waitingForRules.add(id) : undefined,
       );
     for (const p of payload.payments || [])
       await ledger("payments", { ...p, staffUid: uid }, (id) =>
@@ -333,6 +342,7 @@ const FirebaseBackend = (() => {
         continue;
       const ok = (acceptedExtra[sub] = []);
       for (const rec of records || []) {
+        if (waitingForRules.has(rec.saleId)) continue;
         // The rules refuse unknown fields.
         await ledger(sub, { ...withoutNotes(rec), staffUid: uid }, (id) =>
           ok.push(id),
@@ -436,6 +446,7 @@ const FirebaseBackend = (() => {
     }
     return {
       ok: true,
+      waitingForRules: waitingForRules.size,
       acceptedIds,
       acceptedPaymentIds,
       acceptedExtra,
@@ -620,7 +631,11 @@ const FirebaseBackend = (() => {
           String(email).trim(),
           password,
         );
-        await sdk.authMod.sendEmailVerification(cred.user).catch(() => {});
+        // The account exists either way; the person is told when the email could not be sent.
+        return await sdk.authMod
+          .sendEmailVerification(cred.user)
+          .then(() => ({ emailSent: true }))
+          .catch(() => ({ emailSent: false }));
       } catch (e) {
         throw new Error(friendlyAuthError(e));
       }

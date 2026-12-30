@@ -291,6 +291,21 @@ const InvoiceCore = (() => {
     rejected: "REJECTED by your ledger",
     pending: "Pending: not yet confirmed by your ledger",
   };
+  const PAID_BY = {
+    cash: "Cash",
+    eftpos: "EFTPOS/card",
+    internet_banking: "Internet banking",
+    mpaisa: "M-PAiSA",
+    teremo: "Teremo",
+    other: "Other",
+  };
+  const paidBy = (sale) =>
+    (Array.isArray(sale.payments) && sale.payments.length
+      ? sale.payments.map((p) => p.method)
+      : [sale.paymentMethod]
+    )
+      .map((m) => PAID_BY[m] || String(m))
+      .join(" + ");
   function buildInvoiceText(sale, business = {}) {
     const inv = sale.invoice;
     const cur = sale.currency || "";
@@ -322,10 +337,7 @@ const InvoiceCore = (() => {
     L.push(
       inv.mode === "account"
         ? "ON ACCOUNT" + (inv.terms ? " - " + inv.terms : "")
-        : "Paid: " +
-            (sale.paymentMethod === "cash"
-              ? "Cash"
-              : String(sale.paymentMethod) + " (recorded, NOT verified)"),
+        : "Paid: " + paidBy(sale),
     );
     L.push("Status: " + (STATUS[sale.syncStatus] || STATUS.pending));
     if (sale.syncStatus === "rejected" && sale.syncError)

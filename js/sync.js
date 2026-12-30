@@ -224,7 +224,8 @@ const POSSynchroniser = {
         changes.sales.length +
         changes.payments.length -
         (synced - more.synced) +
-        more.rejected;
+        more.rejected -
+        (result.waitingForRules || 0);
       again = again || (left > 0 && synced + rej > 0); // nothing answered: wait for the next sync instead of asking in a loop
       if (rej)
         setSyncUI(
@@ -233,6 +234,14 @@ const POSSynchroniser = {
             " synchronised, " +
             rej +
             " rejected by your ledger. See Accounts.",
+        );
+      else if (result.waitingForRules)
+        setSyncUI(
+          "Sync needs attention",
+          synced +
+            " synchronised. " +
+            result.waitingForRules +
+            " Teremo sale(s) are waiting: the cloud rules must be updated first (see Help). They are safe on this device.",
         );
       else if (cloud && cloud.rejectedProducts)
         setSyncUI(
@@ -391,8 +400,7 @@ async function applyCloud(result, sentProducts, sentDeletes, CloudBackend) {
 /* "Set Up Now": opens Business setup at the Cloud account form. */
 function openCloudSetup(e) {
   e.preventDefault();
-  document.querySelector('.tab[data-view="setup"]')?.click();
-  document.getElementById("cloudPanel")?.scrollIntoView({ block: "start" });
+  SetupUI.open("cloudPanel");
   document
     .getElementById("cloudForm")
     ?.elements.email.focus({ preventScroll: true });

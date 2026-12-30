@@ -68,6 +68,7 @@ const stamp = Date.now();
   const open = async (name) => {
     const ctx = await browser.newContext({ serviceWorkers: "block" });
     const page = await ctx.newPage();
+    await require("../helpers/open-setup")(page);
     pages.push([name, page]);
     page.on("pageerror", (e) => errors.push(name + ": " + e.message));
     await page.goto(url, { waitUntil: "networkidle" });

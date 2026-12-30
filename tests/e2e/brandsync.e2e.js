@@ -142,6 +142,7 @@ function handle(body) {
   });
   const ok_headers = [];
   const page = await ctx.newPage();
+  await require("../helpers/open-setup")(page);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {

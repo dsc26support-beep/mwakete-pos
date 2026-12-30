@@ -1,4 +1,4 @@
-const CACHE = "mwakete-pos-shell-v58";
+const CACHE = "mwakete-pos-shell-v59";
 const FILES = [
   "./",
   "./index.html",
@@ -30,6 +30,7 @@ const FILES = [
   "./js/brand.js",
   "./js/brand-sync.js",
   "./js/brand-ui.js",
+  "./js/setup-ui.js",
   "./js/brand-sync-ui.js",
   "./js/stock-link.js",
   "./js/printer.js",
@@ -67,6 +68,7 @@ const FILES = [
   "./js/customer-picker-ui.js",
   "./js/retail-ui.js",
   "./js/guides.js",
+  "./js/support-mail.js",
   "./js/help.js",
   "./js/integrations/google.js",
   "./js/integrations/mwakete.js",
@@ -103,6 +105,8 @@ self.addEventListener("fetch", (e) => {
   // Other sites (product photos, Google's scripts) are never kept here, so the browser loads
   // them itself. Fetched from here, a photo would be refused by the page's connect-src rule.
   if (new URL(e.request.url).origin !== location.origin) return;
+  // Google's sign-in and email-link pages must always come fresh from the network.
+  if (new URL(e.request.url).pathname.startsWith("/__/")) return;
   e.respondWith(
     caches.match(e.request).then(
       (cached) =>

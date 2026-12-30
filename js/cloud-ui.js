@@ -104,6 +104,7 @@ const CloudUI = (() => {
     show("cloudOwner", signedIn && verified && !cashier);
     show("cloudStaffJoin", signedIn && verified && !cashier);
     show("cloudCashier", cashier);
+    $("cloudVerifyEmail").textContent = (signedIn && f.email()) || "your email";
     if (signedIn) {
       $("cloudBizCode").textContent = f.uid();
       $("cloudMyCode").textContent = f.uid();
@@ -161,8 +162,12 @@ const CloudUI = (() => {
     });
     $("cloudSignUp").addEventListener("click", () =>
       run($("cloudSignUp"), async () => {
-        await FB().signUp(...creds());
-        toast("Account created. Check your email to verify it.");
+        const r = await FB().signUp(...creds());
+        toast(
+          r && r.emailSent === false
+            ? "Account created, but the email could not be sent. Tap Send the email again."
+            : "Account created. Check your email to verify it.",
+        );
       }),
     );
     $("cloudReset").addEventListener("click", () =>
@@ -197,6 +202,23 @@ const CloudUI = (() => {
         if (ok) POSSynchroniser.run().catch(() => {});
       }),
     );
+    // Back from the email: notice by itself that the link worked.
+    let lastLook = 0;
+    const look = async () => {
+      if (document.visibilityState !== "visible" || !navigator.onLine) return;
+      if (!FB().isSignedIn() || FB().isVerified()) return;
+      if (Date.now() - lastLook < 5000) return;
+      lastLook = Date.now();
+      try {
+        if (!(await FB().refresh())) return;
+      } catch {
+        return; // no connection: the button is still there
+      }
+      toast("Email verified. Your sales can sync now.");
+      POSSynchroniser.run().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", look);
+    window.addEventListener("focus", look);
     $("cloudCopyBiz").addEventListener("click", () => copy(FB().uid()));
     $("cloudCopyMine").addEventListener("click", () => copy(FB().uid()));
     $("staffForm").addEventListener("submit", (e) => {

@@ -402,7 +402,7 @@ const MwaketeIntegration = {
       connected: false, // a session is established per sign-in (Milestones C/D)
       configured: this.configured(),
       reason: this.configured()
-        ? "Sign in with your Mwakete account on the Setup screen to connect your online store."
+        ? "Sign in to your cloud account first, with the same email as your Mwakete store."
         : "Mwakete is not configured yet.",
     };
   },
@@ -419,6 +419,8 @@ const MwaketeIntegration = {
     if (!r || !r.token) {
       // linkRequired / verifyPending etc. are account states the UI handles.
       if (r && r.linkRequired) return { linkRequired: true, provider: r.provider, providerLinkToken: r.providerLinkToken };
+      if (r && r.verifyPending)
+        throw Object.assign(new Error("Your email is not verified yet. Open the link in the verification email, then try again."), { code: "auth" });
       throw Object.assign(new Error("Mwakete sign-in did not return a session."), { code: "auth" });
     }
     return { customerToken: r.token, customer: r.customer || null };

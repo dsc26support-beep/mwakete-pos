@@ -92,7 +92,7 @@ const TxnUI = (() => {
     $("txnTitle").textContent = "Sale " + X.label(s);
     $("txnBody").innerHTML =
       `<p><strong>${esc(X.status(s, refunds))}</strong> · ${new Date(s.createdAt).toLocaleString()}</p>` +
-      `<p>Total <strong>${fmt(s.total)}</strong> ${esc(s.currency || "")} · ${esc(X.paymentText(s))}${s.paymentVerified ? "" : s.paymentMethod === "cash" ? "" : " <small>(recorded, NOT verified)</small>"}</p>` +
+      `<p>Total <strong>${fmt(s.total)}</strong> ${esc(s.currency || "")} · ${esc(X.paymentText(s))}${s.paymentVerified ? "" : s.paymentMethod === "cash" ? "" : " <small>(recorded by staff, not confirmed by a bank)</small>"}</p>` +
       (cust ? `<p>Customer: ${esc(cust.name)}</p>` : "") +
       `<ul>${(s.items || []).map((i) => `<li>${esc(i.quantity)} × ${esc(i.name)} @ ${fmt(i.unitPrice)}</li>`).join("")}</ul>` +
       (s.discount && s.discount.amount > 0

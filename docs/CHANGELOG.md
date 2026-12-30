@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-30 (support section, and an email button that always works)
+- "Email support" did nothing on a device with no email app set up. It now asks: open the email app, open Gmail in the browser, or copy the address or message. The same for the email link and saved reports on the Help page.
+- "Diagnostics for support" is its own section in Business setup, under Business type, with email, Messenger and phone. Its heading shows how many problems the app noted in the last 7 days. "Backup and support" is now "Backup".
+- The app version in the diagnostics was out of date; it is now 2026.12.30.
+- Screen readers now read the date and amount of a credit note in Sales history. This was the accessibility fault the scan reported only now and then.
+
+## 2026-12-30 (EFTPOS, bank, M-PAiSA and Teremo as quick as cash)
+- These sales finish with one tap: no warning pop-up, no "record only" or "unverified" words at the till or on receipts. A quiet line says what to check, per method. The record itself still says it was not confirmed by a bank (`paymentVerified: false`); the app cannot see the money.
+- Teremo (a transfer checked at the post office) is a new payment method. "Other" is no longer offered; sales already saved as Other keep that name everywhere.
+- Register: totals for each of these methods under "Not in the drawer", also on the shift report. The drawer count stays cash only.
+- Business setup, Your store: "Payments you accept" can now be changed after the first set-up.
+- **Needs the new `firestore.rules` published before Teremo sales can reach a cloud account.** Until then they wait on the device, and the sync message says so; they are not marked as refused.
+
+## 2026-12-30 (shorter Business setup, clearer Connect and verification)
+- Business setup is a list of drop-downs, each with a short status. Your store (logo, name, currency, stock warning, cash rounding) is first and open; Business type is second.
+- The two mwakete.com parts are one section, Mwakete store. The Google Apps Script box and its switch moved to Advanced.
+- "Connect to Mwakete": the reason for a failure stays on the screen. Before, it was replaced at once by the standing text.
+- A till that was connected to the store account now reconnects by itself after a restart, as it was meant to. The check for a signed-in account never passed before.
+- mwakete.com's own address is refused in the Google Apps Script box. Where it was already saved, it is removed, the switch that needs it is turned off, and Advanced says why. Sales stay on the device.
+- Email verification: the app says when the email could not be sent, notices by itself that the link worked, and explains spam and used links. The service worker no longer handles Google's sign-in and email-link pages. Cache v59.
+
 ## 2026-12-30 (pack sizes in Edit product)
 - Wholesale: pack sizes can be added, changed and removed on a product that already exists (up to five). Before, only while adding a product.
 - The question before saving below cost now also looks at fixed pack prices, per unit. Cache v58.

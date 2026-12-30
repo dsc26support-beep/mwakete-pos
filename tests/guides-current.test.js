@@ -22,7 +22,7 @@ const app = [
 // guide id -> words that the guide uses AND the app shows
 const NAMES = {
   "g-setup": [
-    "Set up your business",
+    "Your store",
     "Save settings",
     "Store logo",
     "Add your business name",
@@ -128,7 +128,7 @@ const NAMES = {
     "Statement",
   ],
   "g-quotes": ["Quotes", "Save quote", "Make invoice"],
-  "g-digital-pay": ["EFTPOS", "M-PAiSA"],
+  "g-digital-pay": ["EFTPOS", "M-PAiSA", "Teremo", "Not in the drawer"],
   "g-offline": ["Offline mode"],
   "g-sync": [
     "Your sales are saved on this device only",
@@ -136,13 +136,12 @@ const NAMES = {
     "Sync now",
     "Sync needs attention",
     "Sync history",
+    "Diagnostics for support",
+    "Email support",
+    "Messenger",
   ],
   "g-cloud": ["Create account", "I have verified", "Forgot password"],
-  "g-backup": [
-    "Backup and support",
-    "Download a backup file",
-    "Restore from a backup file",
-  ],
+  "g-backup": ["Download a backup file", "Restore from a backup file"],
   "g-staff": [
     "Add staff member",
     "Join business",

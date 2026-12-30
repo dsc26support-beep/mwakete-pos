@@ -75,7 +75,7 @@ Run everything with these (each prints its own pass/fail count):
 | --- | --- | --- |
 | Unit tests (455) | `npm test` | Node 20+ |
 | Browser suites (19: tiers, wholesale, invoices, refunds, register, stock, trade, CSV, resilience, backup, checkout, catalogue, transactions, delivery, analytics, security, scan, PWA, onboarding) | `NODE_PATH=$(npm root -g) npm run test:e2e` | Playwright + Chromium |
-| Firestore rules, emulator (66: `businesses/**`, staff roles, and the Phase A `stores/**` model) | `cd tests/rules && npm install && npm test` | Java 25+ for `firebase-tools@latest`; on an older JDK pin an older CLI, e.g. `npx firebase-tools@13.35.1 emulators:exec --only firestore --project demo-mwakete-pos "node --test *.test.js"` (verified on Java 21) |
+| Firestore rules, emulator (71: `businesses/**`, staff roles, and the Phase A `stores/**` model) | `cd tests/rules && npm install && npm test` | Java 25+ for `firebase-tools@latest`; on an older JDK pin an older CLI, e.g. `npx firebase-tools@13.35.1 emulators:exec --only firestore --project demo-mwakete-pos "node --test *.test.js"` (verified on Java 21) |
 | Cloud flows, owner + cashier, emulators | `NODE_PATH=$(npm root -g) npx -y firebase-tools@latest emulators:exec --only auth,firestore --project mwakete-pos "node tests/e2e/firebase-cloud.e2e.js"` | Playwright, Java 11+ |
 | Accessibility scan (axe, WCAG 2.1 A/AA, every screen and business type, plus keyboard checks on dialogs) | `cd tests/a11y && npm install && NODE_PATH=$(npm root -g) node a11y.e2e.js` | Playwright |
 
@@ -98,7 +98,7 @@ Automated accessibility checks catch only part of what matters. A person using a
 | Cloud (optional) | Email/password sign-in, verified email, owner and cashier roles, sync of sales, payments, credit notes, shifts, stock changes, products, purchase orders and quotes, owner's whole-business report | Business setup |
 | Offline | Everything above works offline; an unfinished sale survives a reload; failed syncs retry by themselves (30 s, then longer, at most every 15 min); long lists stay fast on a slow phone | Always |
 | Your data | Download and restore a backup file; diagnostics summary for support (no business content) | Business setup |
-| Payments | Cash with change due; EFTPOS, internet banking and M-PAiSA **recorded** (never verified); references; split payment between two methods, chosen in the payment method list; the shop picks which methods it accepts; hold and resume sales | Quick sale |
+| Payments | Cash with change due; EFTPOS, internet banking, M-PAiSA and Teremo with one tap and a reminder to check the money (**recorded**, never verified by the app); references; split payment between two methods, chosen in the payment method list; the shop picks which methods it accepts; hold and resume sales | Quick sale |
 | Products | Edit, archive, description, unit, cost price and picture (device only), bulk edits, filters, stock value, out-of-stock alerts, price history | Products |
 | Sales history | Receipt numbers, search, filters, details with record checks, CSV export | Sales |
 | Receipts | Send through your own email, SMS or WhatsApp app with a queue and statuses you confirm | Sales -> Details |

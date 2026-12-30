@@ -241,6 +241,7 @@ const RetailCore = (() => {
     eftpos: "EFTPOS/card",
     internet_banking: "Internet banking",
     mpaisa: "M-PAiSA",
+    teremo: "Teremo",
     other: "Other",
   };
   const row = (left, right) => {
@@ -285,9 +286,7 @@ const RetailCore = (() => {
       for (const p of sale.payments) {
         lines.push(
           row(
-            p.method === "cash"
-              ? "Cash"
-              : (PAY_LABEL[p.method] || p.method) + " (NOT verified)",
+            p.method === "cash" ? "Cash" : PAY_LABEL[p.method] || p.method,
             money(p.amount),
           ),
         );
@@ -308,7 +307,7 @@ const RetailCore = (() => {
       lines.push(
         sale.paymentMethod === "cash"
           ? "Paid: Cash"
-          : "Payment: " + sale.paymentMethod + " (recorded, NOT verified)",
+          : "Paid: " + (PAY_LABEL[sale.paymentMethod] || sale.paymentMethod),
       );
     lines.push(
       "Status: " + (sale.syncStatus || "pending") + " (saved on this device)",

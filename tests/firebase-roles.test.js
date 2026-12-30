@@ -480,3 +480,36 @@ test("a refund already sent to the online store is saved in the cloud without th
     false,
   );
 });
+
+test("a Teremo sale refused by older cloud rules waits, with its credit note; other refusals are refusals", async () => {
+  const teremo = (id) =>
+    sale(id, {
+      paymentMethod: "teremo",
+      payments: [{ method: "teremo", amount: 5 }],
+    });
+  const send = {
+    transactions: [teremo("t1"), sale("bad"), sale("ok")],
+    extra: {
+      refunds: [
+        { id: "r1", saleId: "t1", total: 5 },
+        { id: "r2", saleId: "ok", total: 5 },
+      ],
+    },
+  };
+  const old = fakeFs({
+    failWith: { t1: "permission-denied", bad: "permission-denied" },
+  });
+  const a = await syncWith(old, {}, "U1", send);
+  assert.equal(a.waitingForRules, 1);
+  assert.deepEqual(a.acceptedIds, ["ok"]);
+  assert.deepEqual(
+    a.rejected.map((r) => r.id),
+    ["bad"],
+  );
+  assert.deepEqual(a.acceptedExtra.refunds, ["r2"], "r1 is not sent yet");
+  // The new rules are published: both go through.
+  const b = await syncWith(fakeFs(), {}, "U1", send);
+  assert.equal(b.waitingForRules, 0);
+  assert.ok(b.acceptedIds.includes("t1"));
+  assert.deepEqual(b.acceptedExtra.refunds, ["r1", "r2"]);
+});

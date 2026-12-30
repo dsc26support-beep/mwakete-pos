@@ -260,7 +260,7 @@ test("mapping: cost and photo never reach the marketplace body", () => {
 test("status: reports configured now that the API url is known", async () => {
   const s = await M.status();
   assert.equal(s.configured, true);
-  assert.match(s.reason, /Sign in with your Mwakete account/i);
+  assert.match(s.reason, /Sign in to your cloud account first/i);
 });
 
 test("the adapter holds no secret or key (the public /exec URL is allowed)", () => {

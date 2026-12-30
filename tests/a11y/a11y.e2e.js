@@ -45,6 +45,7 @@ const server = http.createServer((req, res) => {
     viewport: { width: 390, height: 844 },
   }); // a small phone
   const page = await ctx.newPage();
+  await require("../helpers/open-setup")(page);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("dialog", (d) => d.accept());

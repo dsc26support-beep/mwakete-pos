@@ -56,6 +56,15 @@ const RegisterUI = (() => {
           <tr><td>− Cash refunds</td><td>${fmt(f.sum.cashRefunds)}</td></tr>
           <tr><th scope="row">Expected in the drawer</th><th>${fmt(f.sum.expectedCash)}</th></tr>
         </tbody></table>`;
+      const others = G.otherTotals(f.sales, open.openedAt);
+      $("registerOther").innerHTML = others.length
+        ? `<h3>Not in the drawer</h3><p class="hint">Check each total against your EFTPOS machine, bank app, M-PAiSA phone or the post office. Refunds are not taken off.</p><table><tbody>${others
+            .map(
+              (o) =>
+                `<tr><td>${esc(o.label)} (${o.count})</td><td>${fmt(o.total)}</td></tr>`,
+            )
+            .join("")}</tbody></table>`
+        : "";
       previewDifference(f.sum);
     }
     const shifts = (await POSDB.all("registers"))
@@ -73,7 +82,13 @@ const RegisterUI = (() => {
 
   async function showReport(rec) {
     const name = (await POSDB.get("settings", "businessName"))?.value;
-    if (window.RetailUI) RetailUI.showText(G.buildShiftText(rec, { name }));
+    const others = G.otherTotals(
+      await POSDB.all("sales"),
+      rec.openedAt,
+      rec.closedAt,
+    );
+    if (window.RetailUI)
+      RetailUI.showText(G.buildShiftText(rec, { name }, others));
   }
 
   async function init() {
