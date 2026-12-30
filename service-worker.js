@@ -74,6 +74,7 @@ const FILES = [
   "./js/help.js",
   "./js/integrations/google.js",
   "./js/integrations/mwakete.js",
+  "./js/integrations/catalogue-import.js",
   "./js/integrations/mwakete-push.js",
   "./js/integrations/mwakete-ui.js",
   "./js/integrations/firebase-config.js",
