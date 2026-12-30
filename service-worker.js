@@ -1,4 +1,4 @@
-const CACHE = "mwakete-pos-shell-v62";
+const CACHE = "mwakete-pos-shell-v63";
 const FILES = [
   "./",
   "./index.html",

@@ -202,11 +202,18 @@ const eq = (a, b, m) => {
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await settle();
   await page.click("#syncNow");
-  await page.waitForFunction(() =>
-    /saved on this device only/.test(
-      document.getElementById("syncDetail").textContent,
-    ),
-  );
+  /* Coming back online and the tap can each start a sync; the message is read when the last one is done. */
+  const settled = () =>
+    page.waitForFunction(
+      () =>
+        !POSSynchroniser.running &&
+        /saved on this device only/.test(
+          document.getElementById("syncDetail").textContent,
+        ),
+    );
+  await settled();
+  await settle();
+  await settled();
   ok(true, "the message explains that no backend is set up");
   eq(
     await page.evaluate(() => [SyncBackoff.failures, SyncBackoff.timer]),

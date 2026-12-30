@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 (Import my Mwakete products: nothing is written over)
+- "Import these products" looks at the till and the cloud account again before it writes. A product that arrived by itself, was sold or was changed after the preview is skipped. Before, it was written over with the online copy, which lost a sale not yet sent to mwakete.com and the cost price. If the cloud account cannot be read, nothing is imported and the button can be tapped again.
+- Switching on "Add new products from my online store to this till" works at once. Before, it did nothing until something changed online or the app was opened again.
+
 ## 2026-12-30 (TAX section wording)
 - Business setup: the VAT section is called TAX. The number is "Your Tax registration number from the Ministry of Finance" and may stay empty. The helper text is "If your prices are already VAT inclusive, leave it at 0%." Invoices, quotes and reports say VAT.
 - **The VAT rate starts at 0%** instead of 12.5%, for a till where no rate was saved. A till that already made invoices with VAT keeps the rate of its newest one. A shop that adds VAT sets its rate on every till, also on a new one.
