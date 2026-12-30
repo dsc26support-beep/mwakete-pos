@@ -1,19 +1,19 @@
 # handoff: till-ux-fixes (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-30 00:10 UTC
+generated: 2026-12-30 00:30 UTC
 goal: Till fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. PR 44 (draft, v59, Business setup drop-downs + one-tap EFTPOS/bank/M-PAiSA/Teremo + support section; all pushed and green, asked, awaiting answer): merge ONLY on owner's explicit yes (mark ready, squash, check live serves v59).
-2. After it is live: owner presses Connect to Mwakete and sends the reason shown. Root cause unknown. Owner IS signed in (toast only fires after that check). Suspects: unverified email; marketplace refusing tokens of Firebase project mwakete-pos.
+1. PR 44 merged on owner's word, live v59. No open build work.
+2. Waiting on owner: press Connect to Mwakete and sends the reason shown. Root cause unknown. Owner IS signed in (toast only fires after that check). Suspects: unverified email; marketplace refusing tokens of Firebase project mwakete-pos.
    Owner must also publish firestore.rules by hand (merge deploys Hosting only); until then Teremo sales wait on the device, not lost.
 3. Verification link: owner skipped the question, symptom unknown; ask what the page says. Page itself loads.
 4. Credit: owner to try Wholesale "On account" with made-up customers first. Loyalty/discounts: not built, plan first.
 
 ## state
-- live: v53 to v58 (PRs 36, 37, 39, 41, 42, 43): split payment, safe Remove, Add form + suggested category, customer box, price lists, 35 guides, shop name in header, packs in Edit
-- open: PR 44, branch claude/fervent-keller-xiys7z
+- live: v53 to v59 (PRs 36, 37, 39, 41, 42, 43, 44): split payment, safe Remove, Add form + suggested category, customer box, price lists, 35 guides, shop name in header, packs in Edit, setup drop-downs, support section, one-tap EFTPOS/bank/M-PAiSA/Teremo
+- open: none; branch claude/fervent-keller-xiys7z restarted from main
 
 ## decisions
 - Setup: store open, rest closed; one Mwakete section; Google box under Advanced (owner chose all three).
