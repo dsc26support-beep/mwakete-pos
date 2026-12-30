@@ -130,7 +130,7 @@
 .remove-x{position:absolute;top:-14px;right:-18px;width:28px;height:28px;padding:0;border:2px solid #fff;border-radius:50%;background:var(--red);color:#fff;font:700 18px/1 sans-serif;cursor:pointer}
 .remove-x[hidden]{display:none}
 .remove-x::after{content:"";position:absolute;inset:-8px -8px 0 0} /* bigger tap area, away from Edit */
-.edit-button{width:100%;min-height:40px;border:0;border-radius:10px;background:#157347;color:#fff;font:700 14px 'DM Sans',sans-serif;cursor:pointer}
+.edit-button{border:0;border-radius:8px;background:#157347;color:#fff;padding:6px 10px;font:700 12px 'DM Sans',sans-serif;cursor:pointer}
 .p-unit{display:none}
 @media(max-width:739px){
 .product-list,.product-list tbody{display:block}
