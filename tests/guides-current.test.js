@@ -155,6 +155,7 @@ const NAMES = {
     "Link this till",
     "Share stock",
     "Connect to Mwakete",
+    "Automatic syncing",
     "Unlink",
     "Add a till",
   ],

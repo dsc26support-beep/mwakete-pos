@@ -173,6 +173,10 @@ const PageLinks = (() => {
         title + " is in " + names(has) + ". You can change that here.",
       );
     }
+    if (kind === "setup" && getComputedStyle(target).display === "none")
+      return toast(
+        "On a phone or tablet, use the App Install tab at the edge of the screen.",
+      );
     if (kind === "setup") return SetupUI.open(id);
     target.click();
     window.scrollTo(0, 0);

@@ -545,6 +545,12 @@
             </div>
           </div>
         </div>
+        <h3>Automatic syncing</h3>
+        <p class="hint">While the POS is open and online, a linked or connected till keeps stock, names, prices and photos in step by itself. If they differ, the ones on mwakete.com are kept.</p>
+        <label class="check"><input id="mwAutoAdd" type="checkbox" checked> Add new products from my online store to this till</label>
+        <label class="check"><input id="mwAutoPublish" type="checkbox" checked> Put products I add on this till on my online store, where customers can see and order them</label>
+        <p class="hint">The second one needs Connect to Mwakete below, a price and a category. Products you added earlier go online only when you press Publish.</p>
+        <p id="mwAutoState" class="muted" role="status"></p>
         <h3>Import or publish products</h3>
         <p>Status: <strong id="mwStatus">Not connected</strong></p>
         <p class="hint">Uses your cloud account to open your store on mwakete.com, so you can copy products in or out.</p>
@@ -877,6 +883,7 @@
     <div class="more-sheet-head"><strong>More</strong><button id="moreClose" class="text-button" type="button">Close</button></div>
     <div id="moreList" class="more-list"></div>
   </div>
+  <script src="./js/busy.js"></script>
   <script src="./js/db.js"></script>
   <script src="./js/marketplace-categories.js"></script>
   <script src="./js/category-suggest.js"></script>

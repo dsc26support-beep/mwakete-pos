@@ -280,6 +280,39 @@ test("a till without links finds its products by id or a unique barcode, never b
   assert.equal(C.match([], list, true).creates.length, 3);
 });
 
+test("new online products: added once, never a second copy, and a removed one stays away", () => {
+  const list = C.listings([
+    item({ variantId: "v1", productId: "p1", name: "Rice", price: 5, sku: "" }),
+    item({ variantId: "v2", productId: "p2", name: "Tea", price: 3, sku: "" }),
+    item({ variantId: "v3", productId: "p3", name: "Salt", price: 1, sku: "" }),
+    item({ variantId: "v4", productId: "p4", name: "Soap", price: 2, sku: "" }),
+    item({ variantId: "v5", productId: "p5", name: "Milk", price: 4, sku: "" }),
+    item({
+      variantId: "v6",
+      productId: "p6",
+      name: "milk ",
+      price: 4,
+      sku: "",
+    }),
+  ]);
+  const here = [
+    { id: "a", name: " tea", price: 3 }, // the same product: linked
+    { id: "b", name: "Salt", price: 9 }, // another price: a person looks
+    { id: "c", name: "Milk", price: 4 }, // two online: a person looks
+    { id: "d", name: "Rice", price: 5, archived: true }, // put away: not in the way
+  ];
+  const r = C.newOnes(here, list, C.match(here, list, true), ["v4"]);
+  assert.deepEqual(
+    r.creates.map((m) => m.name),
+    ["Rice"],
+  );
+  assert.deepEqual(
+    r.pairs.map(([id, m]) => [id, m.name]),
+    [["a", "Tea"]],
+  );
+  assert.deepEqual(r.clash, ["Salt", "Milk", "milk "]);
+});
+
 /* ---------- receipt printer ---------- */
 test("receipt bytes: reset, text, feed and cut; a name cannot carry a printer command", () => {
   const b = P.escpos("Shop\nTe\u0101 \u2013 2 \u00d7 $5\n\x1b\x70\x00evil");

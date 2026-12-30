@@ -17,6 +17,17 @@ const CloudUI = (() => {
     );
   const FB = () => FirebaseBackend;
   let bound = false;
+  let account = "wait"; // "known" once Firebase said who is signed in, "failed" when it could not be asked
+  /* Does this device keep the shop's products itself? Not a staff till, and not before we know who is signed in. */
+  async function ownsProducts() {
+    if (account === "wait") return false;
+    if (account === "known")
+      return !FB().isSignedIn() || FB().role() === "owner";
+    return (
+      !(await POSDB.get("settings", "cloudBusiness"))?.value &&
+      !(await POSDB.all("products")).some((p) => p.cloudSyncedAt)
+    );
+  }
 
   // Which business this device works for is remembered per account, so signing in as someone else never inherits it.
   async function restoreBusiness() {
@@ -189,7 +200,7 @@ const CloudUI = (() => {
     if (!$("cloudPanel") || typeof FirebaseBackend === "undefined") return;
     $("cloudForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      run($("cloudSignIn"), async () => {
+      return run($("cloudSignIn"), async () => {
         await FB().signIn(...creds());
         if (window.Audit) Audit.log("sign-in", FB().email() || "");
       });
@@ -262,7 +273,7 @@ const CloudUI = (() => {
       const f = form.elements;
       const say = (m) => ($("staffError").textContent = m);
       say("");
-      run(form.querySelector("button"), async () => {
+      return run(form.querySelector("button"), async () => {
         await FB()
           .saveStaff(
             f.staffCode.value,
@@ -287,7 +298,7 @@ const CloudUI = (() => {
     $("staffList").addEventListener("click", (e) => {
       const b = e.target.closest("[data-staff]");
       if (!b) return;
-      run(b, async () => {
+      return run(b, async () => {
         await FB().saveStaff(
           b.dataset.staff,
           b.dataset.name,
@@ -316,7 +327,7 @@ const CloudUI = (() => {
       const form = e.currentTarget;
       const say = (m) => ($("joinError").textContent = m);
       say("");
-      run(form.querySelector("button"), async () => {
+      return run(form.querySelector("button"), async () => {
         const id = await FB()
           .joinBusiness(form.elements.bizCode.value)
           .catch((err) => {
@@ -346,12 +357,19 @@ const CloudUI = (() => {
           FB().onChange(async () => {
             $("cloudForm").elements.password.value = "";
             if (FB().isSignedIn()) await restoreBusiness();
+            account = "known";
             render();
             if (FB().isSignedIn() && FB().isVerified())
               POSSynchroniser.run().catch(() => {});
           });
         })
+        .then(() =>
+          setTimeout(() => {
+            if (account !== "known" && !FB().isSignedIn()) account = "known"; // nobody is signed in
+          }, 4000),
+        )
         .catch(() => {
+          if (account === "wait") account = "failed";
           $("cloudStatus").textContent =
             "Cloud sign-in needs an internet connection. The app works offline without it.";
         });
@@ -361,5 +379,5 @@ const CloudUI = (() => {
     for (const e of ["online", "offline"])
       window.addEventListener(e, renderSyncButton);
   }
-  return { init, canSell, ROLE_LABEL, needsVerify, sendVerify };
+  return { init, canSell, ROLE_LABEL, needsVerify, sendVerify, ownsProducts };
 })();

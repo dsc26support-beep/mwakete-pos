@@ -529,6 +529,8 @@ const GuidesCore = (() => {
         "After that, a sale here lowers your online stock, and online orders lower the stock here, while the POS is open and online. Link each till.",
         "If names or logos differ when you link, the ones on mwakete.com are used.",
         "To copy products in or out, use Connect to Mwakete in the same section. Sign in to your cloud account first, with the same email as your store. The first time, Mwakete may email you a code to link your account: type it in the box. If it cannot connect, the reason is shown in red under the button. You can then import your online catalogue or publish your products.",
+        "New products sync by themselves too, while the POS is open and online. Products you add on mwakete.com appear on the till. When you are connected, products you add on the till go to your online store, if they have a price and a category. You can switch each off under Automatic syncing.",
+        "If a name or price differs, the one on mwakete.com is kept. A product you remove on the till does not come back by itself; it stays online until you remove it there.",
         "Customers and staff are never shared. Tap Unlink to stop. If a till is lost, remove it on mwakete.com.",
       ],
     },

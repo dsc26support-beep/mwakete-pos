@@ -587,7 +587,8 @@ const eq = (a, b, m) => {
   ok(
     await page.evaluate(() =>
       [...document.querySelectorAll(".setup-sec:not(.hidden) > summary")].every(
-        (s) => s.offsetHeight >= 44,
+        // Install the app is not on a phone's screen at all.
+        (s) => s.offsetHeight >= 44 || s.parentElement.id === "installPanel",
       ),
     ),
     "headings are big enough to tap",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-30 (products sync by themselves; loading dots)
+- New products on mwakete.com are added to a linked or connected till by themselves. Products added on a till connected with "Connect to Mwakete" go online by themselves, if they have a price and a category. Only products added from now on: the ones that were there before are put online with Publish. Each has a switch in Business setup, Mwakete store. mwakete.com's name and price are kept when they differ.
+- No doubles: the same name and price is linked; the same name with another price is left alone and named. The cloud account is read first, because another till may have added the product. Staff tills add and publish nothing. A product removed on a till does not come back by itself; "Add my online products to this till" brings it back.
+- Three dots turn in a circle beside a button's words when its work takes longer than 0.3 seconds (`js/busy.js`).
+- Phones and tablets no longer show "Install the app" in Business setup: they have the App Install tab.
+
 ## 2026-12-30 (VAT, and an Activity log section)
 - Screens, receipts, invoices, quotes, reports, the exported report and the guides say VAT instead of tax. The heading "TAX INVOICE" stays, because it may be the legal name of the document. Rates, amounts and saved records are unchanged.
 - Business setup: the Activity log is its own drop-down, after "This device and screen lock". Its heading shows the number of entries, or "Was changed" when the check of the log fails.

@@ -5,7 +5,7 @@ generated: 2026-12-30 06:00 UTC
 goal: Till fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. PR 45 merged on owner's word, live v60. PR 47 (draft, v61): VAT wording + Activity log as its own setup section: merge ONLY on owner's yes. Connect to Mwakete paused until 2 Jan 2027 (reminder set); red text was missing from owner's message. Owner was adding staff: staff code must come from the staff member's own account.
+1. PR 45 merged on owner's word, live v60. PR 47 (draft, v61): VAT wording + Activity log section + automatic products both ways + loading dots + no install section on phones: merge ONLY on owner's yes. Connect to Mwakete paused until 2 Jan 2027 (reminder set); red text was missing from owner's message. Owner was adding staff: staff code must come from the staff member's own account.
 2. Order for owner: verify email FIRST (sync card said it is unverified; Mwakete refuses that too), retry Connect, change key only if red text says "Sign-in failed - please try again". Key theory (from marketplace repo simple-kiri-shop, FirebaseAuth.gs): its server calls accounts:lookup with FIREBASE_API_KEY = POS web key, which is referrer-locked. Probed: 403 without referer, normal answer with it. OWNER must make a 2nd key (Identity Toolkit only, no website restriction) and set that Script Property. Not confirmed which key is set there.
    Owner must also publish firestore.rules by hand (merge deploys Hosting only); until then Teremo sales wait on the device, not lost.
 3. Verification link: owner skipped the question, symptom unknown; ask what the page says. Page itself loads.
@@ -22,8 +22,8 @@ goal: Till fixes the owner requests from screenshots of the live site; each via 
 - Sync card: button follows account state; tap calls refresh() first (may be verified on phone), 60 s between emails because only the newest link works.
 - Customer box: Walk-in default; hidden select#saleCustomer is the source of truth. Hold clears customer, resume restores.
 - VAT not tax everywhere; heading TAX INVOICE kept (owner), may be the legal name. Code names (taxRate...) and Sheet headers unchanged. Currency: AUD only (owner). No conversion; old records keep their code. Same person = same name AND phone (families share phones).
-- Price lists: percent fill then by hand; list price does not follow later base price changes.
 - Packs keep their id when edited: held sales refer to it.
+- Auto products (owner): mwakete.com's details win; auto-publish only products added on a connected till from now on (mwaketeNew), never the old catalogue; cloud read first so two tills do not double; removed ones remembered (mwaketeRemoved). Dots: js/busy.js times handlers that RETURN a promise, so return it.
 - Payments: one tap + quiet reminder; paymentVerified stays false in the record. Teremo = transfer checked at island post offices. Other retired, old sales keep it. Register: separate totals, drawer cash only.
 - Support: own section under Business type (email, Messenger, phone; problem count 7 days). mailto did nothing without an email app -> js/support-mail.js asks app / Gmail / copy.
 - js/page-links.js: page names in helper texts/guides become links by rule, so texts stay plain; ambiguous words (Stock, Products) need a lead word like in/open; toasts, buttons, labels, dialogs not linked on purpose; new wording: run its test. Hidden page -> Business type + message (owner). Category SUGGEST only. Remove needs X + confirm. Split = two methods, second pays the rest.
@@ -31,7 +31,7 @@ goal: Till fixes the owner requests from screenshots of the live site; each via 
 - Working style: clarifying questions before builds, short plan, plain language.
 
 ## verified
-- PR 47: unit 585/585; 34 browser suites; axe scan. Rules emulator 71/71 (PR 44)
+- PR 47: unit 589/589; 35 browser suites; axe scan. Rules emulator 71/71 (PR 44)
 - unverified: real mwakete.com connection, real verification email, real email app/Gmail, firebase-cloud.e2e.js, any real phone/till
 
 ## gotchas
