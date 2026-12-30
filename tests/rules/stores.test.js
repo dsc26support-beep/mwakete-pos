@@ -24,12 +24,15 @@ const {
   deleteDoc,
   updateDoc,
   collection,
+  query,
+  where,
   runTransaction,
 } = require("firebase/firestore");
 
 const A = "vendorA"; // owner of store A
 const B = "vendorB"; // owner of store B (the other tenant)
 const CASHIER = "cashierX"; // joins store A as staff
+const MANAGER = "managerM"; // joins store A as a manager
 const STRANGER = "strangerZ";
 const ADMIN_EMAIL = "admin@mwakete.com";
 
@@ -416,6 +419,127 @@ test("products: any member writes the catalogue; stock is never negative; non-me
   );
   await assertSucceeds(
     deleteDoc(doc(db(A), "stores", STORE_A, "products", "p1")),
+  );
+});
+
+/* ===== D4 / S2: catalogue + price writes are owner/manager-only; a cashier is stock-only ===== */
+test("products (D4/S2): a cashier cannot create or re-price the catalogue; owner/manager can; stock-only still works", async () => {
+  await seedStoreA(async (d) => {
+    await setDoc(
+      doc(d, "stores", STORE_A, "members", CASHIER),
+      member(CASHIER, { role: "cashier" }),
+    );
+    await setDoc(
+      doc(d, "stores", STORE_A, "members", MANAGER),
+      member(MANAGER, { role: "manager" }),
+    );
+    await setDoc(
+      doc(d, "stores", STORE_A, "products", "p1"),
+      product("p1", { stock: 10, price: 2.5 }),
+    );
+  });
+  // a cashier CANNOT create a catalogue entry (that would let them set a price)
+  await assertFails(
+    setDoc(
+      doc(db(CASHIER), "stores", STORE_A, "products", "pNew"),
+      product("pNew"),
+    ),
+  );
+  // a cashier CANNOT change a product's price...
+  await assertFails(
+    setDoc(
+      doc(db(CASHIER), "stores", STORE_A, "products", "p1"),
+      product("p1", { price: 0.01, stock: 10, updatedAt: 1700000005000 }),
+    ),
+  );
+  // ...nor any other catalogue field (e.g. the name)
+  await assertFails(
+    setDoc(
+      doc(db(CASHIER), "stores", STORE_A, "products", "p1"),
+      product("p1", { name: "Renamed", stock: 10, updatedAt: 1700000005000 }),
+    ),
+  );
+  // but a cashier CAN still lower stock (a sale does this) — only stock + updatedAt change
+  await assertSucceeds(
+    setDoc(
+      doc(db(CASHIER), "stores", STORE_A, "products", "p1"),
+      product("p1", { stock: 7, updatedAt: 1700000005000 }),
+    ),
+  );
+  // a manager CAN create a catalogue entry and re-price an existing one
+  await assertSucceeds(
+    setDoc(
+      doc(db(MANAGER), "stores", STORE_A, "products", "pM"),
+      product("pM"),
+    ),
+  );
+  await assertSucceeds(
+    setDoc(
+      doc(db(MANAGER), "stores", STORE_A, "products", "p1"),
+      product("p1", { price: 3.0, stock: 7, updatedAt: 1700000006000 }),
+    ),
+  );
+  // the owner CAN create a catalogue entry too
+  await assertSucceeds(
+    setDoc(doc(db(A), "stores", STORE_A, "products", "pO"), product("pO")),
+  );
+});
+
+/* ===== D4 / S2: a cashier reads only the sales they rang up; owner/manager read all ===== */
+test("sales (D4/S2): a cashier reads only their own sales; owner/manager (and admin) read all", async () => {
+  await seedStoreA(async (d) => {
+    await setDoc(
+      doc(d, "stores", STORE_A, "members", CASHIER),
+      member(CASHIER, { role: "cashier" }),
+    );
+    await setDoc(
+      doc(d, "stores", STORE_A, "members", MANAGER),
+      member(MANAGER, { role: "manager" }),
+    );
+    await setDoc(
+      doc(d, "stores", STORE_A, "sales", "sOwner"),
+      sale("sOwner", A),
+    );
+    await setDoc(
+      doc(d, "stores", STORE_A, "sales", "sCashier"),
+      sale("sCashier", CASHIER),
+    );
+  });
+  // the cashier reads their own sale...
+  await assertSucceeds(
+    getDoc(doc(db(CASHIER), "stores", STORE_A, "sales", "sCashier")),
+  );
+  // ...but NOT a sale someone else rang up, and NOT an unconstrained list of all sales
+  await assertFails(
+    getDoc(doc(db(CASHIER), "stores", STORE_A, "sales", "sOwner")),
+  );
+  await assertFails(
+    getDocs(collection(db(CASHIER), "stores", STORE_A, "sales")),
+  );
+  // a query constrained to their own sales is allowed (matches the read rule)
+  const mine = await assertSucceeds(
+    getDocs(
+      query(
+        collection(db(CASHIER), "stores", STORE_A, "sales"),
+        where("cashierUid", "==", CASHIER),
+      ),
+    ),
+  );
+  assert.equal(mine.size, 1);
+  // the owner and a manager read every sale (single get and full list)
+  await assertSucceeds(
+    getDoc(doc(db(A), "stores", STORE_A, "sales", "sCashier")),
+  );
+  await assertSucceeds(getDocs(collection(db(A), "stores", STORE_A, "sales")));
+  await assertSucceeds(
+    getDoc(doc(db(MANAGER), "stores", STORE_A, "sales", "sCashier")),
+  );
+  await assertSucceeds(
+    getDocs(collection(db(MANAGER), "stores", STORE_A, "sales")),
+  );
+  // the Mwakete admin still reads all sales (central ownership)
+  await assertSucceeds(
+    getDocs(collection(admin(), "stores", STORE_A, "sales")),
   );
 });
 
