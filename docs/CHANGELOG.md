@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-30 (product photos on Quick sale)
+- Quick sale shows each product's photo beside its name, also on pack buttons, and a small one on each line of the cart. A product without a photo shows the first letter of its name on a colour. "Show product photos on Quick sale and in the cart" in Business setup, Your store, switches them off.
+- The Products list loads its photos only when it is on the screen. Before, every online photo was downloaded in full each time the app opened.
+- For Quick sale, photos from mwakete.com are downloaded once, small, and kept on the device, so they show offline. The copies are not in the product, the backup or the cloud account, and are removed when no product uses them.
+
 ## 2026-12-30 (Import my Mwakete products: the same name is not added twice)
 - An online product with the same name as a product on the till, not linked to the online store, is left out and named, with what to do: give both the same barcode if they are the same product, or change one of the names. Before, it was added a second time. Adding by itself already worked this way.
 

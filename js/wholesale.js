@@ -365,8 +365,9 @@ const WholesaleCore = (() => {
     ).length;
     return `<div class="resource-row"><div><strong>${esc(l.name)}</strong><small>${priced ? priced + " product(s) with a special price" : "No special prices yet"}</small></div><div class="row-actions"><button class="button secondary" type="button" data-owner-only data-set-prices="${esc(l.id)}" aria-label="Set prices for ${esc(l.name)}">Set prices</button><button class="text-button" type="button" data-remove-pricelist="${esc(l.id)}" aria-label="Remove ${esc(l.name)}">Remove</button></div></div>`;
   }
-  function packCard(product, pack, price) {
-    return `<button class="product-card pack" data-add-pack="${esc(product.id)}" data-pack="${esc(pack.id)}"><strong>${esc(product.name)}</strong><span>${money(price)}</span><small>${esc(pack.name)} x${esc(pack.units)}</small></button>`;
+  // photo: markup from Photos.html(), already safe.
+  function packCard(product, pack, price, photo = "") {
+    return `<button class="product-card pack${photo ? " with-photo" : ""}" data-add-pack="${esc(product.id)}" data-pack="${esc(pack.id)}">${photo}<strong>${esc(product.name)}</strong><span>${money(price)}</span><small>${esc(pack.name)} x${esc(pack.units)}</small></button>`;
   }
   function tradeBadge(c, listNames) {
     if (c.type !== "trade") return "";

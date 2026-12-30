@@ -77,7 +77,12 @@ const WholesaleUI = (() => {
         for (const pack of p.packs || []) {
           anchor.insertAdjacentHTML(
             "afterend",
-            W.packCard(p, pack, W.resolvePrice(p, listId, pack).price),
+            W.packCard(
+              p,
+              pack,
+              W.resolvePrice(p, listId, pack).price,
+              Photos.html(p),
+            ),
           );
           anchor = anchor.nextElementSibling;
         }

@@ -6,6 +6,8 @@ goal: Continue the PR 48 handoff; check that PRs 46, 47 and 48 work together.
 
 ## next-steps  <!-- resume here -->
 1. PR 49 is merged and live (v63), on the owner's word. The follow-up PR from branch claude/stoic-clarke-4x43p7 (v64) makes the import leave out and name a product with the same name (owner's choice). Merge ONLY on the owner's word.
+   The same PR adds product photos on Quick sale and in the cart (js/photos.js). Owner's choices: small photo beside the name, first letter when there is none, a small offline copy of online photos, a switch in Business setup. Copies are NOT in the product record: a data: picture there counts as the shop's own and is uploaded.
+   Not seen with real mwakete.com photos: whether its photo host allows the small version and the copy (it falls back to the full photo, then to the letter).
 2. Owner to check the VAT rate on each till that adds VAT (it starts at 0% since PR 48).
 3. Unchanged from the PR 48 note: Connect to Mwakete (paused to 2 Jan 2027), cloud rules ("teremo" search).
 
