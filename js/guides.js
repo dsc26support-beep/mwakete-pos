@@ -390,7 +390,7 @@ const GuidesCore = (() => {
       description:
         "Tax invoice, on account, credit, credit limit, balance, payment received, statement, delivery note, VAT 12.5%, tax.",
       steps: [
-        "Every Wholesale sale is a tax invoice. Prices are entered before VAT, and 12.5% is added (change the rate in Business setup, VAT). No VAT is added to products marked VAT exempt.",
+        "Every Wholesale sale is a tax invoice. Prices are entered before VAT, and 12.5% is added (change the rate in Business setup, TAX). No VAT is added to products marked VAT exempt.",
         "To sell on credit, choose a trade customer, then set Payment method to On account (invoice). The amount is added to what they owe.",
         "If the invoice would take the customer over their credit limit you are warned and can still continue. The check can be out of date, because it uses what this device knows.",
         "The invoice opens when you finish. Print or copy it, or tap Delivery note for a list of goods without prices. You can open any invoice again from Accounts.",

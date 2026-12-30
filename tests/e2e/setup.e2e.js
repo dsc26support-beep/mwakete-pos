@@ -185,9 +185,22 @@ const eq = (a, b, m) => {
 
   eq(
     await page.innerText("#taxPanel > summary h2"),
-    "VAT",
-    "and it is called VAT",
+    "TAX",
+    "and it is called TAX",
   );
+  await toggle("taxPanel");
+  const tax = await page.innerText("#taxPanel");
+  ok(
+    /If your prices are already VAT inclusive, leave it at 0%\./.test(tax) &&
+      /Your Tax registration number from the Ministry of Finance/.test(tax),
+    "with the owner's words",
+  );
+  await page.fill('#taxForm [name="taxRate"]', "0");
+  await page.fill('#taxForm [name="taxNumber"]', "");
+  await page.click('#taxForm button[type="submit"]');
+  await wait("taxPanel", "0%");
+  ok(true, "0% saves, and the number may stay empty");
+  await toggle("taxPanel");
 
   console.log("Activity log is its own section");
   await page.waitForFunction(() =>

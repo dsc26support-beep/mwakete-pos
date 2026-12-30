@@ -10,7 +10,10 @@ const allowed = (t) =>
   t
     .replace(/tax invoices?/gi, "")
     .replace(/tax (or accounting )?advice/gi, "")
-    .replace(/TAX_RATE/g, "");
+    .replace(/TAX_RATE/g, "")
+    // The section in Business setup and its registration number (owner, 30 Dec 2026).
+    .replace(/\bTAX\b/g, "")
+    .replace(/Your Tax registration number/g, "");
 
 test("screens say VAT", () => {
   const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");

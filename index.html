@@ -577,11 +577,11 @@
             <p class="hint">For 58 mm and 80 mm ESC/POS printers. If a Bluetooth printer is not in the first list, pair it in the phone's settings and use the last button.</p>
       </details>
       <details class="panel setup-sec hidden" id="taxPanel" data-feature="tax">
-        <summary><h2>VAT</h2><span class="setup-status"></span></summary>
-        <p class="muted">Used on Wholesale invoices and quotes. Prices are entered before VAT. Default 12.5%.</p>
+        <summary><h2>TAX</h2><span class="setup-status"></span></summary>
+        <p class="muted">If your prices are already VAT inclusive, leave it at 0%.</p>
         <form id="taxForm" class="settings-form">
           <label>VAT rate (%)<input name="taxRate" type="number" min="0" max="100" step="0.01" value="12.5" required></label>
-          <label>Your VAT registration number (optional)<input name="taxNumber" maxlength="30" placeholder="Optional"></label>
+          <label>Your Tax registration number from the Ministry of Finance<input name="taxNumber" maxlength="30" placeholder="Optional"></label>
           <button class="button primary" type="submit">Save VAT settings</button>
         </form>
       </details>

@@ -1,11 +1,11 @@
 # handoff: till-ux-fixes (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-30 05:40 UTC
+generated: 2026-12-30 06:30 UTC
 goal: Till fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. PR 47 merged on owner's word, live v61. No open build work. Connect to Mwakete paused until 2 Jan 2027 (reminder set); red text was missing from owner's message. Auto-publish needs Connect to work.
+1. TAX section wording PR (v62, draft): merge ONLY on owner's yes. Open point told to owner: unset shops start at 12.5%, so "leave it at 0%" does not fit them; default change offered. PR 47 live (v61). Connect to Mwakete paused until 2 Jan 2027 (reminder set); red text was missing from owner's message. Auto-publish needs Connect to work.
 2. Order for owner: verify email FIRST (sync card said it is unverified; Mwakete refuses that too), retry Connect, change key only if red text says "Sign-in failed - please try again". Key theory (from marketplace repo simple-kiri-shop, FirebaseAuth.gs): its server calls accounts:lookup with FIREBASE_API_KEY = POS web key, which is referrer-locked. Probed: 403 without referer, normal answer with it. OWNER must make a 2nd key (Identity Toolkit only, no website restriction) and set that Script Property. Not confirmed which key is set there.
    firestore.rules: owner said published + Teremo syncing, then pasted the OLD text (no 'teremo' in validPayLine, else identical) asking if it is new. Unknown: their Step 3 backup, or what is live. Asked them to search 'teremo' on the Firebase page; fix = that one line, Publish. Merge deploys Hosting only.
 3. Verification link: owner skipped the question, symptom unknown; ask what the page says. Page itself loads.
@@ -21,7 +21,7 @@ goal: Till fixes the owner requests from screenshots of the live site; each via 
 - Connect: same email as an existing account needs emailed code + providerLinkToken (verifyCustomerLogin); signing in on mwakete.com alone never links. Store admins get a 2nd code (2FA).
 - Sync card: button follows account state; tap calls refresh() first (may be verified on phone), 60 s between emails because only the newest link works.
 - Customer box: Walk-in default; hidden select#saleCustomer is the source of truth. Hold clears customer, resume restores.
-- VAT not tax everywhere; heading TAX INVOICE kept (owner), may be the legal name. Code names (taxRate...) and Sheet headers unchanged. Currency: AUD only (owner). No conversion; old records keep their code. Same person = same name AND phone (families share phones).
+- VAT not tax everywhere, except the setup section title TAX and "Your Tax registration number..." (owner); heading TAX INVOICE kept (owner), may be the legal name. Code names (taxRate...) and Sheet headers unchanged. Currency: AUD only (owner). No conversion; old records keep their code. Same person = same name AND phone (families share phones).
 - Packs keep their id when edited: held sales refer to it.
 - Auto products (owner): mwakete.com's details win; auto-publish only products added on a connected till from now on (mwaketeNew), never the old catalogue; cloud read first so two tills do not double; removed ones remembered (mwaketeRemoved). Dots: js/busy.js times handlers that RETURN a promise, so return it.
 - Payments: one tap + quiet reminder; paymentVerified stays false in the record. Teremo = transfer checked at island post offices. Other retired, old sales keep it. Register: separate totals, drawer cash only.
