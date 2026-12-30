@@ -118,12 +118,7 @@ const PurchasingUI = (() => {
     await POSDB.put("purchaseOrders", t.order);
     for (const m of t.moves) {
       await POSDB.put("stockMoves", m);
-      const p = await POSDB.get("products", m.productId);
-      if (p)
-        await POSDB.put("products", {
-          ...p,
-          stock: (Number(p.stock) || 0) + m.delta,
-        });
+      await POSDB.addStock(m.productId, m.delta);
     }
     toast(
       action === "receive"

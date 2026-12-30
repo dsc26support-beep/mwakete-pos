@@ -1,6 +1,6 @@
 # Plan: mwakete.com owns the stock count (P1)
 
-Status: **waiting for the owner's approval. Nothing here is built.** Written 31 December 2026 (Kiribati), from the code of both repos.
+Status: **step 1 is built and approved (31 December 2026). Steps 2 to 5 wait for the owner.** Written 31 December 2026 (Kiribati), from the code of both repos.
 Goal: for a shop linked to mwakete.com there is one true count, online. Each till keeps a copy, so it can sell without internet.
 
 ## How it is today
@@ -9,7 +9,8 @@ A linked till already works this way: it sends only what changed ("2 fewer"), an
 | # | Gap | How we know | Effect |
 |---|---|---|---|
 | 1 | CSV import saves a whole product from the time of the preview | **Reproduced** with the real app and backend: sale of 2 made while the preview was open, 5 stayed 5 online and on the till, 3 was right | A sale is lost from the count |
-| 1 | Stock change, stock take, receiving an order and a refund read the product, then save all of it | Read in the code, not reproduced. The gap is a fraction of a second | The same loss, but rare |
+| 1 | **Edit product, bulk change and stock take did the same as the CSV import** | Reproduced for Edit product and stock take | A sale or an online order while the screen was open was lost from the count |
+| 1 | Stock change, receiving an order and a refund read the product, then save all of it | Read in the code, not reproduced. The gap is a fraction of a second | The same loss, but rare |
 | 2 | A till product linked again without an agreed count keeps its own number and sends the difference | Read in the code (`StockLinkCore.settle`) | The till overrules the online count |
 | 3 | The older sync, which sends whole counts, is still in the app | Read in the code. It runs only if mwakete.com does not know the new sync, and the live one does | Not used now; a risk if it ever ran |
 | 4 | A till that is not linked, in a shop that has linked tills, says nothing | Read in the code: the cloud account does not share stock between devices | Its sales never lower the online count |
@@ -17,7 +18,7 @@ A linked till already works this way: it sends only what changed ("2 fewer"), an
 ## Steps
 One pull request each, in this order. Each can be undone alone. No data is moved or changed in bulk, nothing costs money, and the marketplace backend is not changed.
 
-1. **No sale is ever lost from the count.** The five screens change the stock on the saved record (`POSDB.update`), as the sale screen already does. A CSV import keeps the present stock unless "replace the stock count" is ticked. The reproduced fault becomes a permanent check in the connection test.
+1. **No sale is ever lost from the count.** Built: every screen saves only what was changed, on the record as it is now, and stock is saved as a difference. The reproduced fault becomes a permanent check in the connection test.
 2. **The online count wins when a till is linked.** Needs decision A.
 3. **Remove the older sync** (`mergeStock`, `reconcileSync` stock part, `setVariantStock`) and its tests. The action `adjustStock` stays on mwakete.com, because the seller's Stock page uses it.
 4. **Warn on a till that does not share stock** when its products come from mwakete.com, with a button to link it.

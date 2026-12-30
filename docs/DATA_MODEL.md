@@ -3,6 +3,7 @@
 ## Local (IndexedDB `mwakete-pos-v1`, version 5)
 Stores: `products`, `sales`, `customers`, `priceLists`, `payments`, `refunds`, `registers`, `stockMoves`, `suppliers`, `purchaseOrders`, `quotes`, `settings` (key/value).
 Settings keys include: `businessName`, `currency`, `payMethods`, `deviceCode`, `deviceName`, `receiptSeq`, `invoiceSeq`, `cartDraft`, `heldSales`, `deliveryQueue`, `auditLog`, `pinRecord`, `pinFail`, `idleMinutes`, `onboarded`, `setupDismissed`, `productTombstones`, `cloudBusiness`.
+A saved product is never written over with a copy from a screen: use `POSDB.saveProduct(before, next)` (only what was changed), `POSDB.addStock(id, units)` or `POSDB.update`. `POSDB.put` is for new products (checked by `tests/product-save.test.js`).
 Device-only settings are left out of backups (see `SKIP_SETTINGS` in `js/backup.js`).
 
 ## Sale (synced)

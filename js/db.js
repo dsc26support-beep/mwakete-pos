@@ -109,6 +109,33 @@ const POSDB = (() => {
       t.onerror = () => rej(t.error);
     });
   }
+  /* What changed from `before` to `next`, put on `cur`, the record as it is now. A product may be sold, or changed online,
+   * while a screen with an older copy is open. Stock is a difference, not a number: 5 to 7 on a record that says 4 is 6. */
+  function changed(cur, before, next) {
+    const out = { ...cur };
+    for (const k of new Set([...Object.keys(before), ...Object.keys(next)])) {
+      if (JSON.stringify(before[k]) === JSON.stringify(next[k])) continue;
+      if (k === "stock")
+        out.stock = Math.max(
+          0,
+          (Number(cur.stock) || 0) +
+            (Number(next.stock) || 0) -
+            (Number(before.stock) || 0),
+        );
+      else if (next[k] === undefined) delete out[k];
+      else out[k] = next[k];
+    }
+    return out;
+  }
+  /* Saves an edited product. Resolves to what was saved, or null when the product is no longer there. */
+  const saveProduct = (before, next) =>
+    update("products", next.id, (cur) => changed(cur, before, next));
+  /* Adds units to a product's stock (or takes them off): never the count from a screen. */
+  const addStock = (id, units) =>
+    update("products", id, (cur) => ({
+      ...cur,
+      stock: Math.max(0, (Number(cur.stock) || 0) + units),
+    }));
   function remove(store, key) {
     return new Promise((res, rej) => {
       const r = tx(store, "readwrite").delete(key);
@@ -116,5 +143,16 @@ const POSDB = (() => {
       r.onerror = () => rej(r.error);
     });
   }
-  return { open, all, get, put, update, remove };
+  return {
+    open,
+    all,
+    get,
+    put,
+    update,
+    remove,
+    changed,
+    saveProduct,
+    addStock,
+  };
 })();
+if (typeof module !== "undefined") module.exports = POSDB;

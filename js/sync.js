@@ -332,13 +332,12 @@ async function applyCloud(result, sentProducts, sentDeletes, CloudBackend) {
   );
   for (const p of sentProducts) {
     if (!accepted.has(p.id)) continue;
-    const cur = await POSDB.get("products", p.id);
     // Only if it was not edited again while the sync was running.
-    if (cur && (cur.updatedAt || 0) === accepted.get(p.id))
-      await POSDB.put("products", {
-        ...cur,
-        cloudSyncedAt: accepted.get(p.id),
-      });
+    await POSDB.update("products", p.id, (cur) =>
+      (cur.updatedAt || 0) === accepted.get(p.id)
+        ? { ...cur, cloudSyncedAt: accepted.get(p.id) }
+        : null,
+    );
   }
   if (sentDeletes.length) {
     const done = new Set(result.deletedProductIds || []);
@@ -357,8 +356,10 @@ async function applyCloud(result, sentProducts, sentDeletes, CloudBackend) {
     const mergeProducts =
       (CloudBackend && CloudBackend.mergeProducts) ||
       (typeof FirebaseBackend !== "undefined" && FirebaseBackend.mergeProducts);
+    const here = await POSDB.all("products");
+    const before = new Map(here.map((p) => [p.id, p]));
     const { upserts, removes, conflicts } = mergeProducts(
-      await POSDB.all("products"),
+      here,
       result.cloudProducts.filter((c) => !tomb.has(c.id)),
     );
     // Conflict: an edit made here that never reached the cloud was replaced by a newer change from another device.
@@ -374,7 +375,9 @@ async function applyCloud(result, sentProducts, sentDeletes, CloudBackend) {
           (conflicts.length > 5 ? "…" : ""),
       );
     for (const p of upserts) {
-      await POSDB.put("products", p);
+      // A product already here may be sold while this list is being saved.
+      if (before.has(p.id)) await POSDB.saveProduct(before.get(p.id), p);
+      else await POSDB.put("products", p);
       added++;
     }
     for (const id of removes) {

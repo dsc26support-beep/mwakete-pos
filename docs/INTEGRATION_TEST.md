@@ -26,7 +26,7 @@ If it is already there, bring it up to date with its `main` first: the test uses
 NODE_PATH=$(npm root -g) npm run test:connection
 ```
 
-It takes under a minute and ends with `33 checks passed`. What it covers:
+It takes under a minute and ends with `41 checks passed`. What it covers:
 
 | Test | Must happen |
 |---|---|
@@ -36,6 +36,7 @@ It takes under a minute and ends with `33 checks passed`. What it covers:
 | C. Completed | Stock drops to 7 on both and nothing is held. Tested from the Orders list and in the order room, where it drops at the handover |
 | Cancelled | No longer held, stock unchanged |
 | D. No internet | The sale is sent when the till is back online and counts once, also when the first answer is lost |
+| Other screens | A sale or an online order while Edit product, a CSV import or a stock take is open is not lost from the count |
 
 It also checks that an order is refused, and holds no stock, when no delivery method reaches the customer or the customer is not signed in.
 

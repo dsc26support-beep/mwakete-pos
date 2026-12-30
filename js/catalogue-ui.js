@@ -292,7 +292,8 @@ const CatalogueUI = (() => {
         return toast("That picture could not be used. Try a smaller photo.");
       next.image = url;
     }
-    await POSDB.put("products", next);
+    if (!(await POSDB.saveProduct(editing, next)))
+      return toast("This product was removed. Nothing was saved.");
     if (window.Audit)
       Audit.log(
         "product-edit",
@@ -318,7 +319,8 @@ const CatalogueUI = (() => {
     if (!r.ok) return toast(r.error);
     if (!r.changed.length) return toast("Nothing changed.");
     if (!confirm("Change " + r.changed.length + " product(s)?")) return;
-    for (const p of r.changed) await POSDB.put("products", p);
+    const before = new Map(all.map((p) => [p.id, p]));
+    for (const p of r.changed) await POSDB.saveProduct(before.get(p.id), p);
     if (window.Audit)
       Audit.log(
         "product-bulk",

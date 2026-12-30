@@ -399,6 +399,94 @@ const status = (id) =>
     ok(!loseAnswer, "the first answer was lost on the way");
     eq(online(), [5, 0], "sent again, but counted once");
 
+    console.log("A sale while another screen is open is not lost");
+    await page.evaluate(async () => {
+      await TierCore.setTier(POSDB, "retail");
+      await TierUI.apply();
+      await refresh();
+    });
+    // Straight to the elements: a dialog or another tab may be in front, as when the sale comes from a second window.
+    const click = (sel) =>
+      page.evaluate((q) => document.querySelector(q).click(), sel);
+    const type = (sel, value) =>
+      page.evaluate(
+        ([q, v]) => {
+          const el = document.querySelector(q);
+          el.value = v;
+          for (const e of ["input", "change"])
+            el.dispatchEvent(new Event(e, { bubbles: true }));
+        },
+        [sel, value],
+      );
+    const saved = () => page.evaluate(() => POSDB.get("products", "mw_p1"));
+    const sellOne = async () => {
+      const n = await page.evaluate(
+        async () => (await POSDB.all("sales")).length,
+      );
+      await click('[data-add="mw_p1"]');
+      await click("#checkout");
+      for (let i = 0; i < 40; i++) {
+        await page.waitForTimeout(100);
+        if (
+          (await page.evaluate(
+            async () => (await POSDB.all("sales")).length,
+          )) > n
+        )
+          break;
+      }
+      await page.waitForTimeout(200);
+    };
+    await ctx.setOffline(true);
+
+    await click('[data-edit="mw_p1"]');
+    await type('#productEditForm [name="description"]', "Warm");
+    await sellOne();
+    await click('#productEditForm button[type="submit"]');
+    await page.waitForTimeout(400);
+    let p = await saved();
+    eq([p.stock, p.description], [4, "Warm"], "Edit product: 5, 1 sold, saved: 4");
+
+    await page.setInputFiles("#csvFile", {
+      name: "p.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("name,price,sku,category\nSocks,5,TEST-SOCKS,fashion\n"),
+    });
+    await page.waitForTimeout(400);
+    await type("#csvDup", "update");
+    await page.waitForTimeout(400);
+    await sellOne();
+    await click("#csvImport");
+    await page.waitForTimeout(400);
+    eq((await saved()).stock, 3, "CSV import: 4, 1 sold, imported: 3");
+
+    await page.evaluate(() => StockUI.render());
+    await type('[data-take="mw_p1"]', "2");
+    await page.waitForTimeout(200);
+    await sellOne();
+    await click("#takeApply");
+    await page.waitForTimeout(400);
+    eq((await saved()).stock, 1, "Stock take: 2 counted, 1 sold, applied: 1");
+
+    await type("#stockProduct", "mw_p1");
+    await type("#stockAction", "receive");
+    await type('#stockForm [name="qty"]', "4");
+    await click('#stockForm button[type="submit"]');
+    await page.waitForTimeout(400);
+    eq((await saved()).stock, 5, "4 received: 5");
+
+    await type('[data-take="mw_p1"]', "9");
+    await page.waitForTimeout(200);
+    await ctx.setOffline(false);
+    const o4 = order({ items: [{ variantId: "v1", qty: 2 }] });
+    seller("updateOrderStatus", { orderId: o4.orderId, status: "Fulfilled" });
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await page.waitForTimeout(2500);
+    eq(online(), [3, 0], "back online, 2 more sold online: 3 on both");
+    eq((await saved()).stock, 3, "the till says 3");
+    await click("#takeApply");
+    await settles([7, 0], "counted 9 before that order: 7 online");
+    eq((await saved()).stock, 7, "and 7 on the till");
+
     eq(errors, [], "no errors on the page");
     console.log(`\n${passed} checks passed`);
   } finally {
