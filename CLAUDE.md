@@ -19,5 +19,8 @@
 9. Preserve existing accounts, customers, orders, products and inventory.
 10. Update README and SECURITY.md when behaviour changes.
 
+## Connection test (POS and mwakete.com)
+`docs/INTEGRATION_TEST.md` is the standing test for stock, tills and online orders. Run parts 1 and 2 yourself when asked for "the connection test", when such a problem is reported (before guessing at a cause), and when the files it lists change. Part 3 is the owner's, in the test stores only. Add each run to its Results table.
+
 ## Completion report
 Report completed, partial, not implemented and blocked items separately. Include changed files, API assumptions, security controls, tests and failures, deployment steps, required secrets/configuration and remaining production blockers.
