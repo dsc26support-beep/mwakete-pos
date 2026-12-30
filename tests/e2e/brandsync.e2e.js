@@ -230,6 +230,9 @@ function handle(body) {
   console.log("First link: the store's name on mwakete.com is adopted");
   await link(CONN, SECRET, URL_OK);
   await page.waitForSelector("#brandLinked:not(.hidden)");
+  // The linked box shows while mwakete.com is still being asked; the name comes with its answer.
+  for (let i = 0; i < 50 && (await header()).name !== "Web Store"; i++)
+    await page.waitForTimeout(100);
   eq(
     (await header()).name,
     "Web Store",
@@ -296,7 +299,18 @@ function handle(body) {
   ok(true, "mwakete.com now has the logo");
   ok((await header()).img, "header shows the logo");
 
+  /* The app skips a check while another one is running (a change made here starts its own). Let it finish first. */
+  const idle = () =>
+    page.evaluate(async () => {
+      for (let i = 0; i < 100; i++) {
+        if (!(await BrandSyncUI.syncNow()).skipped) return;
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      throw new Error("a check with mwakete.com never finished");
+    });
+
   console.log("A newer name on mwakete.com comes down");
+  await idle();
   store.name = "Web Rename";
   store.nameAt = Date.now() + 50;
   const r1 = await page.evaluate(() => BrandSyncUI.syncNow());
@@ -315,6 +329,7 @@ function handle(body) {
   ok(true, "the name changed last (here) won");
 
   console.log("A big logo from mwakete.com is shrunk to fit");
+  await idle();
   store.logo = await bigPng();
   store.logoAt = Date.now() + 100;
   const r2 = await page.evaluate(() => BrandSyncUI.syncNow());
@@ -332,6 +347,7 @@ function handle(body) {
   ok((await header()).img, "header shows the logo");
 
   console.log("Removing the logo on mwakete.com removes it here");
+  await idle();
   store.logo = "";
   store.logoAt = Date.now() + 200;
   await page.evaluate(() => BrandSyncUI.syncNow());
@@ -350,6 +366,7 @@ function handle(body) {
   ok(true, "mwakete.com no longer has the logo");
 
   console.log("Offline, paused, and the clock");
+  await idle();
   await ctx.setOffline(true);
   const r3 = await page.evaluate(() => BrandSyncUI.syncNow());
   ok(

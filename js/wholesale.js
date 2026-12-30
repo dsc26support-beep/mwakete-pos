@@ -286,9 +286,9 @@ const WholesaleCore = (() => {
     if (blank(raw)) return { ok: true, value: DEFAULT_TAX_RATE };
     const n = Number(raw);
     if (!Number.isFinite(n) || n < 0 || n > 100)
-      return { ok: false, error: "Tax rate must be between 0 and 100." };
+      return { ok: false, error: "VAT rate must be between 0 and 100." };
     if (Math.abs(n * 100 - Math.round(n * 100)) > 1e-6)
-      return { ok: false, error: "Tax rate can have at most 2 decimals." };
+      return { ok: false, error: "VAT rate can have at most 2 decimals." };
     return { ok: true, value: Math.round(n * 100) / 100 };
   }
   // lines: [{price, qty, taxExempt}]. Tax is computed ONCE on the taxable subtotal (round half up, integer cents).
@@ -345,7 +345,7 @@ const WholesaleCore = (() => {
     if (terms) out.terms = terms;
     const tax = String(input.taxNumber ?? "").trim();
     if (tax.length > LIMITS.taxNumber)
-      return { ok: false, error: "Tax number is too long." };
+      return { ok: false, error: "VAT number is too long." };
     if (tax) out.taxNumber = tax;
     return { ok: true, value: out };
   }

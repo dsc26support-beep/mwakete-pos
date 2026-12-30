@@ -331,7 +331,7 @@ test("sales report excludes tax on Wholesale invoices (total is gross, tax is su
     r.byDay.map((x) => x.total),
     [210],
   );
-  assert.match(R.reportHtml(r, "AUD"), /Totals exclude tax/);
+  assert.match(R.reportHtml(r, "AUD"), /Totals exclude VAT/);
 });
 test("sales report handles no data", () => {
   const r = R.salesReport([], []);

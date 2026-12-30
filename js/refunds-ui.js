@@ -41,7 +41,7 @@ const RefundsUI = (() => {
         fmt(r.value.total) +
         " " +
         (sale.currency || "") +
-        (r.value.tax ? " (includes tax " + fmt(r.value.tax) + ")" : "")
+        (r.value.tax ? " (includes VAT " + fmt(r.value.tax) + ")" : "")
       : r.error;
     return r.ok ? r.value : null;
   }

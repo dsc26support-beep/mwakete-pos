@@ -399,6 +399,85 @@ const MwaketeUI = (() => {
     if (published) await runSync({ silent: true });
   }
 
+  /* A product added on this till while the store is connected goes online by itself. Only those: products that were
+   * here before are put online with Publish, so nobody's whole catalogue becomes public unasked. */
+  const wantsNew = async () =>
+    autoConnectWanted() &&
+    (await POSDB.get("settings", "mwaketeAutoPublish"))?.value !== false &&
+    (await CloudUI.ownsProducts());
+  const autoNote = (m) => {
+    const el = $("mwAutoState");
+    if (el) el.textContent = m;
+  };
+  async function publishNew() {
+    if (!ownerSession || syncing || !(await wantsNew())) return;
+    const waiting = (await POSDB.all("products")).filter(
+      (p) => p && p.mwaketeNew && !p.archived && !p.mwaketeProductId,
+    );
+    if (!waiting.length) return autoNote("");
+    // The shop's other tills must know the product before they see it online.
+    if (!(await StockLink.cloudFirst())) return;
+    if (!ownerSession || syncing) return;
+    syncing = true;
+    const done = [];
+    const look = [];
+    try {
+      const same = StockLinkCore.plain;
+      const online = await MwaketeIntegration.listOwnerProducts(
+        ownerSession.ownerToken,
+      );
+      for (const { id } of waiting) {
+        const p = await POSDB.get("products", id);
+        if (!p || p.archived || p.mwaketeProductId || !p.mwaketeNew) continue;
+        if (!(Number(p.price) > 0)) {
+          look.push(p.name + " needs a price");
+          continue;
+        }
+        if (!MwaketeIntegration.marketplaceCategory(p.category)) {
+          look.push(p.name + " needs a category");
+          continue;
+        }
+        if (online.some((m) => same(m.name) === same(p.name))) {
+          look.push(p.name + " is already the name of a product online");
+          continue;
+        }
+        // The request id is the product's own, so a lost answer never lists it twice.
+        const mw = String(
+          (await MwaketeIntegration.createProduct(ownerSession.ownerToken, p)) ||
+            "",
+        );
+        if (!mw) throw new Error("Mwakete did not confirm " + p.name + ".");
+        await POSDB.update("products", id, (cur) => {
+          const next = { ...cur };
+          delete next.mwaketeNew;
+          if (cur.mwaketeProductId) return next; // the stock check found it online first
+          return { ...next, mwaketeProductId: mw };
+        });
+        done.push(p.name);
+        if (MwaketeIntegration.isUploadablePhoto(p.image))
+          await MwaketeIntegration.uploadProductPhoto(
+            ownerSession.ownerToken,
+            mw,
+            p.image,
+          ).catch(() => look.push(p.name + ": the photo was not added"));
+      }
+      autoNote(look.length ? "Not put online yet: " + look.join("; ") + "." : "");
+    } catch (e) {
+      autoNote(
+        "New products will be put online later: " +
+          ((e && e.message) || "mwakete.com could not be reached."),
+      );
+    } finally {
+      syncing = false;
+    }
+    if (done.length)
+      toast(
+        done.length === 1
+          ? done[0] + " is now on your mwakete.com store."
+          : done.length + " new products are now on your mwakete.com store.",
+      );
+  }
+
   // Milestone E-1: a manual reconcile. Pull marketplace catalogue changes DOWN
   // first (so POS name/price match online), then merge stock both ways: what
   // sold online comes off the POS count, what sold in the shop comes off the
@@ -430,7 +509,8 @@ const MwaketeUI = (() => {
                   " not for sale online, or online without a price (press Publish to repair): " +
                   r.missing.slice(0, 3).join(", ") +
                   "."
-                : ""),
+                : "") +
+              StockLink.clashText(),
           );
           if (!silent) toast("Synced with Mwakete.");
           return;
@@ -535,7 +615,8 @@ const MwaketeUI = (() => {
     if (!ownerSession || syncing) return;
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     clearTimeout(autoDebounce);
-    autoDebounce = setTimeout(() => {
+    autoDebounce = setTimeout(async () => {
+      await publishNew().catch(() => {});
       if (ownerSession && !syncing) runSync({ silent: true });
     }, AUTO_DEBOUNCE_MS);
   }
@@ -659,11 +740,22 @@ const MwaketeUI = (() => {
     if (pub) pub.addEventListener("click", onPublish);
     const sync = $("mwSync");
     if (sync) sync.addEventListener("click", onSync);
+    for (const [id, key] of [
+      ["mwAutoAdd", "mwaketeAutoAdd"],
+      ["mwAutoPublish", "mwaketeAutoPublish"],
+    ]) {
+      const box = $(id);
+      box.checked = (await POSDB.get("settings", key))?.value !== false;
+      box.addEventListener("change", async () => {
+        await POSDB.put("settings", { key, value: box.checked });
+        if (box.checked) tick();
+      });
+    }
     startAuto();
   }
 
   // The connected store session, for StockLink. Held in memory only.
   const ownerToken = () => (ownerSession && ownerSession.ownerToken) || "";
-  return { init, render, ownerToken };
+  return { init, render, ownerToken, wantsNew, publishNew, soon: autoSync };
 })();
 if (typeof window !== "undefined") window.MwaketeUI = MwaketeUI;

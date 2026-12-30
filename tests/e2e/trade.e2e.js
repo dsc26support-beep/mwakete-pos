@@ -134,7 +134,7 @@ const eq = (a, b, m) => {
   );
   ok(
     /111\.25/.test(await text("#quoteTotal")) &&
-      /tax 11\.25/.test(await text("#quoteTotal")),
+      /VAT 11\.25/.test(await text("#quoteTotal")),
     "total 111.25: tax only on the taxable rice (90.00 x 12.5%)",
   );
   await page.selectOption("#quoteProduct", "a");

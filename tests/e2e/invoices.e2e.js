@@ -257,14 +257,14 @@ const eq = (a, b, m) => {
     "invoice number is INV-<device code>-0001",
   );
   ok(
-    /Tax no: S-100/.test(inv1) &&
+    /VAT no: S-100/.test(inv1) &&
       /Customer: Moote Trading/.test(inv1) &&
-      /Customer tax no: TX-9/.test(inv1),
+      /Customer VAT no: TX-9/.test(inv1),
     "seller and customer tax numbers shown",
   );
   ok(
     /Salt \(exempt\)/.test(inv1) &&
-      /Tax 12\.5%\s+25\.00/.test(inv1) &&
+      /VAT 12\.5%\s+25\.00/.test(inv1) &&
       /TOTAL AUD\s+235\.00/.test(inv1),
     "tax 12.5% on the taxable 200 only: total 235.00",
   );
@@ -347,7 +347,7 @@ const eq = (a, b, m) => {
   ok(
     /Customer: Walk-in/.test(paid) &&
       /Paid: Cash/.test(paid) &&
-      /Tax 12\.5%\s+0\.00/.test(paid) &&
+      /VAT 12\.5%\s+0\.00/.test(paid) &&
       /TOTAL AUD\s+20\.00/.test(paid),
     "walk-in paid invoice, exempt goods, tax 0.00",
   );
@@ -558,7 +558,7 @@ const eq = (a, b, m) => {
   await page.keyboard.press("Escape");
   await page.click('[data-view="reports"]');
   ok(
-    /Totals exclude tax/.test(await page.locator("#reportBody").innerText()),
+    /Totals exclude VAT/.test(await page.locator("#reportBody").innerText()),
     "reports say totals exclude tax",
   );
 

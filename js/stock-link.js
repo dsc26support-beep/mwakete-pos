@@ -145,7 +145,42 @@ const StockLinkCore = (() => {
     return out;
   }
 
-  return { MAX_CHANGES, listings, prepare, settle, match };
+  const plain = (s) =>
+    String(s || "")
+      .trim()
+      .replace(/\s+/g, " ")
+      .toLowerCase();
+  /* Which of the products match() would create are really new on this till.
+   *   skip   products the shop removed here: they stay away
+   *   pairs  a product here with the same name and price, both the only one: it is the same product, so it is linked
+   *   clash  the same name but another price, or more than one: a person has to look, nothing is added twice */
+  function newOnes(products, list, plan, skip) {
+    const gone = new Set((skip || []).map(String));
+    const taken = new Set(plan.pairs.map(([id]) => id));
+    const here = new Map();
+    for (const p of products || [])
+      if (p && !p.mwaketeProductId && !p.archived && !taken.has(p.id))
+        here.set(plain(p.name), [...(here.get(plain(p.name)) || []), p]);
+    const online = {};
+    for (const m of list)
+      online[plain(m.name)] = (online[plain(m.name)] || 0) + 1;
+    const out = { creates: [], pairs: [], clash: [] };
+    for (const m of plan.creates) {
+      if (gone.has(m.mwaketeVariantId)) continue;
+      const same = here.get(plain(m.name)) || [];
+      if (!same.length) out.creates.push(m);
+      else if (
+        same.length === 1 &&
+        online[plain(m.name)] === 1 &&
+        Number(same[0].price) === m.price
+      )
+        out.pairs.push([same[0].id, m]);
+      else out.clash.push(m.name);
+    }
+    return out;
+  }
+
+  return { MAX_CHANGES, listings, prepare, settle, match, newOnes, plain };
 })();
 
 const StockLink = (() => {
@@ -181,6 +216,41 @@ const StockLink = (() => {
   let lastOk = 0;
   let touched = 0; // last tap or key on this page
   let lastError = "";
+  let clash = []; // online products not added because a product here has the same name
+  let addLater = 0; // when to try again to add new products, after the cloud account could not be asked
+
+  /* Products come from the owner's cloud account on a staff till, so only the owner's (or a till without one) adds them. */
+  const mayAdd = async () =>
+    (await val("mwaketeAutoAdd")) !== false &&
+    (typeof CloudUI === "undefined" || (await CloudUI.ownsProducts()));
+  /* Another till may have added the product already: the cloud account is read before anything is added here,
+   * or the shop would have it twice. */
+  async function cloudFirst() {
+    if (
+      typeof FirebaseBackend === "undefined" ||
+      !FirebaseBackend.isSignedIn() ||
+      !FirebaseBackend.isVerified()
+    )
+      return true;
+    try {
+      for (let i = 0; i < 100 && POSSynchroniser.running; i++)
+        await new Promise((r) => setTimeout(r, 200));
+      if (POSSynchroniser.running) return false;
+      await POSSynchroniser.run();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  /* A product removed on this till is not added again by itself. */
+  async function forget(p) {
+    if (!p || !p.mwaketeProductId || !p.mwaketeVariantId) return;
+    const cur = (await val("mwaketeRemoved")) || [];
+    await POSDB.put("settings", {
+      key: "mwaketeRemoved",
+      value: [...new Set([...cur, String(p.mwaketeVariantId)])].slice(-2000),
+    });
+  }
 
   /* How this till proves who it is: the saved link, else the store account it is connected to. */
   async function source() {
@@ -203,7 +273,11 @@ const StockLink = (() => {
       const timestamp = Date.now();
       const { connectionId, secret, key } = src.link;
       const text = BrandSyncCore.signedText(connectionId, timestamp, payload);
-      const signature = await BrandSyncCore.sign(crypto.subtle, key || secret, text);
+      const signature = await BrandSyncCore.sign(
+        crypto.subtle,
+        key || secret,
+        text,
+      );
       body = {
         action: "posStockSync",
         connectionId,
@@ -272,12 +346,32 @@ const StockLink = (() => {
     const fresh = !res.unchanged;
     if (fresh) cache = { key: src.key, rev: res.rev, items: res.items || [] };
     const out = { added: 0, changed: 0, missing: [] };
-    if (!fresh && !changes.length && !all) return out;
+    const auto = !all && (await mayAdd());
+    const late = auto && addLater && Date.now() > addLater;
+    if (!fresh && !changes.length && !all && !late) return out;
 
     const list = StockLinkCore.listings(cache.items);
     const sent = new Set(changes.map((c) => c.id));
-    const products = await POSDB.all("products");
-    const plan = StockLinkCore.match(products, list, all);
+    if (all) await POSDB.remove("settings", "mwaketeRemoved"); // asked for by hand: everything comes back
+    const removed = (await val("mwaketeRemoved")) || [];
+    let products = await POSDB.all("products");
+    let plan = StockLinkCore.match(products, list, all || auto);
+    let fits = StockLinkCore.newOnes(products, list, plan, removed);
+    if (auto && fits.creates.length + fits.pairs.length) {
+      if (await cloudFirst()) {
+        addLater = 0;
+        products = await POSDB.all("products");
+        plan = StockLinkCore.match(products, list, true);
+        fits = StockLinkCore.newOnes(products, list, plan, removed);
+      } else {
+        addLater = Date.now() + 60000;
+        fits.creates = [];
+        fits.pairs = [];
+      }
+    }
+    plan.creates = fits.creates;
+    plan.pairs.push(...fits.pairs);
+    if (all || auto) clash = fits.clash;
     const I = MwaketeIntegration;
     for (const [id, m] of plan.pairs) {
       await POSDB.update("products", id, (cur) => {
@@ -372,7 +466,12 @@ const StockLink = (() => {
     clearTimeout(timer);
     timer = setTimeout(
       tick,
-      ms || Math.min(300000, (Date.now() - touched < 60000 ? BUSY_MS : EVERY_MS) * 2 ** Math.min(failures, 6)),
+      ms ||
+        Math.min(
+          300000,
+          (Date.now() - touched < 60000 ? BUSY_MS : EVERY_MS) *
+            2 ** Math.min(failures, 6),
+        ),
     );
   }
   function tick() {
@@ -395,9 +494,18 @@ const StockLink = (() => {
         (lastOk
           ? "Shared with mwakete.com and your other tills. Last checked " +
             BrandSyncCore.ago(lastOk) +
-            "."
+            "." +
+            clashText()
           : "Checking mwakete.com\u2026");
   }
+
+  const clashText = () =>
+    clash.length
+      ? " Not added, because a product here has the same name: " +
+        clash.slice(0, 3).join(", ") +
+        (clash.length > 3 ? " and " + (clash.length - 3) + " more" : "") +
+        ". Give both the same barcode to link them."
+      : "";
 
   async function onToggle(e) {
     const on = e.target.checked;
@@ -411,7 +519,10 @@ const StockLink = (() => {
     if (on) return turnOn();
     await POSDB.put("settings", { key: "stockLink", value: false });
     // Sales covered by this link are not sent again by "Send in-store sales".
-    await POSDB.put("settings", { key: "mwaketeHubPushSince", value: Date.now() });
+    await POSDB.put("settings", {
+      key: "mwaketeHubPushSince",
+      value: Date.now(),
+    });
     lastError = "";
     await render();
   }
@@ -449,7 +560,10 @@ const StockLink = (() => {
     }
     document.addEventListener("pos:stock", soon);
     for (const e of ["pointerdown", "keydown"])
-      document.addEventListener(e, () => (touched = Date.now()), { passive: true, capture: true });
+      document.addEventListener(e, () => (touched = Date.now()), {
+        passive: true,
+        capture: true,
+      });
     window.addEventListener("online", soon);
     document.addEventListener(
       "visibilitychange",
@@ -459,7 +573,16 @@ const StockLink = (() => {
     render().catch(() => {});
   }
 
-  return { start, round, render, turnOn, everSupported: () => ls(NEW) === "1" };
+  return {
+    start,
+    round,
+    render,
+    turnOn,
+    forget,
+    clashText,
+    cloudFirst,
+    everSupported: () => ls(NEW) === "1",
+  };
 })();
 if (typeof window !== "undefined") window.StockLink = StockLink;
 if (typeof module !== "undefined") module.exports = StockLinkCore;

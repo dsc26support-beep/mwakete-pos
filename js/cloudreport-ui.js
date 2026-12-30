@@ -12,7 +12,7 @@ const CloudReportUI = (() => {
       : "";
     $("cloudReportBody").innerHTML =
       cap +
-      `<p><strong>${t.sales}</strong> sale(s) · sales <strong>${fmt(t.gross)}</strong> · credit notes −<strong>${fmt(t.refundTotal)}</strong> (${t.refunds}) · <strong>net ${fmt(t.net)}</strong> · tax in sales ${fmt(t.tax)} · average sale ${fmt(t.average)}</p>` +
+      `<p><strong>${t.sales}</strong> sale(s) · sales <strong>${fmt(t.gross)}</strong> · credit notes −<strong>${fmt(t.refundTotal)}</strong> (${t.refunds}) · <strong>net ${fmt(t.net)}</strong> · VAT in sales ${fmt(t.tax)} · average sale ${fmt(t.average)}</p>` +
       "<h3>By person</h3>" +
       (r.byStaff.length
         ? table(

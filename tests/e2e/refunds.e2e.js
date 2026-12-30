@@ -263,7 +263,7 @@ const eq = (a, b, m) => {
   await page.fill('#refundLines [data-line="0"]', "1");
   ok(
     /56\.25/.test(await page.textContent("#refundTotal")) &&
-      /tax 6\.25/.test(await page.textContent("#refundTotal")),
+      /VAT 6\.25/.test(await page.textContent("#refundTotal")),
     "half the invoice, with half the tax",
   );
   await page.click("#refundConfirm");

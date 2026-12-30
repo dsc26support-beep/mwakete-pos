@@ -38,7 +38,7 @@ const QuotesUI = (() => {
       : null;
     $("quoteTotal").textContent =
       t && t.ok
-        ? "Quote total: " + fmt(t.total) + " (tax " + fmt(t.tax) + " included)"
+        ? "Quote total: " + fmt(t.total) + " (VAT " + fmt(t.tax) + " included)"
         : "Quote total: 0.00";
   }
   function renderLines() {

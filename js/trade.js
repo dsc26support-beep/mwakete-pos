@@ -248,7 +248,7 @@ const TradeCore = (() => {
     L.push(
       "-".repeat(WIDTH),
       row("Subtotal", money(q.subtotal)),
-      row("Tax", money(q.tax)),
+      row("VAT", money(q.tax)),
       row("TOTAL " + cur, money(q.total)),
     );
     if (q.note) L.push("Note: " + q.note);

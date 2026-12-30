@@ -218,7 +218,7 @@ test("the quote text shows lines, tax, total, expiry and that it is only an offe
   assert.match(t, /For: Trade Co/);
   assert.match(t, /Valid until:/);
   assert.match(t, /3 x 10\.00\s+30\.00/);
-  assert.match(t, /Tax\s+3\.75/);
+  assert.match(t, /VAT\s+3\.75/);
   assert.match(t, /TOTAL AUD\s+43\.75/);
   assert.match(t, /Note: Delivery included/);
   assert.match(t, /not an invoice/);

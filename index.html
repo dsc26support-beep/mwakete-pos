@@ -137,7 +137,7 @@
             <div class="pack-row"><input name="pack2Name" maxlength="30" placeholder="Name" aria-label="Pack 2 name"><input name="pack2Units" type="number" min="2" step="1" placeholder="Units" aria-label="Pack 2 units"><input name="pack2Price" type="number" min="0" step="0.01" placeholder="Price (optional)" aria-label="Pack 2 price"><input name="pack2Sku" maxlength="80" placeholder="Barcode (optional)" aria-label="Pack 2 barcode"></div>
             <div class="pack-row"><input name="pack3Name" maxlength="30" placeholder="Name" aria-label="Pack 3 name"><input name="pack3Units" type="number" min="2" step="1" placeholder="Units" aria-label="Pack 3 units"><input name="pack3Price" type="number" min="0" step="0.01" placeholder="Price (optional)" aria-label="Pack 3 price"><input name="pack3Sku" maxlength="80" placeholder="Barcode (optional)" aria-label="Pack 3 barcode"></div>
           </fieldset>
-          <label data-feature="tax" class="check hidden"><input type="checkbox" name="taxExempt"> Tax exempt (no tax on this product when invoices are added)</label>
+          <label data-feature="tax" class="check hidden"><input type="checkbox" name="taxExempt"> VAT exempt (no VAT on this product when invoices are added)</label>
           <details id="productMore" class="more-box">
             <summary>More details (optional)</summary>
             <div class="more-grid">
@@ -319,7 +319,7 @@
           <label data-feature="tradeCustomers" class="hidden">Price list (trade)<select name="priceListId" id="customerPriceList"><option value="">Base price</option></select></label>
           <label data-feature="tradeCustomers" class="hidden">Credit limit (trade, optional)<input name="creditLimit" type="number" min="0" step="0.01" placeholder="0.00"></label>
           <label data-feature="tradeCustomers" class="hidden">Payment terms (trade, optional)<input name="terms" maxlength="40" placeholder="e.g. 30 days"></label>
-          <label data-feature="tradeCustomers" class="hidden">Customer tax number (trade, optional)<input name="taxNumber" maxlength="30" placeholder="Optional"></label>
+          <label data-feature="tradeCustomers" class="hidden">Customer VAT number (trade, optional)<input name="taxNumber" maxlength="30" placeholder="Optional"></label>
           <button class="button primary" type="submit">Save customer</button>
         </form>
         <div id="customerList"></div>
@@ -545,6 +545,12 @@
             </div>
           </div>
         </div>
+        <h3>Automatic syncing</h3>
+        <p class="hint">While the POS is open and online, a linked or connected till keeps stock, names, prices and photos in step by itself. If they differ, the ones on mwakete.com are kept.</p>
+        <label class="check"><input id="mwAutoAdd" type="checkbox" checked> Add new products from my online store to this till</label>
+        <label class="check"><input id="mwAutoPublish" type="checkbox" checked> Put products I add on this till on my online store, where customers can see and order them</label>
+        <p class="hint">The second one needs Connect to Mwakete below, a price and a category. Products you added earlier go online only when you press Publish.</p>
+        <p id="mwAutoState" class="muted" role="status"></p>
         <h3>Import or publish products</h3>
         <p>Status: <strong id="mwStatus">Not connected</strong></p>
         <p class="hint">Uses your cloud account to open your store on mwakete.com, so you can copy products in or out.</p>
@@ -571,12 +577,12 @@
             <p class="hint">For 58 mm and 80 mm ESC/POS printers. If a Bluetooth printer is not in the first list, pair it in the phone's settings and use the last button.</p>
       </details>
       <details class="panel setup-sec hidden" id="taxPanel" data-feature="tax">
-        <summary><h2>Tax</h2><span class="setup-status"></span></summary>
-        <p class="muted">Used on Wholesale invoices and quotes. Prices are entered before tax. Default 12.5%.</p>
+        <summary><h2>VAT</h2><span class="setup-status"></span></summary>
+        <p class="muted">Used on Wholesale invoices and quotes. Prices are entered before VAT. Default 12.5%.</p>
         <form id="taxForm" class="settings-form">
-          <label>Tax rate (%)<input name="taxRate" type="number" min="0" max="100" step="0.01" value="12.5" required></label>
-          <label>Your tax registration number (optional)<input name="taxNumber" maxlength="30" placeholder="Optional"></label>
-          <button class="button primary" type="submit">Save tax settings</button>
+          <label>VAT rate (%)<input name="taxRate" type="number" min="0" max="100" step="0.01" value="12.5" required></label>
+          <label>Your VAT registration number (optional)<input name="taxNumber" maxlength="30" placeholder="Optional"></label>
+          <button class="button primary" type="submit">Save VAT settings</button>
         </form>
       </details>
       <details class="panel setup-sec" id="securityPanel">
@@ -602,7 +608,10 @@
           <p id="approvalState" class="hint" role="status"></p>
           <div class="row-actions"><button class="button primary" type="submit">Save approval settings</button><button class="button secondary" type="button" id="approvalClear">Remove approval PIN</button></div>
         </form>
-        <h3>Activity log</h3>
+      </details>
+      <details class="panel setup-sec" id="auditPanel">
+        <summary><h2>Activity log</h2><span class="setup-status"></span></summary>
+        <p class="hint">What was done on this device, and when: sales, refunds, price changes, sign-ins and settings.</p>
         <div class="filter-row" role="search"><input id="auditText" type="search" placeholder="Search the log" aria-label="Search the activity log"><select id="auditAction" aria-label="Type"><option value="">All activity</option></select></div>
         <p id="auditState" class="hint" role="status"></p>
         <p id="auditCloudState" class="hint" role="status"></p>
@@ -874,6 +883,7 @@
     <div class="more-sheet-head"><strong>More</strong><button id="moreClose" class="text-button" type="button">Close</button></div>
     <div id="moreList" class="more-list"></div>
   </div>
+  <script src="./js/busy.js"></script>
   <script src="./js/db.js"></script>
   <script src="./js/marketplace-categories.js"></script>
   <script src="./js/category-suggest.js"></script>

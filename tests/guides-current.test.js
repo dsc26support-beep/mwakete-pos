@@ -121,7 +121,7 @@ const NAMES = {
   ],
   "g-invoices": [
     "On account (invoice)",
-    "Tax exempt",
+    "VAT exempt",
     "Delivery note",
     "Accounts",
     "Save payment",
@@ -155,6 +155,7 @@ const NAMES = {
     "Link this till",
     "Share stock",
     "Connect to Mwakete",
+    "Automatic syncing",
     "Unlink",
     "Add a till",
   ],

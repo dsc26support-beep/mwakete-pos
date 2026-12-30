@@ -29,6 +29,7 @@ const PageLinks = (() => {
     ["setup:advancedPanel", plain("Advanced: Google connection")],
     ["setup:supportPanel", plain("Diagnostics for support")],
     ["setup:securityPanel", plain("This device and screen lock")],
+    ["setup:auditPanel", plain("Activity log")],
     ["setup:syncPanel", plain("Sync history")],
     ["setup:printerPanel", plain("Receipt printer")],
     ["setup:installPanel", plain("Install the app(?= in Business setup)")],
@@ -38,7 +39,7 @@ const PageLinks = (() => {
     ["setup:mwaketePanel", plain("your Mwakete store")],
     ["setup:cloudPanel", plain("Cloud account|(?:a|your) cloud account")],
     ["setup:backupPanel", led("Backup")],
-    ["setup:taxPanel", led("Tax")],
+    ["setup:taxPanel", led("VAT")],
     ["view:sale", plain("Quick sale")],
     ["view:sales", plain("Sales history")],
     ["view:pricelists", plain("Price lists")],
@@ -172,6 +173,10 @@ const PageLinks = (() => {
         title + " is in " + names(has) + ". You can change that here.",
       );
     }
+    if (kind === "setup" && getComputedStyle(target).display === "none")
+      return toast(
+        "On a phone or tablet, use the App Install tab at the edge of the screen.",
+      );
     if (kind === "setup") return SetupUI.open(id);
     target.click();
     window.scrollTo(0, 0);
