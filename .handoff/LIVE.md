@@ -1,19 +1,19 @@
 # handoff: till-ux-fixes (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-30 09:40 UTC
+generated: 2026-12-30 10:00 UTC
 goal: Till fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. PR 48 (draft, v62): TAX section wording + VAT starts at 0% (owner chose). A till with VAT invoices but no saved rate keeps the newest invoice's rate (WholesaleCore.rateInUse), so nothing drops silently. Rate is per device: a new till of a VAT-adding shop must set it. Merge ONLY on owner's yes. PR 47 live (v61).
+1. PR 48 merged on owner's word, live v62. No open build work. VAT starts at 0% (owner); a till with VAT invoices but no saved rate keeps the newest invoice's rate (WholesaleCore.rateInUse). Rate is per device: a new till of a VAT-adding shop must set it. Connect to Mwakete paused until 2 Jan 2027 (reminder set in the old session); need the red text.
 2. Order for owner: verify email FIRST (sync card said it is unverified; Mwakete refuses that too), retry Connect, change key only if red text says "Sign-in failed - please try again". Key theory (from marketplace repo simple-kiri-shop, FirebaseAuth.gs): its server calls accounts:lookup with FIREBASE_API_KEY = POS web key, which is referrer-locked. Probed: 403 without referer, normal answer with it. OWNER must make a 2nd key (Identity Toolkit only, no website restriction) and set that Script Property. Not confirmed which key is set there.
    firestore.rules: owner said published + Teremo syncing, then pasted the OLD text (no 'teremo' in validPayLine, else identical) asking if it is new. Unknown: their Step 3 backup, or what is live. Asked them to search 'teremo' on the Firebase page; fix = that one line, Publish. Merge deploys Hosting only.
 3. Verification link: owner skipped the question, symptom unknown; ask what the page says. Page itself loads.
 4. Credit: owner to try Wholesale "On account" with made-up customers first. Loyalty/discounts: not built, plan first.
 
 ## state
-- live: v53 to v61 (PRs 36, 37, 39, 41, 42, 43, 44, 45, 47): split payment, safe Remove, Add form + suggested category, customer box, price lists, 35 guides, shop name in header, packs in Edit, setup drop-downs, support section, one-tap EFTPOS/bank/M-PAiSA/Teremo, Connect linking by code, Send Email, App Install tab, AUD only, page links, staff code messages, Activity log section, VAT, auto products, loading dots
-- open: PR 48; branch claude/fervent-keller-xiys7z
+- live: v53 to v62 (PRs 36, 37, 39, 41, 42, 43, 44, 45, 47, 48): split payment, safe Remove, Add form + suggested category, customer box, price lists, 35 guides, shop name in header, packs in Edit, setup drop-downs, support section, one-tap EFTPOS/bank/M-PAiSA/Teremo, Connect linking by code, Send Email, App Install tab, AUD only, page links, staff code messages, Activity log section, VAT, auto products, loading dots, TAX section wording, VAT starts at 0%
+- open: none; branch claude/fervent-keller-xiys7z restarted from main. The 20261230-0910 handoff is older than this one
 
 ## decisions
 - Setup: store open, rest closed; one Mwakete section; Google box under Advanced (owner chose all three).
