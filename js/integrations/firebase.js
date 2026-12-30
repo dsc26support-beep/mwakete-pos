@@ -585,6 +585,23 @@ const FirebaseBackend = (() => {
   const validId = (s) =>
     typeof s === "string" && /^[A-Za-z0-9_-]{10,128}$/.test(s);
 
+  // A code pasted from a message can carry spaces or a line break.
+  const tidyCode = (s) => String(s || "").replace(/\s+/g, "");
+  /* What is wrong with a typed code, or "". kind: "staff" | "business" */
+  function codeProblem(code, kind) {
+    if (validId(code)) return "";
+    const where =
+      kind === "staff"
+        ? "On the staff member's own device, signed in to their own account, open Business setup, Cloud account, and tap Copy next to Your staff code."
+        : "On the owner's device, open Business setup, Cloud account, and tap Copy next to Your business code.";
+    const what = /@/.test(code)
+      ? "That is an email address, not a " + kind + " code. "
+      : "That is not a " +
+        kind +
+        " code. It is a long code of letters and numbers that the app makes; you cannot choose it. ";
+    return what + where;
+  }
+
   async function ensureBusiness(info) {
     const { doc, getDoc, setDoc } = sdk.fsMod;
     const ref = doc(db, "businesses", user.uid);
@@ -716,9 +733,9 @@ const FirebaseBackend = (() => {
     // Cashier device: confirm the owner added this account as active staff, then use their business.
     async joinBusiness(code) {
       needUser();
-      const c = String(code || "").trim();
-      if (!validId(c))
-        throw new Error("That business code does not look right.");
+      const c = tidyCode(code);
+      const wrong = codeProblem(c, "business");
+      if (wrong) throw new Error(wrong);
       if (c === user.uid) throw new Error("That is your own account's code.");
       const { doc, getDoc } = sdk.fsMod;
       let snap;
@@ -783,10 +800,13 @@ const FirebaseBackend = (() => {
       needUser();
       if (role() !== "owner")
         throw new Error("Only the owner can manage staff.");
-      const id = String(staffUid || "").trim();
-      if (!validId(id)) throw new Error("That staff code does not look right.");
+      const id = tidyCode(staffUid);
+      const wrong = codeProblem(id, "staff");
+      if (wrong) throw new Error(wrong);
       if (id === user.uid)
-        throw new Error("You are the owner. Staff need their own account.");
+        throw new Error(
+          "That is your own code. The staff member needs their own account, and sends you the code from it.",
+        );
       const n = String(name || "").trim();
       if (!n || n.length > 100)
         throw new Error(
@@ -814,7 +834,7 @@ const FirebaseBackend = (() => {
       if (!user.emailVerified)
         throw Object.assign(
           new Error(
-            "Verify your email to sync. Open Business setup → Cloud account.",
+            "Send verification email to " + (user.email || "your email"),
           ),
           { noBackoff: true },
         );
@@ -852,6 +872,8 @@ const FirebaseBackend = (() => {
       computeBalance,
       syncWith,
       friendlyAuthError,
+      codeProblem,
+      tidyCode,
       mergeProducts,
       productToCloud,
       isDirty,

@@ -58,6 +58,26 @@ test("signIn: posts firebaseSignIn with the id token, returns the customer token
   assert.equal(r.customerToken, "ct1");
 });
 
+test("linking an existing account: the code goes back together with the link token", async () => {
+  const h = harness({
+    firebaseSignIn: { ok: true, linkRequired: true, provider: "firebase", providerLinkToken: "lt1", email: "a@b.co", sentTo: "a***@b.co" },
+    loginCustomer: { ok: true, pendingToken: "code1", sentTo: "a***@b.co" },
+    verifyCustomerLogin: { ok: true, token: "ct2", linked: "firebase" },
+  });
+  const si = await M.signIn("idtok", opts(h));
+  assert.equal(si.email, "a@b.co");
+  const sent = await M.requestLinkCode(si.email, opts(h));
+  assert.deepEqual(sent, { codeToken: "code1", sentTo: "a***@b.co" });
+  const r = await M.confirmLink(sent.codeToken, "123456", si.providerLinkToken, opts(h));
+  assert.equal(r.customerToken, "ct2");
+  assert.deepEqual(h.calls[2].body, {
+    action: "verifyCustomerLogin",
+    token: "code1",
+    code: "123456",
+    providerLinkToken: "lt1",
+  });
+});
+
 test("signIn: an empty token refuses before any network call", async () => {
   const h = harness({});
   await assert.rejects(() => M.signIn("", opts(h)));

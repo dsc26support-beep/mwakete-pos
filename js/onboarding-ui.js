@@ -25,7 +25,6 @@ const OnboardingUI = (() => {
     const f = e.currentTarget.elements; // read before awaiting
     const answer = {
       businessName: f.businessName.value,
-      currency: f.currency.value,
       edition: f.edition.value,
       deviceName: f.deviceName.value,
       methods: O.METHODS.filter((m) => f["m_" + m] && f["m_" + m].checked),

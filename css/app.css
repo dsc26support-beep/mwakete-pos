@@ -215,3 +215,24 @@
 #supportPanel .row-actions{flex-wrap:wrap}
 #supportPanel a.button,.mail-choices a.button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 #diagText{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
+#mwReason.mw-problem{padding:10px 12px;border-radius:10px;background:#fdecec;color:#8a1c1c;font-weight:600}
+#syncDetail{overflow-wrap:anywhere}
+
+/* "App Install" tab on phones and tablets: the one on mwakete.com, with a white background. It floats on the right edge while
+ * the page scrolls. Its z-index is below the bottom bar, the cart, the menus and every dialog, so it never covers them. */
+.install-tab{position:fixed;top:var(--install-top,222px);right:0;z-index:29;display:flex;flex-direction:column;align-items:center;border:2px solid #fcd116;border-right-width:0;border-radius:10px 0 0 10px;background:#fff}
+.install-tab.hidden{display:none}
+.install-tab button{border:0;background:none;color:#332d63;font:700 13.6px 'DM Sans',sans-serif;letter-spacing:.02em;cursor:pointer}
+#installTabGo{min-width:36px;padding:.9em .45em .3em}
+#installTabGo span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
+#installTabHide{width:36px;height:34px;font-size:18px;line-height:1}
+.install-hint{position:fixed;top:var(--install-top,222px);right:48px;z-index:29;max-width:min(18rem,calc(100vw - 64px));margin:0;padding:10px 14px;border-radius:12px;background:#0b1a33;color:#fff;font-size:14px;line-height:1.4;box-shadow:0 6px 20px #0005}
+.install-hint.hidden{display:none}
+@media(min-width:1025px){.install-tab,.install-hint{display:none}}
+.fixed-setting{margin:0}
+.fixed-setting strong{display:block;margin-top:4px;color:var(--ink)}
+
+/* The name of another page, in a helper text or guide. */
+.page-link{color:#0b5cd5;text-decoration:underline;text-underline-offset:2px}
+.back-guide{position:sticky;top:8px;z-index:28;display:block;max-width:100%;margin:0 0 14px;padding:10px 14px;border:1px solid #0b5cd5;border-radius:10px;background:#fff;color:#0b5cd5;font:700 14px 'DM Sans',sans-serif;text-align:left;cursor:pointer;box-shadow:0 6px 18px #10295622}
+.back-guide.hidden{display:none}

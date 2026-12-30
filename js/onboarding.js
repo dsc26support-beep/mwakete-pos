@@ -1,6 +1,7 @@
 /* OnboardingCore — first-run set-up: business name, currency, edition, accepted payment methods, device name.
  * Pure: validates the answers and says which settings to write. No DOM, no storage. Unit tested in Node. */
 (function (root) {
+  const CURRENCY = "AUD"; // the only currency: Australian Dollars
   const EDITIONS = ["counter", "retail", "wholesale"];
   const METHODS = ["cash", "eftpos", "internet_banking", "mpaisa", "teremo"];
   const clean = (s, n) =>
@@ -12,12 +13,6 @@
   function validate(input) {
     const name = clean(input.businessName, 100);
     if (!name) return { ok: false, error: "Enter your business name." };
-    const currency = clean(input.currency, 8).toUpperCase();
-    if (!/^[A-Z]{3}$/.test(currency))
-      return {
-        ok: false,
-        error: "Enter a 3-letter currency code, for example AUD.",
-      };
     const edition = EDITIONS.includes(input.edition) ? input.edition : null;
     if (!edition)
       return { ok: false, error: "Choose Counter, Retail or Wholesale." };
@@ -33,7 +28,7 @@
       ok: true,
       value: {
         businessName: name,
-        currency,
+        currency: CURRENCY,
         edition,
         methods,
         deviceName: device,
@@ -68,6 +63,7 @@
   const api = {
     EDITIONS,
     METHODS,
+    CURRENCY,
     validate,
     toSettings,
     needed,

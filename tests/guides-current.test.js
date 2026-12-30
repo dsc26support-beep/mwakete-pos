@@ -29,7 +29,7 @@ const NAMES = {
     "Choose a picture",
   ],
   "g-tiers": ["Counter", "Retail", "Wholesale"],
-  "g-install": ["Install Mwakete POS?", "Install the app"],
+  "g-install": ["App Install", "Install Mwakete POS?", "Install the app"],
   "g-add-products": [
     "More details",
     "Barcode / SKU",
@@ -133,6 +133,7 @@ const NAMES = {
   "g-sync": [
     "Your sales are saved on this device only",
     "Set Up Now",
+    "Send Email",
     "Sync now",
     "Sync needs attention",
     "Sync history",

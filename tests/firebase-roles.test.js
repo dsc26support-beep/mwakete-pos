@@ -513,3 +513,23 @@ test("a Teremo sale refused by older cloud rules waits, with its credit note; ot
   assert.ok(b.acceptedIds.includes("t1"));
   assert.deepEqual(b.acceptedExtra.refunds, ["r1", "r2"]);
 });
+
+test("a wrong staff or business code is explained, with where to find the right one", () => {
+  const { codeProblem, tidyCode } = FB._test;
+  const real = "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9v";
+  assert.equal(codeProblem(real, "staff"), "");
+  assert.equal(
+    codeProblem(tidyCode(" aB3dE5fG7hJ9kL\n1mN3pQ5rS7tU9v "), "staff"),
+    "",
+  );
+  assert.match(
+    codeProblem("sam@example.com", "staff"),
+    /email address, not a staff code/,
+  );
+  for (const c of ["", "1234", "Sam"])
+    assert.match(codeProblem(c, "staff"), /own device.*Your staff code/, c);
+  assert.match(
+    codeProblem("SHOP1", "business"),
+    /owner's device.*Your business code/,
+  );
+});

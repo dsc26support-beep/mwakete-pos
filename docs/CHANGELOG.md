@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-30 (staff codes explained)
+- A wrong staff or business code now says what is wrong (an email, a made-up code, your own code) and where to find the right one. The message stays under the form. Spaces and line breaks in a pasted code are ignored.
+
+## 2026-12-30 (page names are links)
+- In helper texts, messages and Help guides, the name of another page is a link to it: once in each sentence, on the page's name. A page the business type does not have opens Business type and says which types have it. mwakete.com opens in a new tab.
+- After a link in a guide, a "Back to guide" button returns to the same place in it.
+- Not linked: the short pop-up messages at the bottom, buttons, form labels, dialogs, and the guide cards' subtitles (the card itself is a button).
+
+## 2026-12-30 (AUD only)
+- The currency is always AUD, Australian Dollars. It is shown in Business setup and the first set-up, and can no longer be typed. A till with another code changes to AUD when it next starts. Prices are not converted, and sales already made keep the code they were made with.
+
+## 2026-12-30 (App Install tab on phones and tablets)
+- Phones and tablets show the "App Install" tab from mwakete.com on the right edge of every screen, with a white background. It replaces the pop-up there, so nothing covers a sale. It stays until the app is installed; the small x hides it for that visit. Computers keep the pop-up.
+- Where the browser cannot install with one tap (iPhone, iPad), it shows the steps beside the tab.
+
+## 2026-12-30 (sync card: send the verification email)
+- While the signed-in email is not verified, the button on the sync card says "Send Email" and the text "Send verification email to (your email)". It sends the email, or starts syncing if the email was verified in the meantime. Not more than one email a minute.
+
+## 2026-12-30 (Connect to Mwakete: linking an account, and a reason you can find)
+- If the email already has a Mwakete account, the POS now emails a code and links the account when the code is typed in. Before, it said to sign in on mwakete.com, which never made the link.
+- The reason for a failure is in red right under the button, and in the message at the bottom.
+- A lost or expired code no longer blocks the screen: tap Connect to Mwakete again.
+- Found, and to be fixed in mwakete.com's settings: its server uses the POS web key, which Google refuses from a server. See Troubleshooting.
+
 ## 2026-12-30 (support section, and an email button that always works)
 - "Email support" did nothing on a device with no email app set up. It now asks: open the email app, open Gmail in the browser, or copy the address or message. The same for the email link and saved reports on the Help page.
 - "Diagnostics for support" is its own section in Business setup, under Business type, with email, Messenger and phone. Its heading shows how many problems the app noted in the last 7 days. "Backup and support" is now "Backup".

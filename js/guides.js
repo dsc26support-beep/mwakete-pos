@@ -58,11 +58,11 @@ const GuidesCore = (() => {
       title: "Set up your business",
       subtitle: "Name, currency, logo and payment methods",
       description:
-        "First set-up, business name, currency code, logo, payment methods, cash rounding, stock warning.",
+        "First set-up, business name, currency, AUD, Australian Dollars, logo, payment methods, cash rounding, stock warning.",
       steps: [
-        "The first time you open the POS, a card on Quick sale offers to set up your shop. It asks for your business name, currency, business type, the payments you accept and a name for this device.",
+        "The first time you open the POS, a card on Quick sale offers to set up your shop. It asks for your business name, business type, the payments you accept and a name for this device.",
         "To change things later, open Business setup.",
-        "Business setup is a list of drop-downs: tap a heading to open or close it. Under Your store, enter your business name and currency code (for example AUD), then tap Save settings. If there is no name yet, tap Add your business name at the top of the screen.",
+        "Business setup is a list of drop-downs: tap a heading to open or close it. Under Your store, enter your business name, then tap Save settings. The currency is always AUD, Australian Dollars. If there is no name yet, tap Add your business name at the top of the screen.",
         "There, under Store logo, tap Choose a picture. Your name and logo show at the top of the screen and on receipts.",
         "Choose what happens when a sale needs more than the stock you have: warn, or do not allow the sale.",
         "Choose whether cash is rounded to the nearest 5 or 10 cents.",
@@ -94,8 +94,9 @@ const GuidesCore = (() => {
       description:
         "Install, home screen, iPhone, Android, computer, update, new version.",
       steps: [
-        "Open the POS in your browser while online. A pop-up asks “Install Mwakete POS?”. Tap Install. You can also use Install the app in Business setup.",
-        "On an iPhone or iPad, tap the browser's Share button, then Add to Home Screen.",
+        "Open the POS in your browser while online. On a phone or tablet, tap App Install on the right edge of the screen. The small x hides it until you open the POS again.",
+        "On a computer, a pop-up asks “Install Mwakete POS?”. Tap Install. You can also use Install the app in Business setup.",
+        "On an iPhone or iPad, App Install shows the steps: tap the browser's Share button, then Add to Home Screen.",
         "Updates download by themselves. You are asked before the screen reloads, so a sale in progress is not interrupted.",
         "If something in these guides is not on your screen, go online, close the app and open it again to get the latest version.",
       ],
@@ -454,6 +455,7 @@ const GuidesCore = (() => {
       steps: [
         "Sync copies your sales to your cloud account. If you have no cloud account, sales stay safely on this device but nowhere else.",
         "If you see “Your sales are saved on this device only”, tap Set Up Now to create a cloud account.",
+        "If the button says Send Email, your email is not verified yet. Tap it, open the link we send you, and come back: syncing starts by itself.",
         "Tap Sync now to send waiting sales. A sale becomes Synced only after the server confirms it.",
         "If sync fails, nothing is lost. The sales stay pending and the app tries again by itself.",
         "If it says Teremo sales are waiting, the business owner must publish the newest cloud rules in Firebase first. The sales are safe on the device and go through by themselves after that.",
@@ -475,7 +477,7 @@ const GuidesCore = (() => {
         "Go online, open Business setup and tap Cloud account. Or tap Set Up Now in the sync message.",
         "Type your email and a new password of at least 8 characters. Do not use your email's own password. Tap Create account.",
         "Open the link sent to your email, then come back to the POS. If it still asks, tap I have verified. Nothing syncs until your email is verified.",
-        "No email? Look in spam or junk, then tap Send the email again. Only the newest email works. If the page says the link was already used, tap I have verified: it may have worked.",
+        "No email? Look in spam or junk, then tap Send Email in the sync message at the top, or Send the email again. Only the newest email works. If the page says the link was already used, tap I have verified: it may have worked.",
         "Your sales, refunds, payments, shifts, stock changes and products are now copied to your private account whenever you are online.",
         "Regular customers, price list names, cost prices and pictures are not included. Trade customers you invoice are, without their phone or email. Download a backup file for the rest.",
         "Forgot the password? Type your email and tap Forgot password.",
@@ -505,7 +507,7 @@ const GuidesCore = (() => {
         "Staff, cashier, manager, inventory, auditor, role, business code, staff code, join, remove access.",
       steps: [
         "You need a cloud account first. Each staff member creates their own account on their device and verifies their email.",
-        "They copy their staff code from Business setup, Cloud account, and send it to you.",
+        "They tap Copy next to Your staff code in Business setup, Cloud account, and send it to you. The app makes this long code: it is not a name, an email or a code you choose.",
         "In your Cloud account section, enter their staff code and name, choose a role and tap Add staff member. Send them your business code.",
         "They type your business code and tap Join business.",
         "Cashier: sells and refunds, and sees only their own sales. Manager: also manages products, stock and orders, and sees every sale. Inventory staff: products and stock, no selling. Auditor: reads everything, changes nothing.",
@@ -526,7 +528,7 @@ const GuidesCore = (() => {
         "Check your online stock first. With Share stock on, products with the same barcode take the online count.",
         "After that, a sale here lowers your online stock, and online orders lower the stock here, while the POS is open and online. Link each till.",
         "If names or logos differ when you link, the ones on mwakete.com are used.",
-        "To copy products in or out, use Connect to Mwakete in the same section. Sign in to your cloud account first, with the same email as your store. If it cannot connect, the reason is shown under the heading. You can then import your online catalogue or publish your products.",
+        "To copy products in or out, use Connect to Mwakete in the same section. Sign in to your cloud account first, with the same email as your store. The first time, Mwakete may email you a code to link your account: type it in the box. If it cannot connect, the reason is shown in red under the button. You can then import your online catalogue or publish your products.",
         "Customers and staff are never shared. Tap Unlink to stop. If a till is lost, remove it on mwakete.com.",
       ],
     },

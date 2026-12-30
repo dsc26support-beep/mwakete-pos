@@ -28,7 +28,6 @@ async function refresh() {
   const settings = await POSDB.all("settings");
   const map = Object.fromEntries(settings.map((x) => [x.key, x.value]));
   $("settingsForm").elements.businessName.value = map.businessName || "";
-  $("settingsForm").elements.currency.value = map.currency || "AUD";
   $("settingsForm").elements.apiUrl.value = map.apiUrl || "";
   $("settingsForm").elements.mwaketeHubPush.checked = !!map.mwaketeHubPush;
   $("settingsForm").elements.cashRounding.value = String(map.cashRounding || 0);
@@ -384,7 +383,7 @@ async function doCheckout() {
     sale = {
       id: uid(),
       createdAt: Date.now(),
-      currency: (await POSDB.get("settings", "currency"))?.value || "AUD",
+      currency: OnboardingCore.CURRENCY,
       items: cart.map((x) => ({
         productId: x.productId || x.id,
         name: x.name,
@@ -457,7 +456,7 @@ $("settingsForm").addEventListener("submit", async (e) => {
   if (window.BrandUI) await BrandUI.render();
   await POSDB.put("settings", {
     key: "currency",
-    value: String(f.get("currency")).trim().toUpperCase(),
+    value: OnboardingCore.CURRENCY,
   });
   const guard = f.get("stockGuard") === "block" ? "block" : "warn";
   await POSDB.put("settings", { key: "stockGuard", value: guard });
@@ -504,6 +503,7 @@ $("settingsForm").addEventListener("submit", async (e) => {
   toast("Settings saved.");
 });
 $("syncNow").addEventListener("click", async () => {
+  if (CloudUI.needsVerify()) return CloudUI.sendVerify();
   try {
     await POSSynchroniser.run();
   } catch (e) {
@@ -534,6 +534,14 @@ window.addEventListener("offline", connection);
     MarketplaceCategories.refresh()
       .then(() => renderProductTable())
       .catch(() => {});
+  // Always AUD, also on a till set up (or restored from a backup) with another code. Past records keep what they say.
+  if (
+    (await POSDB.get("settings", "currency"))?.value !== OnboardingCore.CURRENCY
+  )
+    await POSDB.put("settings", {
+      key: "currency",
+      value: OnboardingCore.CURRENCY,
+    });
   if (window.SetupUI) await SetupUI.clearWrongAddress();
   // The edition is read first, so the right screens show from the first moment (also after an offline reload).
   await TierUI.init();
@@ -570,6 +578,7 @@ window.addEventListener("offline", connection);
   await PurchasingUI.init();
   SupportMail.init();
   await HelpCentre.init();
+  PageLinks.init();
   await CloudUI.init();
   await restoreDraft();
   connection();

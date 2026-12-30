@@ -37,6 +37,7 @@
       <button class="tab" data-view="help"><svg class="tab-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Help &amp; guides</button>
     </nav>
     <div class="main-col">
+    <button id="backToGuide" class="back-guide hidden" type="button">← Back to guide: <span id="backToGuideName"></span></button>
     <section class="welcome">
       <div><p class="eyebrow">YOUR BUSINESS, YOUR CONTROL</p><h1 id="pageHeading">Simple sales. Even offline.</h1><p>Run your counter, track stock and keep selling when the internet drops.</p></div>
       <div class="sync-card"><span class="sync-icon">↻</span><div><strong id="syncStatus">Ready to work</strong><small id="syncDetail">Your sales are saved on this device.</small><small id="pendingCount" role="status"></small></div><button id="syncNow" class="button secondary">Sync now</button></div>
@@ -422,7 +423,7 @@
         </div>
         <form id="settingsForm" class="settings-form">
           <label>Business name<input name="businessName" maxlength="100" placeholder="Your business name" required></label>
-          <label>Currency code<input name="currency" maxlength="8" value="AUD" required></label>
+          <p class="fixed-setting">Currency <strong>AUD, Australian Dollars</strong></p>
           <label>When a sale needs more than the stock on this device<select name="stockGuard"><option value="warn">Warn, but allow the sale</option><option value="block">Do not allow the sale</option></select></label>
           <label>Round cash payments to the nearest<select name="cashRounding"><option value="0">No rounding</option><option value="0.05">5 cents</option><option value="0.1">10 cents</option></select></label>
           <fieldset class="packs-box"><legend>Payments you accept (cash is always on)</legend>
@@ -484,6 +485,8 @@
               <label>Staff code<input name="staffCode" maxlength="128" autocomplete="off" required></label>
               <label>Name<input name="staffName" maxlength="100" required></label>
               <label>Role<select name="staffRole"><option value="cashier">Cashier</option><option value="manager">Manager</option><option value="inventory">Inventory staff</option><option value="auditor">Auditor (read only)</option></select></label>
+              <p class="hint">The staff code is on the staff member's own device, in the same section as this one, after they sign in with their own account. It is not their name or email.</p>
+              <p id="staffError" class="form-error" role="alert"></p>
               <button class="button primary" type="submit">Add staff member</button>
             </form>
             <div id="staffList"></div>
@@ -493,6 +496,7 @@
             <p class="muted">Your staff code: <code id="cloudMyCode"></code> <button class="text-button" type="button" id="cloudCopyMine">Copy</button></p>
             <form id="joinForm" class="settings-form">
               <label>Business code from the owner<input name="bizCode" maxlength="128" autocomplete="off" required></label>
+              <p id="joinError" class="form-error" role="alert"></p>
               <button class="button secondary" type="submit">Join business</button>
             </form>
           </div>
@@ -543,10 +547,10 @@
         </div>
         <h3>Import or publish products</h3>
         <p>Status: <strong id="mwStatus">Not connected</strong></p>
-        <p id="mwReason" class="muted"></p>
         <p class="hint">Uses your cloud account to open your store on mwakete.com, so you can copy products in or out.</p>
         <ul id="mwNeeds" class="hint"></ul>
         <div class="row-actions"><button id="mwConnect" class="button primary" type="button" disabled>Connect to Mwakete</button><button id="mwDisconnect" class="button secondary" type="button" disabled>Disconnect</button></div>
+        <p id="mwReason" class="muted" role="status"></p>
         <div id="mwTwoFA" class="row-actions hidden"><input id="mwCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Email code" aria-label="One-time code from your email"><button id="mwVerify" class="button primary" type="button">Verify code</button></div>
         <div id="mwImportRow" class="row-actions hidden"><button id="mwImport" class="button secondary" type="button">Import my online catalogue</button><span id="mwImportStatus" class="muted" aria-live="polite"></span></div>
         <div id="mwPublishRow" class="row-actions hidden"><button id="mwPublish" class="button secondary" type="button">Publish my products to Mwakete</button><span id="mwPublishStatus" class="muted" aria-live="polite"></span></div>
@@ -731,7 +735,7 @@
       <h3 id="onboardTitle">Set up your shop</h3>
       <form id="onboardForm" class="settings-form">
         <label>Business name<input name="businessName" maxlength="100" required autocomplete="organization"></label>
-        <label>Currency (3 letters)<input name="currency" maxlength="3" value="AUD" required></label>
+        <p class="fixed-setting">Currency <strong>AUD, Australian Dollars</strong></p>
         <label>Edition<select name="edition"><option value="counter">Counter: simple selling (micro shop)</option><option value="retail" selected>Retail: receipts, customers, reports</option><option value="wholesale">Wholesale: invoices, trade customers, quotes</option></select></label>
         <fieldset class="packs-box"><legend>Payments you accept (cash is always on)</legend>
           <label class="check"><input type="checkbox" name="m_eftpos" checked> EFTPOS / card</label>
@@ -745,6 +749,11 @@
       </form>
     </div>
   </div>
+  <div id="installTab" class="install-tab hidden">
+    <button type="button" id="installTabGo"><span>App Install</span></button>
+    <button type="button" id="installTabHide" aria-label="Hide App Install">×</button>
+  </div>
+  <p id="installHint" class="install-hint hidden" role="status"></p>
   <div id="installPopup" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="installPopupTitle">
     <div class="modal-card">
       <h2 id="installPopupTitle">Install Mwakete POS?</h2>
@@ -933,6 +942,7 @@
   <script src="./js/guides.js"></script>
   <script src="./js/support-mail.js"></script>
   <script src="./js/help.js"></script>
+  <script src="./js/page-links.js"></script>
   <script src="./js/a11y.js"></script>
   <script src="./js/app.js"></script>
   <script src="./js/shell-ui.js"></script>

@@ -72,11 +72,14 @@ const eq = (a, b, m) => {
   let answer = { ok: false, error: "This account could not be found." };
   const calls = [];
   await page.route("https://script.google.com/**", (r) => {
-    calls.push(JSON.parse(r.request().postData() || "{}"));
+    const body = JSON.parse(r.request().postData() || "{}");
+    calls.push(body);
     return r.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(answer),
+      body: JSON.stringify(
+        typeof answer === "function" ? answer(body) : answer,
+      ),
     });
   });
   const load = async () => {
@@ -133,8 +136,14 @@ const eq = (a, b, m) => {
     "only your store is open",
   );
   ok(await page.isVisible("#logoFile + *, .logo-pick"), "with the logo");
-  for (const n of ["businessName", "currency", "stockGuard", "cashRounding"])
+  for (const n of ["businessName", "stockGuard", "cashRounding"])
     ok(await page.isVisible(`#storePanel [name="${n}"]`), "and " + n);
+  ok(
+    /Currency\s+AUD, Australian Dollars/.test(
+      await page.innerText("#storePanel"),
+    ),
+    "the currency is shown as AUD",
+  );
   eq(
     await page.locator("#storePanel [name=apiUrl]").count(),
     0,
@@ -304,16 +313,77 @@ const eq = (a, b, m) => {
     /email is not verified yet/.test(await page.innerText("#mwReason")),
     "an unverified email is pointed out",
   );
-  answer = { ok: true, linkRequired: true };
   await signedIn(true);
+  answer = { ok: false, error: "Sign-in failed - please try again" };
   await page.click("#mwConnect");
-  await page.waitForTimeout(300);
+  await page.waitForSelector("#mwReason.mw-problem");
   ok(
-    /sign in with this account once to link it/.test(
+    /setting on mwakete\.com/.test(await page.innerText("#mwReason")) &&
+      /Sign-in failed/.test(await page.innerText("#toast")),
+    "a refusal by Mwakete's server is explained, in the message too",
+  );
+  ok(
+    await page.evaluate(
+      () =>
+        document.getElementById("mwReason").getBoundingClientRect().top >=
+        document.getElementById("mwConnect").getBoundingClientRect().bottom,
+    ),
+    "the reason is under the button",
+  );
+
+  console.log("An existing Mwakete account is linked with an emailed code");
+  const linkAnswers = {
+    firebaseSignIn: {
+      ok: true,
+      linkRequired: true,
+      provider: "firebase",
+      providerLinkToken: "link-1",
+      email: "shop@example.com",
+    },
+    loginCustomer: {
+      ok: true,
+      pendingToken: "code-1",
+      sentTo: "s***@example.com",
+    },
+    verifyCustomerLogin: {
+      ok: false,
+      error: "Incorrect code, please try again",
+    },
+    ownerFromCustomer: { ok: true, noStore: true },
+  };
+  answer = (body) => linkAnswers[body.action];
+  await page.click("#mwConnect");
+  await page.waitForSelector("#mwTwoFA:not(.hidden)");
+  ok(
+    /already have a Mwakete account[\s\S]*s\*\*\*@example\.com/.test(
       await page.innerText("#mwReason"),
     ),
-    "an account to link: the instruction stays too",
+    "it says where the code went",
   );
+  ok(await page.isEnabled("#mwConnect"), "a lost code can be replaced");
+  await page.fill("#mwCode", "000000");
+  await page.click("#mwVerify");
+  await page.waitForSelector("#mwReason.mw-problem");
+  ok(
+    /Incorrect code/.test(await page.innerText("#mwReason")) &&
+      (await page.isVisible("#mwTwoFA")),
+    "a wrong code can be typed again",
+  );
+  linkAnswers.verifyCustomerLogin = { ok: true, token: "customer" };
+  await page.fill("#mwCode", "123456");
+  await page.click("#mwVerify");
+  await page.waitForFunction(() =>
+    /no store yet/.test(document.getElementById("mwReason").textContent),
+  );
+  const sentLink = calls
+    .filter((x) => x.action === "verifyCustomerLogin")
+    .pop();
+  eq(
+    [sentLink.token, sentLink.code, sentLink.providerLinkToken],
+    ["code-1", "123456", "link-1"],
+    "the code is sent with the link token",
+  );
+  ok(await page.isHidden("#mwTwoFA"), "and the code box is gone");
 
   console.log("Connected once: it reconnects by itself after a restart");
   answer = {
@@ -360,6 +430,7 @@ const eq = (a, b, m) => {
   await page.evaluate(async (u) => {
     await POSDB.put("settings", { key: "apiUrl", value: u });
     await POSDB.put("settings", { key: "mwaketeHubPush", value: true });
+    await POSDB.put("settings", { key: "currency", value: "USD" });
   }, MW);
   calls.length = 0;
   await load();
@@ -368,6 +439,7 @@ const eq = (a, b, m) => {
     [undefined, false],
     "an address saved earlier is removed at the next start",
   );
+  eq(await setting("currency"), "AUD", "another currency becomes AUD");
   await page.click("#syncNow");
   await page.waitForTimeout(300);
   eq(
@@ -397,6 +469,66 @@ const eq = (a, b, m) => {
   await page.waitForTimeout(150);
   ok(await isOpen("advancedPanel"), "saving opens it");
   await page.fill('[name="apiUrl"]', "");
+
+  console.log("The sync card sends the verification email");
+  // The real refusal of an unverified account, from the real sync.
+  await signedIn(false);
+  await page.evaluate(() => {
+    window.__sent = 0;
+    window.__synced = 0;
+    Object.assign(FirebaseBackend, {
+      role: () => "owner",
+      isDirty: () => false,
+      sendVerification: async () => void window.__sent++,
+      refresh: async () => (window.__verified = !!window.__opened),
+      sync: async () => {
+        if (window.__verified) window.__synced++;
+        throw Object.assign(
+          new Error("Send verification email to shop@example.com"),
+          { noBackoff: true },
+        );
+      },
+    });
+    window.dispatchEvent(new Event("online"));
+  });
+  await page.waitForFunction(
+    () =>
+      document.getElementById("syncDetail").textContent ===
+      "Send verification email to shop@example.com",
+  );
+  eq(
+    [await page.innerText("#syncStatus"), await page.innerText("#syncNow")],
+    ["Sync needs attention", "Send Email"],
+    "the button and the text ask for the email",
+  );
+  await page.click("#syncNow");
+  await page.waitForFunction(() => window.__sent === 1);
+  await page.waitForFunction(() =>
+    /We sent a link to shop@example\.com/.test(
+      document.getElementById("syncDetail").textContent,
+    ),
+  );
+  ok(true, "it is sent, and the text says where to");
+  await page.click("#syncNow");
+  await page.waitForFunction(() =>
+    /a moment ago/.test(document.getElementById("toast").textContent),
+  );
+  eq(
+    await page.evaluate(() => window.__sent),
+    1,
+    "a second tap does not send another",
+  );
+  await page.evaluate(() => (window.__opened = true)); // the link, on a phone
+  await page.click("#syncNow");
+  await page.waitForFunction(() => window.__synced === 1);
+  eq(
+    [
+      await page.innerText("#syncNow"),
+      await page.evaluate(() => window.__sent),
+    ],
+    ["Sync now", 1],
+    "verified elsewhere: it syncs, and the button is Sync now again",
+  );
 
   console.log("Email verification is noticed when the person comes back");
   await signedIn(false);

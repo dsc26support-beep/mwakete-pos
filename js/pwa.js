@@ -1,6 +1,9 @@
 /* PwaCore — small pure helpers for install, update and sync-backlog messages. No DOM. Unit tested in Node. */
 (function (root) {
-  const isIos = (ua) => /iphone|ipad|ipod/i.test(String(ua || ""));
+  // An iPad says it is a Mac; no Mac has a touch screen.
+  const isIos = (ua, touchPoints = 0) =>
+    /iphone|ipad|ipod/i.test(String(ua || "")) ||
+    (/Macintosh/.test(String(ua || "")) && touchPoints > 1);
   const isAndroid = (ua) => /android/i.test(String(ua || ""));
   /* env: {standalone (matchMedia result), navStandalone (iOS navigator.standalone)} */
   const isInstalled = (env) => !!(env && (env.standalone || env.navStandalone));
@@ -17,7 +20,7 @@
         state: "prompt",
         text: "Install the app on this device for faster start and offline use.",
       };
-    if (isIos(env && env.ua))
+    if (isIos(env && env.ua, env && env.touchPoints))
       return {
         state: "ios",
         text: "On iPhone or iPad: tap the Share button, then Add to Home Screen.",
@@ -60,6 +63,15 @@
     return null;
   }
 
+  /* Phones and tablets get the "App Install" tab instead of the pop-up. Returns null when it should not be shown, else
+   * {hint}: "" when a tap opens the browser's own install prompt, or the steps to show beside the tab.
+   * remembered: it was installed from this browser before (no browser says so later). */
+  function installTab(env, remembered) {
+    const p = installPopup(env);
+    if (!p || (remembered && p.state !== "prompt")) return null;
+    return { hint: p.state === "prompt" ? "" : p.text };
+  }
+
   /* A service worker taking control for the FIRST time is the first install, not an update. */
   const updateReady = (hadController, nowHasController) =>
     !!hadController && !!nowHasController;
@@ -98,6 +110,7 @@
     isInstalled,
     installAdvice,
     installPopup,
+    installTab,
     updateReady,
     backlog,
     backlogText,

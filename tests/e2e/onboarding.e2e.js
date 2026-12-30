@@ -109,16 +109,13 @@ const eq = (a, b, m) => {
   );
   await page.click('#onboardForm button[type="submit"]');
   await page.fill('#onboardForm [name="businessName"]', "Teuea Store");
-  await page.fill('#onboardForm [name="currency"]', "A1");
-  await page.click('#onboardForm button[type="submit"]');
-  await page.waitForTimeout(200);
   ok(
-    /3-letter currency/.test(await page.innerText("#onboardError")),
-    "a bad currency code is explained",
+    /AUD, Australian Dollars/.test(await page.innerText("#onboardForm")) &&
+      (await page.locator('[name="currency"]').count()) === 0,
+    "the currency is shown and cannot be changed",
   );
 
   console.log("Save");
-  await page.fill('#onboardForm [name="currency"]', "aud");
   await page.selectOption('#onboardForm [name="edition"]', "wholesale");
   await page.uncheck('#onboardForm [name="m_mpaisa"]');
   await page.fill('#onboardForm [name="deviceName"]', "Back office");

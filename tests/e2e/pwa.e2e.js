@@ -131,10 +131,7 @@ const eq = (a, b, m) => {
     (await page.innerText("#installPopupTitle")).includes("Install"),
     "it asks whether to install",
   );
-  ok(
-    await page.isVisible("#installPopupGo"),
-    "it has an Install button",
-  );
+  ok(await page.isVisible("#installPopupGo"), "it has an Install button");
   await page.click("#installPopupGo");
   await page.waitForTimeout(150);
   ok(
@@ -176,7 +173,7 @@ const eq = (a, b, m) => {
     "Not now does not start an install",
   );
 
-  console.log("Install pop-up on an iPhone");
+  console.log("App Install tab on an iPhone");
   {
     const ios = await browser.newContext({
       userAgent:
@@ -185,19 +182,99 @@ const eq = (a, b, m) => {
     });
     const ip = await ios.newPage();
     await ip.goto(base + "/");
-    await ip.waitForSelector("#year");
-    await ip.waitForSelector("#installPopup:not(.hidden)", { timeout: 6000 });
+    await ip.waitForSelector("#installTab:not(.hidden)", { timeout: 6000 });
+    ok(await ip.isHidden("#installPopup"), "the tab shows, not the pop-up");
+    await ip.click("#installTabGo");
     ok(
-      /Share/.test(await ip.innerText("#installPopupText")),
-      "an iPhone is shown the Share, Add to Home Screen steps",
+      /Share/.test(await ip.innerText("#installHint")),
+      "a tap shows the Share, Add to Home Screen steps",
     );
-    ok(
-      await ip.isHidden("#installPopupGo"),
-      "there is no Install button where the browser cannot install in one tap",
-    );
-    await ip.click("#installPopupLater");
-    ok(await ip.isHidden("#installPopup"), "Got it closes the pop-up");
+    await ip.click("#pageHeading");
+    ok(await ip.isHidden("#installHint"), "a tap elsewhere closes them");
+    await ip.click("#installTabHide");
+    ok(await ip.isHidden("#installTab"), "the x hides the tab");
+    await ip.click('.bn-item[data-nav="products"]');
+    ok(await ip.isHidden("#installTab"), "and it stays hidden for this visit");
+    await ip.reload();
+    await ip.waitForSelector("#installTab:not(.hidden)", { timeout: 6000 });
+    ok(true, "the next visit shows it again");
     await ios.close();
+  }
+
+  console.log("App Install tab on an Android phone and a tablet");
+  {
+    const and = await browser.newContext({
+      userAgent:
+        "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36",
+      viewport: { width: 390, height: 800 },
+    });
+    await and.addInitScript(() =>
+      window.addEventListener(
+        "beforeinstallprompt",
+        (e) => e.isTrusted && e.stopImmediatePropagation(),
+        true,
+      ),
+    );
+    const ap = await and.newPage();
+    const offerTo = (outcome) =>
+      ap.evaluate((o) => {
+        window.__prompted = 0;
+        const e = new Event("beforeinstallprompt", { cancelable: true });
+        e.prompt = () => window.__prompted++;
+        e.userChoice = Promise.resolve({ outcome: o });
+        window.dispatchEvent(e);
+      }, outcome);
+    await ap.goto(base + "/");
+    await ap.waitForSelector("#year");
+    await ap.waitForTimeout(600);
+    await offerTo("dismissed");
+    ok(
+      await ap.isVisible("#installTab"),
+      "it shows as soon as install is offered",
+    );
+    ok(await ap.isHidden("#installPopup"), "with no pop-up");
+    const over = (sel) =>
+      ap.evaluate((s) => {
+        const r = document
+          .querySelector("#installTabGo")
+          .getBoundingClientRect();
+        const el = document.elementFromPoint(r.x + r.width / 2, r.y + 10);
+        return !!el && !!el.closest(s);
+      }, sel);
+    ok(await over("#installTab"), "on top of the page");
+    await ap.evaluate(() => document.body.classList.add("cart-open"));
+    await ap.waitForTimeout(350);
+    ok(!(await over("#installTab")), "but under the open cart");
+    await ap.evaluate(() => {
+      document.body.classList.remove("cart-open");
+      document.getElementById("heldPanel").classList.remove("hidden");
+    });
+    ok(!(await over("#installTab")), "and under a dialog");
+    await ap.evaluate(() =>
+      document.getElementById("heldPanel").classList.add("hidden"),
+    );
+    await ap.waitForTimeout(350);
+    await ap.click("#installTabGo");
+    eq(
+      await ap.evaluate(() => window.__prompted),
+      1,
+      "a tap opens the browser's install prompt",
+    );
+    ok(await ap.isVisible("#installTab"), "cancelled: the tab stays");
+    await ap.setViewportSize({ width: 820, height: 1180 });
+    ok(await ap.isVisible("#installTab"), "a tablet shows it too");
+    await ap.setViewportSize({ width: 1280, height: 800 });
+    ok(await ap.isHidden("#installTab"), "a computer does not");
+    await ap.setViewportSize({ width: 390, height: 800 });
+    await offerTo("accepted");
+    await ap.click("#installTabGo");
+    await ap.waitForSelector("#installTab", { state: "hidden" });
+    await ap.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
+    await ap.reload();
+    await ap.waitForSelector("#year");
+    await ap.waitForTimeout(3200);
+    ok(await ap.isHidden("#installTab"), "installed: it does not come back");
+    await and.close();
   }
 
   console.log("Update banner");
