@@ -578,6 +578,7 @@ window.addEventListener("offline", connection);
   await PurchasingUI.init();
   SupportMail.init();
   await HelpCentre.init();
+  PageLinks.init();
   await CloudUI.init();
   await restoreDraft();
   connection();

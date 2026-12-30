@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-30 (page names are links)
+- In helper texts, messages and Help guides, the name of another page is a link to it: once in each sentence, on the page's name. A page the business type does not have opens Business type and says which types have it. mwakete.com opens in a new tab.
+- After a link in a guide, a "Back to guide" button returns to the same place in it.
+- Not linked: the short pop-up messages at the bottom, buttons, form labels, dialogs, and the guide cards' subtitles (the card itself is a button).
+
 ## 2026-12-30 (AUD only)
 - The currency is always AUD, Australian Dollars. It is shown in Business setup and the first set-up, and can no longer be typed. A till with another code changes to AUD when it next starts. Prices are not converted, and sales already made keep the code they were made with.
 

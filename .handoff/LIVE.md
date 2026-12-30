@@ -5,7 +5,7 @@ generated: 2026-12-30 01:20 UTC
 goal: Till fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. PR 45 (v60, draft; Connect linking + sync card Send Email while unverified, owner's wording + App Install tab + AUD only): merge ONLY on owner's yes. PR 44 is live (v59).
+1. PR 45 (v60, draft; Connect linking + sync card Send Email while unverified, owner's wording + App Install tab + AUD only + page names as links): merge ONLY on owner's yes. PR 44 is live (v59).
 2. Order for owner: verify email FIRST (sync card said it is unverified; Mwakete refuses that too), retry Connect, change key only if red text says "Sign-in failed - please try again". Key theory (from marketplace repo simple-kiri-shop, FirebaseAuth.gs): its server calls accounts:lookup with FIREBASE_API_KEY = POS web key, which is referrer-locked. Probed: 403 without referer, normal answer with it. OWNER must make a 2nd key (Identity Toolkit only, no website restriction) and set that Script Property. Not confirmed which key is set there.
    Owner must also publish firestore.rules by hand (merge deploys Hosting only); until then Teremo sales wait on the device, not lost.
 3. Verification link: owner skipped the question, symptom unknown; ask what the page says. Page itself loads.
@@ -26,12 +26,12 @@ goal: Till fixes the owner requests from screenshots of the live site; each via 
 - Packs keep their id when edited: held sales refer to it.
 - Payments: one tap + quiet reminder; paymentVerified stays false in the record. Teremo = transfer checked at island post offices. Other retired, old sales keep it. Register: separate totals, drawer cash only.
 - Support: own section under Business type (email, Messenger, phone; problem count 7 days). mailto did nothing without an email app -> js/support-mail.js asks app / Gmail / copy.
-- Category SUGGEST only. Remove needs X + confirm. Split = two methods, second pays the rest.
+- js/page-links.js: page names in helper texts/guides become links by rule, texts stay plain; new wording: run its test. Hidden page -> Business type + message (owner). Category SUGGEST only. Remove needs X + confirm. Split = two methods, second pays the rest.
 - App Install tab (<=1024px) = mwakete.com's register-sw.js one, white inside, x hides for the visit; replaces pop-up there; z-index 29 keeps it under cart/menus/dialogs. Header shows shop name only, no "Mwakete POS" subtitle.
 - Working style: clarifying questions before builds, short plan, plain language.
 
 ## verified
-- PR 45: unit 577/577; 33 browser suites; axe scan. Rules emulator 71/71 (PR 44)
+- PR 45: unit 582/582; 34 browser suites; axe scan. Rules emulator 71/71 (PR 44)
 - unverified: real mwakete.com connection, real verification email, real email app/Gmail, firebase-cloud.e2e.js, any real phone/till
 
 ## gotchas

@@ -231,3 +231,8 @@
 @media(min-width:1025px){.install-tab,.install-hint{display:none}}
 .fixed-setting{margin:0}
 .fixed-setting strong{display:block;margin-top:4px;color:var(--ink)}
+
+/* The name of another page, in a helper text or guide. */
+.page-link{color:#0b5cd5;text-decoration:underline;text-underline-offset:2px}
+.back-guide{position:sticky;top:8px;z-index:28;display:block;max-width:100%;margin:0 0 14px;padding:10px 14px;border:1px solid #0b5cd5;border-radius:10px;background:#fff;color:#0b5cd5;font:700 14px 'DM Sans',sans-serif;text-align:left;cursor:pointer;box-shadow:0 6px 18px #10295622}
+.back-guide.hidden{display:none}
