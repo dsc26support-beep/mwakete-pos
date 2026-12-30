@@ -1,0 +1,411 @@
+/* The real POS app in a browser against the REAL mwakete.com backend sources (in memory, no Google, no live data).
+ * Not part of `npm test`: needs Playwright + Chromium and a copy of the marketplace repo. How to run: docs/INTEGRATION_TEST.md
+ *   NODE_PATH=$(npm root -g) MARKET_REPO=/path/to/simple-kiri-shop node tests/integration/online-order.integration.js
+ *
+ * Link a till with a code, then: A a till sale lowers the online stock; B an online order shows as held on the till;
+ * C completing it lowers both; D an offline sale is sent once. Orders are completed both ways the store can be set up:
+ * from the Orders list (order rooms off) and in the order room (order rooms on). SHOTS=<folder> saves a picture of B. */
+const assert = require("node:assert/strict");
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const root = path.join(__dirname, "../..");
+const market = [
+  process.env.MARKET_REPO,
+  path.join(root, "../simple-kiri-shop"),
+  path.join(root, "../dsc26support-beep/simple-kiri-shop"),
+].find((d) => d && fs.existsSync(path.join(d, "tests/lib/gas-harness.js")));
+if (!market) {
+  console.error(
+    "The marketplace repo was not found. Clone simple-kiri-shop beside this repo, or set MARKET_REPO.",
+  );
+  process.exit(2);
+}
+const { makeBox } = require(path.join(market, "tests/lib/gas-harness.js"));
+
+const types = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".webmanifest": "application/manifest+json",
+};
+const server = http.createServer((req, res) => {
+  let p = req.url.split("?")[0];
+  if (p === "/") p = "/index.html";
+  fs.readFile(path.join(root, p), (e, d) => {
+    if (e) {
+      res.writeHead(404);
+      return res.end();
+    }
+    res.writeHead(200, {
+      "content-type": types[path.extname(p)] || "text/plain",
+    });
+    res.end(d);
+  });
+});
+let passed = 0;
+const eq = (a, b, m) => {
+  assert.deepEqual(a, b, m);
+  passed++;
+  console.log("  ✓ " + m);
+};
+const ok = (c, m) => eq(!!c, true, m);
+
+/* ---- the marketplace: one store on Kiritimati, one customer ---- */
+const later = new Date(Date.now() + 86400000).toISOString();
+const box = makeBox({
+  Owners: [
+    [
+      "OwnerId",
+      "StoreSlug",
+      "StoreName",
+      "Email",
+      "Status",
+      "Island",
+      "DeliveryPickPay",
+      "DeliveryTruck",
+      "DeliveryShip",
+      "DeliveryAirCargo",
+      "StoreType",
+    ],
+    [
+      "own_t",
+      "test",
+      "Test Store",
+      "seller@x.test",
+      "active",
+      "Kiritimati",
+      "false",
+      "true",
+      "true",
+      "true",
+      "retailer",
+    ],
+  ],
+  Sessions: [
+    ["Token", "OwnerId", "CreatedAt", "ExpiresAt"],
+    ["tok-seller", "own_t", "", later],
+  ],
+  Customers: [
+    [
+      "CustomerId",
+      "Name",
+      "Email",
+      "Phone",
+      "EmailVerified",
+      "CreatedAt",
+      "UpdatedAt",
+    ],
+    ["cus_b", "Tia", "buyer@x.test", "73000001", "yes", "", ""],
+  ],
+  CustomerSessions: [
+    ["Token", "CustomerId", "CreatedAt", "ExpiresAt"],
+    ["tok-buyer", "cus_b", "", later],
+  ],
+  Products: [
+    [
+      "ProductId",
+      "OwnerId",
+      "StoreSlug",
+      "Name",
+      "Description",
+      "Category",
+      "ListingType",
+      "ImageUrl",
+      "Status",
+      "SortOrder",
+      "CreatedAt",
+      "UpdatedAt",
+    ],
+    [
+      "p1",
+      "own_t",
+      "test",
+      "Socks",
+      "Adult socks",
+      "fashion",
+      "product",
+      "",
+      "active",
+      0,
+      "",
+      "",
+    ],
+  ],
+  Variants: [
+    [
+      "VariantId",
+      "ProductId",
+      "OwnerId",
+      "Label",
+      "Price",
+      "SKU",
+      "StockQty",
+      "Status",
+    ],
+    ["v1", "p1", "own_t", "Standard", 5, "TEST-SOCKS", 10, "active"],
+  ],
+  Orders: [
+    [
+      "OrderId",
+      "OwnerId",
+      "StoreSlug",
+      "CustomerName",
+      "CustomerPhone",
+      "CustomerEmail",
+      "Island",
+      "Village",
+      "DeliveryAddress",
+      "DeliveryMethod",
+      "DeliveryCost",
+      "Notes",
+      "PaymentMethod",
+      "PaymentReference",
+      "ItemsJson",
+      "ItemsSummary",
+      "Subtotal",
+      "Total",
+      "Status",
+      "CreatedAt",
+      "UpdatedAt",
+    ],
+  ],
+  AbandonedCarts: [["CartId", "StoreSlug", "Email", "ConvertedOrderId"]],
+});
+box.__props.POS_HUB = "on";
+box.__props.SITE_BASE_URL = "https://mwakete.example";
+box.ContentService = {
+  createTextOutput: (s) => ({
+    s,
+    setMimeType() {
+      return this;
+    },
+  }),
+  MimeType: { JSON: "json" },
+};
+// Every request goes through the backend's own front door, as on the live site.
+const post = (body) => {
+  for (const k of Object.keys(box.__cache))
+    if (k.startsWith("ratelimit")) delete box.__cache[k];
+  return JSON.parse(
+    box.doPost({ postData: { contents: JSON.stringify(body) } }).s,
+  );
+};
+const seller = (action, body) =>
+  post({ action, token: "tok-seller", side: "seller", ...body });
+const order = (over) =>
+  post({
+    action: "createOrder",
+    customerSession: "tok-buyer",
+    storeSlug: "test",
+    items: [{ variantId: "v1", qty: 1 }],
+    customerName: "Tia",
+    customerPhone: "73000001",
+    island: "Abaiang",
+    village: "Koinawa",
+    deliveryMethod: "pickPay",
+    ...over,
+  });
+const online = () => {
+  const v = box.__sheets.Variants.objects()[0];
+  return [Number(v.StockQty), Number(v.ReservedQty) || 0];
+};
+const status = (id) =>
+  box.__sheets.Orders.objects().find((o) => o.OrderId === id).Status;
+
+(async () => {
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const browser = await chromium.launch();
+  try {
+    const ctx = await browser.newContext({ serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    await require("../helpers/open-setup")(page);
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("dialog", (d) => d.accept());
+    let loseAnswer = false;
+    await ctx.route("https://script.google.com/**", (route) => {
+      const res = post(JSON.parse(route.request().postData() || "{}"));
+      // The backend did the work, but the till never hears it.
+      if (loseAnswer) {
+        loseAnswer = false;
+        return route.abort();
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "access-control-allow-origin": "*" },
+        body: JSON.stringify(res),
+      });
+    });
+    const card = () =>
+      page
+        .locator("#productGrid .product-card", { hasText: "Socks" })
+        .locator("small")
+        .innerText();
+    // The till asks every 5 to 15 seconds; "online" makes it ask 0.6 s from now. Once only: each one starts the wait again.
+    const shows = async (want, what) => {
+      let got = "";
+      await page.evaluate(() => window.dispatchEvent(new Event("online")));
+      for (let i = 0; i < 60; i++) {
+        await page.waitForTimeout(250);
+        got = await card().catch(() => "no product");
+        if (got === want) break;
+      }
+      eq(got, want, what);
+    };
+    const sale = () => page.click('.tab[data-view="sale"]');
+    const sell = async (qty) => {
+      await sale();
+      for (let i = 0; i < qty; i++)
+        await page
+          .locator("#productGrid .product-card", { hasText: "Socks" })
+          .click();
+      const count = () =>
+        page.evaluate(async () => (await POSDB.all("sales")).length);
+      const before = await count();
+      await page.click("#checkout");
+      for (let i = 0; i < 40 && (await count()) === before; i++)
+        await page.waitForTimeout(100);
+      eq(await count(), before + 1, "the till saved a sale of " + qty);
+    };
+    const settles = async (want, what) => {
+      for (let i = 0; i < 40; i++) {
+        if (String(online()) === String(want)) break;
+        await page.waitForTimeout(250);
+      }
+      eq(online(), want, what);
+    };
+
+    console.log("Link the till with a code");
+    await page.goto("http://localhost:" + server.address().port + "/");
+    await page.waitForTimeout(600);
+    const made = seller("createPosTillCode");
+    ok(made.ok, "the seller gets a code");
+    await page.click('.tab[data-view="setup"]');
+    await page.fill('#pairForm [name="code"]', made.code);
+    await page.fill('#pairForm [name="till"]', "Test till");
+    await page.click('#pairForm button[type="submit"]');
+    await page.waitForSelector("#brandLinked:not(.hidden)");
+    ok(!post({ action: "pairPosTill", code: made.code }).ok, "it works once");
+    await sale();
+    await shows("10 in stock", "the online product and its stock arrive");
+
+    console.log("A: a sale on the till");
+    await sell(2);
+    await settles([8, 0], "2 sold: the online stock is 8");
+    await shows("8 in stock", "the till says 8");
+
+    console.log("B: an online order");
+    const far = order({ deliveryMethod: "airCargo" });
+    ok(
+      !far.ok && /delivery method is not available/.test(far.error),
+      "pick-up off, and no route to the customer's island: refused",
+    );
+    ok(!order().ok, "pick-up off: a pick-up order is refused");
+    eq(online(), [8, 0], "a refused order holds no stock");
+    box.__sheets.Owners.getRange(
+      2,
+      box.__sheets.Owners.grid[0].indexOf("DeliveryPickPay") + 1,
+    ).setValue("true");
+    const guest = order({ customerSession: "" });
+    ok(!guest.ok, "a guest cannot order");
+    const o1 = order();
+    ok(
+      o1.ok && o1.orderId,
+      "pick-up on: the same customer gets an order number",
+    );
+    eq(online(), [8, 1], "online: 8 in stock, 1 reserved");
+    await shows(
+      "8 in stock, 1 held online",
+      "the till shows 1 held, and still 8 in stock",
+    );
+    if (process.env.SHOTS)
+      await page.screenshot({
+        path: path.join(process.env.SHOTS, "held.png"),
+      });
+
+    console.log("C: completed from the Orders list (order rooms off)");
+    ok(
+      seller("updateOrderStatus", { orderId: o1.orderId, status: "Fulfilled" })
+        .ok,
+      "the seller marks it Fulfilled",
+    );
+    eq(online(), [7, 0], "online: 7, nothing reserved");
+    await shows("7 in stock", "the till says 7, nothing held");
+
+    console.log("C: completed in the order room (order rooms on)");
+    box.__props.TX_ROOMS = "on";
+    const o2 = order();
+    await shows("7 in stock, 1 held online", "a new order is held");
+    const list = seller("updateOrderStatus", {
+      orderId: o2.orderId,
+      status: "Fulfilled",
+    });
+    ok(
+      !list.ok && /uses the order room/.test(list.error),
+      "the Orders list sends the seller to the room",
+    );
+    ok(
+      seller("txChecklist", {
+        orderId: o2.orderId,
+        checklist: { lines: [{ index: 0, ok: true }] },
+      }).ok,
+      "the checklist is done",
+    );
+    eq(online(), [7, 1], "the stock has not moved yet");
+    const hand = seller("txHandover", {
+      orderId: o2.orderId,
+      handover: {
+        date: new Date().toISOString().slice(0, 10),
+        cashReceived: true,
+        amount: 5,
+      },
+    });
+    ok(hand.ok, "the handover is recorded, paid in cash");
+    await shows("6 in stock", "the till says 6 at the handover");
+    ok(
+      post({
+        action: "txConfirmReceipt",
+        side: "buyer",
+        token: "tok-buyer",
+        orderId: o2.orderId,
+        choice: "ok",
+      }).ok && status(o2.orderId) === "Fulfilled",
+      "the customer confirms, and the order is complete",
+    );
+    eq(online(), [6, 0], "the stock is not lowered twice");
+
+    console.log("A cancelled order");
+    box.__props.TX_ROOMS = "off";
+    const o3 = order();
+    await shows("6 in stock, 1 held online", "it is held");
+    seller("updateOrderStatus", { orderId: o3.orderId, status: "Cancelled" });
+    await shows("6 in stock", "cancelled: no longer held");
+
+    console.log("D: a sale without internet");
+    await ctx.setOffline(true);
+    await sell(1);
+    eq(online(), [6, 0], "the store does not know yet");
+    loseAnswer = true;
+    await ctx.setOffline(false);
+    await settles([5, 0], "back online: 5");
+    await page.waitForTimeout(1500);
+    await shows("5 in stock", "the till says 5");
+    ok(!loseAnswer, "the first answer was lost on the way");
+    eq(online(), [5, 0], "sent again, but counted once");
+
+    eq(errors, [], "no errors on the page");
+    console.log(`\n${passed} checks passed`);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+})().catch((e) => {
+  console.error("\nFAILED: " + e.message);
+  process.exit(1);
+});

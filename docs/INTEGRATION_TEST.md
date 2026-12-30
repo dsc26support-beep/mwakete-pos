@@ -1,0 +1,78 @@
+# POS and mwakete.com: the connection test
+
+How to test that a till and the online store share one stock count. Three parts. Claude runs parts 1 and 2 itself; part 3 needs the owner.
+
+| Part | What it tests | Touches live data? | Who |
+|---|---|---|---|
+| 1. Full test | The real POS app in a browser with the real mwakete.com backend code, tests A to D | No, all in memory | Claude |
+| 2. Live store check | Whether the live stores can take an order now | Reads public pages only | Claude |
+| 3. Live test | The same tests A to D on the live site | Yes, in a test store | Owner |
+
+## When to run it
+- Someone says "run the connection test", or reports a problem with stock, tills or online orders: parts 1 and 2, **before** guessing at a cause.
+- A change to `js/stock-link.js`, `js/brand-sync*.js`, `js/integrations/mwakete*.js`, or to `PosStockSync.gs`, `PosPairing.gs`, `Orders.gs`, `Inventory.gs`, `Transactions.gs` in the marketplace repo: part 1.
+- After a marketplace backend deploy: part 2.
+
+## Part 1: full test
+Needs Node 20+, Playwright with Chromium, and a copy of the marketplace repo (public) beside this one:
+
+```bash
+git clone --depth 1 https://github.com/dsc26support-beep/simple-kiri-shop ../simple-kiri-shop
+```
+
+If it is already there, bring it up to date with its `main` first: the test uses whatever code is in that folder. `MARKET_REPO=<folder>` points to a copy somewhere else.
+
+```bash
+NODE_PATH=$(npm root -g) npm run test:connection
+```
+
+It takes under a minute and ends with `33 checks passed`. What it covers:
+
+| Test | Must happen |
+|---|---|
+| Link | A code links the till once; the online product and its stock arrive |
+| A. Till sale | 2 sold: online stock goes from 10 to 8 |
+| B. Online order | The till says "8 in stock, 1 held online". The stock number does not drop yet |
+| C. Completed | Stock drops to 7 on both and nothing is held. Tested from the Orders list and in the order room, where it drops at the handover |
+| Cancelled | No longer held, stock unchanged |
+| D. No internet | The sale is sent when the till is back online and counts once, also when the first answer is lost |
+
+It also checks that an order is refused, and holds no stock, when no delivery method reaches the customer or the customer is not signed in.
+
+## Part 2: live store check
+
+```bash
+npm run check:stores
+```
+
+In a Claude cloud session put `NODE_USE_ENV_PROXY=1` before it. The network must allow `script.google.com` and `script.googleusercontent.com`.
+
+It prints the backend version and, for each store, READY or NOT READY with the reason. Add a store's address name to look at one only: `npm run check:stores -- dsc26`. "Careful: pick-up is off" means that customers on some islands cannot order.
+
+## Part 3: live test (owner)
+The owner's test stores are **DSC26** and **Mote Nakau Fishing** (owner, 30 December 2026). Any other store may be a real seller's: do not test there. Claude cannot do this part: it needs the seller's and the customer's sign-in. Never ask for a password, a till code or a key.
+
+1. Run part 2. The store must be READY, with **Pick & Pay** on (Settings, Delivery Methods).
+2. Open the POS in a separate browser profile. Link it: mwakete.com, POS & Integrations, Add a till; then on the till Business setup, Mwakete store. Skip this if the till is linked to that store.
+3. A: sell 2 on the till. The online stock drops by 2 within about 15 seconds.
+4. B: in another profile sign in on mwakete.com as a customer with another email. Order 1 with Pick & Pay. Quick sale on the till shows "1 held online".
+5. C: complete it as the seller. If the Orders page says it uses the order room, open the room: checklist, then handover. The stock drops by 1 and "held" goes away.
+6. D: switch the internet off, sell 1, switch it on. The stock drops by 1, once.
+
+Claude can confirm A, C and D from outside: run part 2 before and after and compare the stock.
+
+## If a test fails
+| What you see | Likely cause |
+|---|---|
+| Place Order is grey, or "not available for your location" | No delivery method reaches that island. Switch Pick & Pay on |
+| "Sign in" when ordering | Guests cannot order |
+| Order placed, till shows no "held" | Till linked to another store, share stock not ticked, or the till is closed or offline |
+| "This order uses the order room" | Not a fault: complete it in the room |
+| Till says 1 held and the stock did not drop | Not a fault: it drops when the order is completed |
+
+Report which parts were run and their real output. Part 1 passing does not prove the live site: say so.
+
+## Results
+| Date | Part 1 | Part 2 | Part 3 |
+|---|---|---|---|
+| 30 Dec 2026 | 33 of 33 | Backend `aud1-2026-12-30`. DSC26 ready, pick-up off. Mote Nakau Fishing not ready: no product showing | A: DSC26 socks 200 to 198. B and C: the order was not accepted; to be tried again with Pick & Pay on. D: not reported |
