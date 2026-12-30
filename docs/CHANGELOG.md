@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-30 (central stores pilot, switched off: cashier rights)
+- Firestore rules for `stores/**`: only the owner or a manager creates products or changes prices; a cashier changes stock only, by selling, and reads only their own sales. Nothing changes in the app: this backend is off, and the rules take effect only when `firestore.rules` is published by hand.
+
 ## 2026-12-30 (product photos on Quick sale)
 - Quick sale shows each product's photo beside its name, also on pack buttons, and a small one on each line of the cart. A product without a photo shows the first letter of its name on a colour. "Show product photos on Quick sale and in the cart" in Business setup, Your store, switches them off.
 - The Products list loads its photos only when it is on the screen. Before, every online photo was downloaded in full each time the app opened.

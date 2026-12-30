@@ -511,6 +511,25 @@ service cloud.firestore {
         && get(storeMemberPath(storeId)).data.role == 'owner';
     }
 
+    // Owner or manager. Mirrors the /businesses model, where a cashier cannot manage the catalogue
+    // (canManageCatalogue) and reads only the records they wrote (canReadRecord). Phase A has no
+    // 'inventory' or 'auditor' role, so the set here is simply {owner, manager}.
+    function isStoreManagerOrOwner(storeId) {
+      return isStoreMember(storeId)
+        && get(storeMemberPath(storeId)).data.role in ['owner', 'manager'];
+    }
+    // A cashier reads only the sales they rang up (resource.data.cashierUid is their own uid);
+    // the owner and managers read every sale.
+    function canReadStoreSale(storeId) {
+      return isStoreManagerOrOwner(storeId)
+        || (isStoreMember(storeId) && resource.data.cashierUid == request.auth.uid);
+    }
+    // A cashier may change ONLY stock (and its updatedAt): a sale decrements stock in a client
+    // transaction. Price, name and every other catalogue field stay owner/manager-only.
+    function onlyStoreStockChanged() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock', 'updatedAt']);
+    }
+
     function storePath(storeId) {
       return /databases/$(database)/documents/stores/$(storeId);
     }
@@ -807,19 +826,31 @@ service cloud.firestore {
 
       match /products/{productId} {
         allow read: if isStoreMember(storeId) || isAdmin();
-        allow create: if isStoreMember(storeId) && validStoreProduct(productId);
-        // Any member may write stock (a sale decrements it in a transaction). No roll-back to an
-        // older version and no stamping far in the future; stock can never go negative.
-        allow update: if isStoreMember(storeId) && validStoreProduct(productId)
+        // Catalogue entries (and their prices) are created by the owner or a manager, never a cashier
+        // (matches /businesses canManageCatalogue).
+        allow create: if isStoreManagerOrOwner(storeId) && validStoreProduct(productId);
+        // The owner or a manager may edit the whole catalogue entry (including price). Any member —
+        // a cashier included — may still write STOCK ONLY, since a sale decrements it in a client
+        // transaction, but cannot touch price or any other catalogue field. No roll-back to an older
+        // version and no stamping far in the future; stock can never go negative.
+        allow update: if validStoreProduct(productId)
           && request.resource.data.updatedAt >= resource.data.updatedAt
-          && request.resource.data.updatedAt <= request.time.toMillis() + 604800000;
+          && request.resource.data.updatedAt <= request.time.toMillis() + 604800000
+          && (isStoreManagerOrOwner(storeId)
+              || (isStoreMember(storeId) && onlyStoreStockChanged()));
         allow delete: if isStoreOwner(storeId);
       }
 
       match /sales/{saleId} {
         // Append-only ledger. An identical re-send is accepted (idempotent retry); a stored sale
         // can never be altered or deleted. Every sale carries the writer's uid (audit trail).
-        allow read: if isStoreMember(storeId) || isAdmin();
+        // Owner and managers read every sale; a cashier reads only the sales they rang up
+        // (matches /businesses canReadRecord). The admin reads all for central ownership.
+        // A get of a sale that does not exist yet is allowed to any member: the till looks for it in
+        // the transaction that writes it. Without this, every new sale by a cashier is refused.
+        allow get: if canReadStoreSale(storeId) || isAdmin()
+          || (resource == null && isStoreMember(storeId));
+        allow list: if canReadStoreSale(storeId) || isAdmin();
         allow create: if isStoreMember(storeId)
           && validStoreSale(saleId)
           && request.resource.data.cashierUid == request.auth.uid;
