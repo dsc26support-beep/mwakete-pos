@@ -1,19 +1,19 @@
 # handoff: till-ux-fixes (LIVE)
 project: mwakete-pos
 type: code
-generated: 2026-12-30 06:00 UTC
+generated: 2026-12-30 05:00 UTC
 goal: Till fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. PR 45 merged on owner's word, live v60. PR 47 (draft, v61): VAT wording + Activity log section + automatic products both ways + loading dots + no install section on phones: merge ONLY on owner's yes. Connect to Mwakete paused until 2 Jan 2027 (reminder set); red text was missing from owner's message. Owner was adding staff: staff code must come from the staff member's own account.
+1. PR 47 merged on owner's word, live v61. No open build work. Connect to Mwakete paused until 2 Jan 2027 (reminder set); red text was missing from owner's message. Auto-publish needs Connect to work.
 2. Order for owner: verify email FIRST (sync card said it is unverified; Mwakete refuses that too), retry Connect, change key only if red text says "Sign-in failed - please try again". Key theory (from marketplace repo simple-kiri-shop, FirebaseAuth.gs): its server calls accounts:lookup with FIREBASE_API_KEY = POS web key, which is referrer-locked. Probed: 403 without referer, normal answer with it. OWNER must make a 2nd key (Identity Toolkit only, no website restriction) and set that Script Property. Not confirmed which key is set there.
    Owner must also publish firestore.rules by hand (merge deploys Hosting only); until then Teremo sales wait on the device, not lost.
 3. Verification link: owner skipped the question, symptom unknown; ask what the page says. Page itself loads.
 4. Credit: owner to try Wholesale "On account" with made-up customers first. Loyalty/discounts: not built, plan first.
 
 ## state
-- live: v53 to v60 (PRs 36, 37, 39, 41, 42, 43, 44, 45): split payment, safe Remove, Add form + suggested category, customer box, price lists, 35 guides, shop name in header, packs in Edit, setup drop-downs, support section, one-tap EFTPOS/bank/M-PAiSA/Teremo, Connect linking by code, Send Email, App Install tab, AUD only, page links, staff code messages
-- open: PR 47, asked, awaiting answer; branch claude/fervent-keller-xiys7z
+- live: v53 to v61 (PRs 36, 37, 39, 41, 42, 43, 44, 45, 47): split payment, safe Remove, Add form + suggested category, customer box, price lists, 35 guides, shop name in header, packs in Edit, setup drop-downs, support section, one-tap EFTPOS/bank/M-PAiSA/Teremo, Connect linking by code, Send Email, App Install tab, AUD only, page links, staff code messages, Activity log section, VAT, auto products, loading dots
+- open: none; branch claude/fervent-keller-xiys7z restarted from main
 
 ## decisions
 - Setup: store open, rest closed; one Mwakete section; Google box under Advanced (owner chose all three).
