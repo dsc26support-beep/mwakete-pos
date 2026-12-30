@@ -284,7 +284,7 @@
     row("Refunds", report.totals.refunds.toFixed(2));
     row("Net sales", report.totals.net.toFixed(2));
     row("Discounts given", report.totals.discount.toFixed(2));
-    row("Tax", report.totals.tax.toFixed(2));
+    row("VAT", report.totals.tax.toFixed(2));
     row(
       "Profit estimate",
       report.profit.estimate.toFixed(2),

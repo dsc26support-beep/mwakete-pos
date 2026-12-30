@@ -42,7 +42,9 @@ const MwaketeUI = (() => {
   const NEEDS_2FA_KEY = "mwaketeNeeds2FA";
   const lsGet = (k) => {
     try {
-      return typeof localStorage !== "undefined" ? localStorage.getItem(k) : null;
+      return typeof localStorage !== "undefined"
+        ? localStorage.getItem(k)
+        : null;
     } catch (e) {
       return null;
     }
@@ -93,9 +95,14 @@ const MwaketeUI = (() => {
   function explain(e) {
     const why = (e && e.message) || "Could not connect to Mwakete.";
     const unverified =
-      hasBackend() && FirebaseBackend.isSignedIn() && !FirebaseBackend.isVerified();
+      hasBackend() &&
+      FirebaseBackend.isSignedIn() &&
+      !FirebaseBackend.isVerified();
     // Mwakete's words when its own server could not check the sign-in: nothing the seller did.
-    if (/^Sign-in failed - please try again/.test(why) || /not configured on this site/.test(why))
+    if (
+      /^Sign-in failed - please try again/.test(why) ||
+      /not configured on this site/.test(why)
+    )
       return (
         why +
         " This is a setting on mwakete.com, not a mistake you made. Send this message to Mwakete support."
@@ -153,13 +160,18 @@ const MwaketeUI = (() => {
     if (result.twoFactorRequired) {
       lastConnectUsed2FA = true; // this store uses 2FA -> no silent reconnect later
       pendingToken = result.pendingToken;
-      say("Your store asks for a one-time code. We emailed you one now: enter it below to finish connecting.");
+      say(
+        "Your store asks for a one-time code. We emailed you one now: enter it below to finish connecting.",
+      );
       await render();
       const box = $("mwCode");
       if (box) box.focus();
       return;
     }
-    ownerSession = { ownerToken: result.ownerToken, owner: result.owner || null };
+    ownerSession = {
+      ownerToken: result.ownerToken,
+      owner: result.owner || null,
+    };
     pendingToken = null;
     // Remember the connection so sync resumes on the next app launch (E-3);
     // record whether 2FA was used so a 2FA store is never silently re-attempted.
@@ -187,7 +199,9 @@ const MwaketeUI = (() => {
       try {
         idToken = await FirebaseBackend.getIdToken();
       } catch (e) {
-        say("Sign in to your cloud account first (Business setup, Cloud account), then connect to Mwakete.");
+        say(
+          "Sign in to your cloud account first (Business setup, Cloud account), then connect to Mwakete.",
+        );
         toast("Sign in to your cloud account first.");
         return;
       }
@@ -196,7 +210,10 @@ const MwaketeUI = (() => {
         const sent = await MwaketeIntegration.requestLinkCode(
           si.email || FirebaseBackend.email(),
         );
-        pendingLink = { codeToken: sent.codeToken, linkToken: si.providerLinkToken };
+        pendingLink = {
+          codeToken: sent.codeToken,
+          linkToken: si.providerLinkToken,
+        };
         say(
           "You already have a Mwakete account. To link it to this POS, enter the code we emailed to " +
             sent.sentTo +
@@ -206,7 +223,9 @@ const MwaketeUI = (() => {
         if ($("mwCode")) $("mwCode").focus();
         return;
       }
-      await openStore(await MwaketeIntegration.ownerFromCustomer(si.customerToken));
+      await openStore(
+        await MwaketeIntegration.ownerFromCustomer(si.customerToken),
+      );
     } catch (e) {
       const why = explain(e);
       sayProblem("Could not connect. Mwakete said: " + why);
@@ -234,7 +253,9 @@ const MwaketeUI = (() => {
           await MwaketeIntegration.ownerFromCustomer(linked.customerToken),
         );
       } else
-        await openStore(await MwaketeIntegration.verifyLoginCode(pendingToken, code));
+        await openStore(
+          await MwaketeIntegration.verifyLoginCode(pendingToken, code),
+        );
       if (ownerSession && box) box.value = "";
     } catch (e) {
       const why = (e && e.message) || "That code did not work.";
@@ -259,14 +280,21 @@ const MwaketeUI = (() => {
       try {
         const r = await StockLink.round({ all: true });
         if (r) {
-          note(r.added + " added, " + r.changed + " updated. Open Products to see them.");
+          note(
+            r.added +
+              " added, " +
+              r.changed +
+              " updated. Open Products to see them.",
+          );
           toast("Catalogue imported: " + r.added + " added.");
           return;
         }
       } catch (e) {
         if (!e.unsupported || StockLink.everSupported()) throw e;
       }
-      const items = await MwaketeIntegration.listOwnerProducts(ownerSession.ownerToken);
+      const items = await MwaketeIntegration.listOwnerProducts(
+        ownerSession.ownerToken,
+      );
       const existing = await POSDB.all("products");
       const byMw = new Map();
       existing.forEach((p) => {
@@ -277,16 +305,24 @@ const MwaketeUI = (() => {
       for (const it of items) {
         if (!it.mwaketeProductId) continue; // every listing has one; skip anything odd
         const prev = byMw.get(String(it.mwaketeProductId)) || null;
-        await POSDB.put("products", MwaketeIntegration.posImportRecord(it, prev));
+        await POSDB.put(
+          "products",
+          MwaketeIntegration.posImportRecord(it, prev),
+        );
         prev ? updated++ : added++;
       }
       if (typeof refreshProducts === "function") await refreshProducts();
       const summary =
         items.length === 0
           ? "Your online store has no products to import yet."
-          : added + " added, " + updated + " updated. Open Products to see them.";
+          : added +
+            " added, " +
+            updated +
+            " updated. Open Products to see them.";
       note(summary);
-      toast("Catalogue imported: " + added + " added, " + updated + " updated.");
+      toast(
+        "Catalogue imported: " + added + " added, " + updated + " updated.",
+      );
       if (window.CatalogueUI && typeof CatalogueUI.render === "function") {
         try {
           CatalogueUI.render();
@@ -295,7 +331,10 @@ const MwaketeUI = (() => {
         }
       }
     } catch (e) {
-      note((e && e.message) || "Could not import your catalogue. Please try again.");
+      note(
+        (e && e.message) ||
+          "Could not import your catalogue. Please try again.",
+      );
       toast("Could not import your catalogue.");
     } finally {
       $("mwImport").disabled = false;
@@ -318,9 +357,9 @@ const MwaketeUI = (() => {
     let published = 0;
     try {
       const listings = new Map(
-        (await MwaketeIntegration.listOwnerProducts(ownerSession.ownerToken)).map(
-          (m) => [String(m.mwaketeProductId), m],
-        ),
+        (
+          await MwaketeIntegration.listOwnerProducts(ownerSession.ownerToken)
+        ).map((m) => [String(m.mwaketeProductId), m]),
       );
       const toPublish = (await POSDB.all("products")).filter(
         (p) => p && !p.archived && p.name,
@@ -340,10 +379,15 @@ const MwaketeUI = (() => {
           let id = String(p.mwaketeProductId || "");
           if (step === "online") online++;
           else {
-            if (step === "create" && !MwaketeIntegration.marketplaceCategory(p.category))
+            if (
+              step === "create" &&
+              !MwaketeIntegration.marketplaceCategory(p.category)
+            )
               throw new Error(
                 "set its category to one of: " +
-                  Object.values(MwaketeIntegration.MWAKETE_CATEGORIES).join(", "),
+                  Object.values(MwaketeIntegration.MWAKETE_CATEGORIES).join(
+                    ", ",
+                  ),
               );
             // A repair keeps what the seller wrote online.
             const from =
@@ -355,7 +399,10 @@ const MwaketeUI = (() => {
                   }
                 : p;
             id = String(
-              (await MwaketeIntegration.createProduct(ownerSession.ownerToken, from)) || "",
+              (await MwaketeIntegration.createProduct(
+                ownerSession.ownerToken,
+                from,
+              )) || "",
             );
             if (!id) throw new Error("Mwakete did not confirm it.");
             // Link the saved record; the sync below sets the agreed stock count.
@@ -372,11 +419,17 @@ const MwaketeUI = (() => {
             !(listing && listing.image) &&
             MwaketeIntegration.isUploadablePhoto(p.image)
           ) {
-            await MwaketeIntegration.uploadProductPhoto(ownerSession.ownerToken, id, p.image);
+            await MwaketeIntegration.uploadProductPhoto(
+              ownerSession.ownerToken,
+              id,
+              p.image,
+            );
             photos++;
           }
         } catch (e) {
-          failed.push(p.name + ": " + ((e && e.message) || "could not be published"));
+          failed.push(
+            p.name + ": " + ((e && e.message) || "could not be published"),
+          );
         }
       }
       const parts = [published + " published"];
@@ -392,18 +445,106 @@ const MwaketeUI = (() => {
               (failed.length
                 ? " " +
                   failed.slice(0, 3).join(" | ") +
-                  (failed.length > 3 ? " | and " + (failed.length - 3) + " more" : "")
+                  (failed.length > 3
+                    ? " | and " + (failed.length - 3) + " more"
+                    : "")
                 : ""),
       );
       toast("Published " + published + " product(s) to Mwakete.");
     } catch (e) {
-      note((e && e.message) || "Could not publish your products. Please try again.");
+      note(
+        (e && e.message) ||
+          "Could not publish your products. Please try again.",
+      );
       toast("Could not publish your products.");
     } finally {
       syncing = false;
       $("mwPublish").disabled = false;
     }
     if (published) await runSync({ silent: true });
+  }
+
+  /* A product added on this till while the store is connected goes online by itself. Only those: products that were
+   * here before are put online with Publish, so nobody's whole catalogue becomes public unasked. */
+  const wantsNew = async () =>
+    autoConnectWanted() &&
+    (await POSDB.get("settings", "mwaketeAutoPublish"))?.value !== false &&
+    (await CloudUI.ownsProducts());
+  const autoNote = (m) => {
+    const el = $("mwAutoState");
+    if (el) el.textContent = m;
+  };
+  async function publishNew() {
+    if (!ownerSession || syncing || !(await wantsNew())) return;
+    const waiting = (await POSDB.all("products")).filter(
+      (p) => p && p.mwaketeNew && !p.archived && !p.mwaketeProductId,
+    );
+    if (!waiting.length) return autoNote("");
+    // The shop's other tills must know the product before they see it online.
+    if (!(await StockLink.cloudFirst())) return;
+    if (!ownerSession || syncing) return;
+    syncing = true;
+    const done = [];
+    const look = [];
+    try {
+      const same = StockLinkCore.plain;
+      const online = await MwaketeIntegration.listOwnerProducts(
+        ownerSession.ownerToken,
+      );
+      for (const { id } of waiting) {
+        const p = await POSDB.get("products", id);
+        if (!p || p.archived || p.mwaketeProductId || !p.mwaketeNew) continue;
+        if (!(Number(p.price) > 0)) {
+          look.push(p.name + " needs a price");
+          continue;
+        }
+        if (!MwaketeIntegration.marketplaceCategory(p.category)) {
+          look.push(p.name + " needs a category");
+          continue;
+        }
+        if (online.some((m) => same(m.name) === same(p.name))) {
+          look.push(p.name + " is already the name of a product online");
+          continue;
+        }
+        // The request id is the product's own, so a lost answer never lists it twice.
+        const mw = String(
+          (await MwaketeIntegration.createProduct(
+            ownerSession.ownerToken,
+            p,
+          )) || "",
+        );
+        if (!mw) throw new Error("Mwakete did not confirm " + p.name + ".");
+        await POSDB.update("products", id, (cur) => {
+          const next = { ...cur };
+          delete next.mwaketeNew;
+          if (cur.mwaketeProductId) return next; // the stock check found it online first
+          return { ...next, mwaketeProductId: mw };
+        });
+        done.push(p.name);
+        if (MwaketeIntegration.isUploadablePhoto(p.image))
+          await MwaketeIntegration.uploadProductPhoto(
+            ownerSession.ownerToken,
+            mw,
+            p.image,
+          ).catch(() => look.push(p.name + ": the photo was not added"));
+      }
+      autoNote(
+        look.length ? "Not put online yet: " + look.join("; ") + "." : "",
+      );
+    } catch (e) {
+      autoNote(
+        "New products will be put online later: " +
+          ((e && e.message) || "mwakete.com could not be reached."),
+      );
+    } finally {
+      syncing = false;
+    }
+    if (done.length)
+      toast(
+        done.length === 1
+          ? done[0] + " is now on your mwakete.com store."
+          : done.length + " new products are now on your mwakete.com store.",
+      );
   }
 
   // Milestone E-1: a manual reconcile. Pull marketplace catalogue changes DOWN
@@ -437,7 +578,8 @@ const MwaketeUI = (() => {
                   " not for sale online, or online without a price (press Publish to repair): " +
                   r.missing.slice(0, 3).join(", ") +
                   "."
-                : ""),
+                : "") +
+              StockLink.clashText(),
           );
           if (!silent) toast("Synced with Mwakete.");
           return;
@@ -446,16 +588,26 @@ const MwaketeUI = (() => {
         // The older way below only until the store has been updated once.
         if (!e.unsupported || StockLink.everSupported()) throw e;
       }
-      const marketplaceItems = await MwaketeIntegration.listOwnerProducts(ownerSession.ownerToken);
+      const marketplaceItems = await MwaketeIntegration.listOwnerProducts(
+        ownerSession.ownerToken,
+      );
       const posProducts = await POSDB.all("products");
-      const plan = MwaketeIntegration.reconcileSync(posProducts, marketplaceItems);
+      const plan = MwaketeIntegration.reconcileSync(
+        posProducts,
+        marketplaceItems,
+      );
 
       // 1) Catalogue DOWN first.
-      const listings = new Map(marketplaceItems.map((m) => [String(m.mwaketeProductId), m]));
+      const listings = new Map(
+        marketplaceItems.map((m) => [String(m.mwaketeProductId), m]),
+      );
       for (const rec of plan.catalogueUpdates) {
         // Onto the record as saved now, so a sale made meanwhile keeps its stock change.
         await POSDB.update("products", rec.id, (cur) =>
-          MwaketeIntegration.posImportRecord(listings.get(String(rec.mwaketeProductId)), cur),
+          MwaketeIntegration.posImportRecord(
+            listings.get(String(rec.mwaketeProductId)),
+            cur,
+          ),
         );
       }
       // 2) Stock, one product at a time: online sales onto the POS count, then
@@ -504,7 +656,10 @@ const MwaketeUI = (() => {
             plan.needsRepublish.slice(0, 3).join(", "),
         );
       if (plan.multiVariantStockSkipped.length)
-        parts.push(plan.multiVariantStockSkipped.length + " multi-variety (stock managed online)");
+        parts.push(
+          plan.multiVariantStockSkipped.length +
+            " multi-variety (stock managed online)",
+        );
       note(parts.join(", ") + ".");
       if (!silent) toast("Synced with Mwakete.");
       if (
@@ -524,7 +679,9 @@ const MwaketeUI = (() => {
         }
       }
     } catch (e) {
-      note((e && e.message) || "Could not sync with Mwakete. Please try again.");
+      note(
+        (e && e.message) || "Could not sync with Mwakete. Please try again.",
+      );
       if (!silent) toast("Could not sync with Mwakete.");
     } finally {
       syncing = false;
@@ -542,7 +699,8 @@ const MwaketeUI = (() => {
     if (!ownerSession || syncing) return;
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     clearTimeout(autoDebounce);
-    autoDebounce = setTimeout(() => {
+    autoDebounce = setTimeout(async () => {
+      await publishNew().catch(() => {});
       if (ownerSession && !syncing) runSync({ silent: true });
     }, AUTO_DEBOUNCE_MS);
   }
@@ -564,7 +722,8 @@ const MwaketeUI = (() => {
     // Reconnect silently once the POS's Firebase sign-in is known on this load.
     if (hasBackend() && typeof FirebaseBackend.onChange === "function") {
       FirebaseBackend.onChange((user) => {
-        if (user && !ownerSession && autoConnectWanted()) attemptSilentConnect();
+        if (user && !ownerSession && autoConnectWanted())
+          attemptSilentConnect();
       });
     }
   }
@@ -574,7 +733,10 @@ const MwaketeUI = (() => {
     pendingToken = null;
     pendingLink = null;
     // Sales up to now were covered by the account sync: the hub push starts after them.
-    await POSDB.put("settings", { key: "mwaketeHubPushSince", value: Date.now() });
+    await POSDB.put("settings", {
+      key: "mwaketeHubPushSince",
+      value: Date.now(),
+    });
     clearPersisted(); // stop silent reconnect on the next launch too
     await MwaketeIntegration.disconnect();
     say("Disconnected. Your POS data is untouched.");
@@ -589,10 +751,13 @@ const MwaketeUI = (() => {
   async function attemptSilentConnect() {
     if (ownerSession || silentConnecting || !autoConnectWanted()) return;
     if (needs2FAStored()) {
-      say("Reconnect to Mwakete to resume automatic sync (we'll email you a code).");
+      say(
+        "Reconnect to Mwakete to resume automatic sync (we'll email you a code).",
+      );
       return;
     }
-    if (!hasBackend() || typeof FirebaseBackend.getIdToken !== "function") return;
+    if (!hasBackend() || typeof FirebaseBackend.getIdToken !== "function")
+      return;
     silentConnecting = true;
     try {
       const idToken = await FirebaseBackend.getIdToken();
@@ -603,13 +768,19 @@ const MwaketeUI = (() => {
         // The store turned 2FA on since last time; remember it so we never email
         // again, and ask the vendor to reconnect by hand.
         persistConnected(true);
-        say("Reconnect to Mwakete to resume automatic sync (we'll email you a code).");
+        say(
+          "Reconnect to Mwakete to resume automatic sync (we'll email you a code).",
+        );
         await render();
         return;
       }
       if (r.noStore) return;
       ownerSession = { ownerToken: r.ownerToken, owner: r.owner || null };
-      say("Connected as " + storeNameOf(ownerSession.owner) + " \u2014 syncing automatically.");
+      say(
+        "Connected as " +
+          storeNameOf(ownerSession.owner) +
+          " \u2014 syncing automatically.",
+      );
       await render();
       setTimeout(() => autoSync(), 1500);
     } catch (e) {
@@ -632,9 +803,19 @@ const MwaketeUI = (() => {
     const b = $("mwLinkTill");
     b.disabled = true;
     try {
-      const r = await MwaketeIntegration.call("createPosTillCode", { token: ownerSession.ownerToken });
-      const store = await BrandSyncUI.pair(r.code, $("pairForm").elements.till.value, true);
-      say("This till is linked to " + store + " and shares its stock. It stays linked when you sign out.");
+      const r = await MwaketeIntegration.call("createPosTillCode", {
+        token: ownerSession.ownerToken,
+      });
+      const store = await BrandSyncUI.pair(
+        r.code,
+        $("pairForm").elements.till.value,
+        true,
+      );
+      say(
+        "This till is linked to " +
+          store +
+          " and shares its stock. It stays linked when you sign out.",
+      );
       toast("This till is linked.");
     } catch (e) {
       say(
@@ -666,7 +847,9 @@ const MwaketeUI = (() => {
     seedPlan = null;
     seedNote("Reading your Mwakete catalogue\u2026");
     try {
-      const listings = await MwaketeIntegration.listOwnerProducts(ownerSession.ownerToken);
+      const listings = await MwaketeIntegration.listOwnerProducts(
+        ownerSession.ownerToken,
+      );
       const local = await POSDB.all("products");
       const plan = CatalogueImport.buildPlan(listings, local);
       const c = plan.counts;
@@ -679,7 +862,11 @@ const MwaketeUI = (() => {
         : "";
       if (c.toImport === 0) {
         seedNote(
-          "Nothing new to import \u2014 " + c.skipped + " already in your till" + needBit + ".",
+          "Nothing new to import \u2014 " +
+            c.skipped +
+            " already in your till" +
+            needBit +
+            ".",
         );
         return;
       }
@@ -704,7 +891,10 @@ const MwaketeUI = (() => {
       );
       show("mwSeedConfirmRow", true);
     } catch (e) {
-      seedNote((e && e.message) || "Could not read your Mwakete catalogue. Please try again.");
+      seedNote(
+        (e && e.message) ||
+          "Could not read your Mwakete catalogue. Please try again.",
+      );
       toast("Could not read your Mwakete catalogue.");
     } finally {
       $("mwSeed").disabled = false;
@@ -790,11 +980,22 @@ const MwaketeUI = (() => {
     if (seedC) seedC.addEventListener("click", onSeedConfirm);
     const seedX = $("mwSeedCancel");
     if (seedX) seedX.addEventListener("click", onSeedCancel);
+    for (const [id, key] of [
+      ["mwAutoAdd", "mwaketeAutoAdd"],
+      ["mwAutoPublish", "mwaketeAutoPublish"],
+    ]) {
+      const box = $(id);
+      box.checked = (await POSDB.get("settings", key))?.value !== false;
+      box.addEventListener("change", async () => {
+        await POSDB.put("settings", { key, value: box.checked });
+        if (box.checked) tick();
+      });
+    }
     startAuto();
   }
 
   // The connected store session, for StockLink. Held in memory only.
   const ownerToken = () => (ownerSession && ownerSession.ownerToken) || "";
-  return { init, render, ownerToken };
+  return { init, render, ownerToken, wantsNew, publishNew, soon: autoSync };
 })();
 if (typeof window !== "undefined") window.MwaketeUI = MwaketeUI;

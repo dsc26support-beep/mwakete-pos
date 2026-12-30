@@ -280,6 +280,7 @@ document.addEventListener("click", async (e) => {
     )
       return;
     await POSDB.remove("products", del.dataset.delete);
+    await StockLink.forget(gone);
     if (window.Audit)
       Audit.log("product-remove", gone ? gone.name : del.dataset.delete);
     // A product that reached the cloud leaves a removal marker, so the delete can be sent on the next sync.
@@ -347,7 +348,9 @@ async function addProduct(form) {
   if (window.CatalogueUI)
     product = await CatalogueUI.completeNew(product, form);
   if (!product) return;
+  if (await MwaketeUI.wantsNew()) product.mwaketeNew = true; // goes online by itself (MwaketeUI.publishNew)
   await POSDB.put("products", product);
+  if (product.mwaketeNew) MwaketeUI.soon();
   form.reset();
   await refresh();
   if (window.CatalogueUI) CatalogueUI.afterAdd(form);

@@ -398,7 +398,7 @@ const RetailCore = (() => {
   function reportHtml(r, currency) {
     const cur = esc(currency || "");
     return (
-      `<p class="hint">Calculated from sales saved on <strong>this device</strong>. This is not the cloud ledger. Totals exclude tax.</p>` +
+      `<p class="hint">Calculated from sales saved on <strong>this device</strong>. This is not the cloud ledger. Totals exclude VAT.</p>` +
       `<div class="stat-row"><div><small>Sales</small><strong>${esc(r.salesCount)}</strong></div><div><small>Total ${cur}</small><strong>${money(r.total)}</strong></div><div><small>Stock value ${cur}</small><strong>${money(r.stockValue)}</strong></div></div>` +
       `<h3>By day</h3>` +
       table(

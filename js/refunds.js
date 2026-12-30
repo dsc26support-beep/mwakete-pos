@@ -267,7 +267,7 @@ const RefundCore = (() => {
       );
     }
     L.push("-".repeat(WIDTH));
-    if (refund.tax) L.push(row("Tax included", money(refund.tax)));
+    if (refund.tax) L.push(row("VAT included", money(refund.tax)));
     L.push(row("TOTAL REFUNDED " + cur, money(refund.total)));
     L.push(METHOD_LABEL[refund.method] || refund.method);
     if (refund.reason) L.push("Reason: " + refund.reason);

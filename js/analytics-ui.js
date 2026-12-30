@@ -76,7 +76,7 @@ const AnalyticsUI = (() => {
     $("periodReportBody").innerHTML =
       `<h3>${esc(o.range.label)}: ${new Date(o.range.from).toLocaleDateString()} to ${new Date(o.range.to).toLocaleDateString()}</h3>` +
       `<div class="stat-row"><div><small>Sales</small><strong>${t.count}</strong></div><div><small>Gross</small><strong>${fmt(t.gross)}</strong></div><div><small>Refunds</small><strong>${fmt(t.refunds)}</strong></div><div><small>Net</small><strong>${fmt(t.net)}</strong></div><div><small>Average sale</small><strong>${fmt(t.average)}</strong></div><div><small>Items sold</small><strong>${t.units}</strong></div></div>` +
-      `<p class="hint">Discounts given ${fmt(t.discount)} · Tax ${fmt(t.tax)}</p>` +
+      `<p class="hint">Discounts given ${fmt(t.discount)} · VAT ${fmt(t.tax)}</p>` +
       `<div class="retail-box"><strong>Profit estimate: ${p.costedRevenue > 0 ? fmt(p.estimate) + (p.marginPct !== null ? " (" + p.marginPct + "% margin)" : "") : "needs cost prices"}</strong><p class="hint">Counts only products that have a cost price (revenue ${fmt(p.costedRevenue)}, cost ${fmt(p.cost)}), after sharing discounts out. It uses today's cost price, not the price paid at the time.${p.uncostedProducts.length ? " Not counted (no cost price): " + esc(p.uncostedProducts.slice(0, 8).join(", ")) + (p.uncostedProducts.length > 8 ? "…" : "") + " (" + fmt(p.uncostedRevenue) + ")." : ""}</p></div>` +
       table(
         "By day",
@@ -118,7 +118,7 @@ const AnalyticsUI = (() => {
         ["Edition", "Sales", "Gross"],
         r.byEdition.map((x) => [x.edition, x.sales, fmt(x.gross)]),
       ) +
-      `<p class="hint">Product and category rows show line revenue before discount and tax. Refunds are counted on the day the credit note was made. This report covers sales on this device.</p>`;
+      `<p class="hint">Product and category rows show line revenue before discount and VAT. Refunds are counted on the day the credit note was made. This report covers sales on this device.</p>`;
   }
 
   async function render() {

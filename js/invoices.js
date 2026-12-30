@@ -54,7 +54,7 @@ const InvoiceCore = (() => {
     )
       return {
         ok: false,
-        error: "Tax rate must be 0 to 100 with at most 2 decimals.",
+        error: "VAT rate must be 0 to 100 with at most 2 decimals.",
       };
     let sub = 0,
       taxable = 0;
@@ -311,14 +311,14 @@ const InvoiceCore = (() => {
     const cur = sale.currency || "";
     const L = [String(business.name || "Mwakete POS")];
     if (inv.sellerTaxNumber || business.taxNumber)
-      L.push("Tax no: " + (inv.sellerTaxNumber || business.taxNumber));
+      L.push("VAT no: " + (inv.sellerTaxNumber || business.taxNumber));
     L.push(
       "TAX INVOICE " + inv.number,
       "Date: " + fmtDate(sale.createdAt),
       "Customer: " + inv.customerName,
     );
     if (inv.customerTaxNumber)
-      L.push("Customer tax no: " + inv.customerTaxNumber);
+      L.push("Customer VAT no: " + inv.customerTaxNumber);
     L.push("-".repeat(WIDTH));
     for (const it of sale.items || [])
       L.push(
@@ -331,7 +331,7 @@ const InvoiceCore = (() => {
     if (sale.discount && sale.discount.amount > 0)
       L.push(row("Discount", "-" + money(sale.discount.amount)));
     L.push(
-      row("Tax " + inv.taxRate + "%", money(inv.tax)),
+      row("VAT " + inv.taxRate + "%", money(inv.tax)),
       row("TOTAL " + cur, money(inv.total)),
     );
     L.push(

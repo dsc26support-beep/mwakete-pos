@@ -378,6 +378,8 @@ async function applyCloud(result, sentProducts, sentDeletes, CloudBackend) {
       added++;
     }
     for (const id of removes) {
+      if (typeof StockLink !== "undefined")
+        await StockLink.forget(await POSDB.get("products", id));
       await POSDB.remove("products", id);
       removed++;
     }

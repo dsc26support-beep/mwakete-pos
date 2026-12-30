@@ -236,3 +236,14 @@
 .page-link{color:#0b5cd5;text-decoration:underline;text-underline-offset:2px}
 .back-guide{position:sticky;top:8px;z-index:28;display:block;max-width:100%;margin:0 0 14px;padding:10px 14px;border:1px solid #0b5cd5;border-radius:10px;background:#fff;color:#0b5cd5;font:700 14px 'DM Sans',sans-serif;text-align:left;cursor:pointer;box-shadow:0 6px 18px #10295622}
 .back-guide.hidden{display:none}
+
+/* js/busy.js: three dots turning in a circle beside the words of a button that is still working. */
+button[aria-busy="true"]::after,a.button[aria-busy="true"]::after{content:"";display:inline-block;flex:none;width:1.1em;height:1.1em;margin-left:.5em;vertical-align:-.2em;background:radial-gradient(circle closest-side,currentColor 92%,#0000) 50% 0/32% 32%,radial-gradient(circle closest-side,currentColor 92%,#0000) 7% 75%/32% 32%,radial-gradient(circle closest-side,currentColor 92%,#0000) 93% 75%/32% 32%;background-repeat:no-repeat;animation:busy-turn 1s linear infinite}
+@keyframes busy-turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){button[aria-busy="true"]::after,a.button[aria-busy="true"]::after{animation:busy-fade 1.6s ease-in-out infinite alternate}}
+@keyframes busy-fade{to{opacity:.35}}
+/* Phones and tablets have the App Install tab. */
+@media(max-width:1024px){#installPanel{display:none}}
+
+/* A long label must not squeeze its box. */
+.check input[type="checkbox"]{flex:none}
