@@ -402,6 +402,10 @@ const eq = (a, b, m) => {
     /New: .*Bread/.test(await page.innerText("#mwSeedStatus")),
     "the preview names the new product",
   );
+  ok(
+    /same name: Salt\. /.test(await page.innerText("#mwSeedStatus")),
+    "and the one that is left out because Salt is here already",
+  );
   // Before it is confirmed, Bread arrives by itself, is sold, and gets a cost price.
   await page.check("#mwAutoAdd");
   await online();
@@ -432,6 +436,15 @@ const eq = (a, b, m) => {
     [3, 1.5],
     "the sale and the cost price on this till are kept",
   );
+  eq(
+    (await names()).filter((n) => n === "Salt").length,
+    1,
+    "Salt is not doubled",
+  );
+  ok(
+    /same name: Salt\. /.test(await page.innerText("#mwSeedStatus")),
+    "and the result names it, with what to do",
+  );
   down = false;
   await online();
   await until(() => bread.stock === 3, "the sale online");
@@ -442,6 +455,24 @@ const eq = (a, b, m) => {
   await page.click("#mwSeedConfirm");
   await until(async () => (await names()).includes("Honey"), "Honey imported");
   ok(true, "a product that is still new is imported");
+  await page.click("#mwSeed");
+  await until(
+    async () =>
+      /Nothing new to import.*same name: Salt\. /.test(
+        await page.innerText("#mwSeedStatus"),
+      ),
+    "Salt named when nothing is new",
+  );
+  ok(true, "with nothing new, Salt is still named");
+  shop.find((x) => x.name === "Salt").name = "Salt 1kg";
+  await page.click("#mwSeed");
+  await page.waitForSelector("#mwSeedConfirm:visible");
+  await page.click("#mwSeedConfirm");
+  await until(
+    async () => (await names()).includes("Salt 1kg"),
+    "Salt 1kg imported",
+  );
+  ok((await names()).includes("Salt"), "with a clearer name both are here");
   listing("Butter", 4);
   await cloud("owner", "fails");
   await page.click("#mwSeed");

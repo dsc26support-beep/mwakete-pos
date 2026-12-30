@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-30 (Import my Mwakete products: the same name is not added twice)
+- An online product with the same name as a product on the till, not linked to the online store, is left out and named, with what to do: give both the same barcode if they are the same product, or change one of the names. Before, it was added a second time. Adding by itself already worked this way.
+
 ## 2026-12-30 (Import my Mwakete products: nothing is written over)
 - "Import these products" looks at the till and the cloud account again before it writes. A product that arrived by itself, was sold or was changed after the preview is skipped. Before, it was written over with the online copy, which lost a sale not yet sent to mwakete.com and the cost price. If the cloud account cannot be read, nothing is imported and the button can be tapped again.
 - Switching on "Add new products from my online store to this till" works at once. Before, it did nothing until something changed online or the app was opened again.
