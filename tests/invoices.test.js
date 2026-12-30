@@ -399,13 +399,13 @@ const sale = {
 test("invoice text shows the tax invoice fields and the unconfirmed status", () => {
   const t = I.buildInvoiceText(sale, { name: "Trade Shop" });
   assert.match(t, /Trade Shop/);
-  assert.match(t, /Tax no: S-1/);
+  assert.match(t, /VAT no: S-1/);
   assert.match(t, /TAX INVOICE INV-ABCD-0007/);
   assert.match(t, /Customer: Moote Trading/);
-  assert.match(t, /Customer tax no: TX-9/);
+  assert.match(t, /Customer VAT no: TX-9/);
   assert.match(t, /Salt \(exempt\)/);
   assert.match(t, /Discount\s+-13\.00/);
-  assert.match(t, /Tax 12\.5%\s+22\.50/);
+  assert.match(t, /VAT 12\.5%\s+22\.50/);
   assert.match(t, /TOTAL AUD\s+422\.50/);
   assert.match(t, /ON ACCOUNT - 30 days/);
   assert.match(t, /Pending: not yet confirmed/);
@@ -415,7 +415,7 @@ test("invoice text shows the tax invoice fields and the unconfirmed status", () 
       .every(
         (l) =>
           l.length <= 32 ||
-          /^(TAX INVOICE|Customer|Tax no|Customer tax|Status|Reason)/.test(l),
+          /^(TAX INVOICE|Customer|VAT no|Customer VAT|Status|Reason)/.test(l),
       ),
   );
 });

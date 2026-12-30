@@ -121,7 +121,7 @@ const NAMES = {
   ],
   "g-invoices": [
     "On account (invoice)",
-    "Tax exempt",
+    "VAT exempt",
     "Delivery note",
     "Accounts",
     "Save payment",

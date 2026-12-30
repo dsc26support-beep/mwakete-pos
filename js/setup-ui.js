@@ -47,6 +47,12 @@ const SetupUI = (() => {
       $("pinState").textContent.startsWith("A PIN")
         ? ["PIN set", "ok"]
         : ["No PIN set", ""],
+    auditPanel: async () => {
+      const t = $("auditState").textContent; // written by security-ui.js after it checked the log
+      if (/^Warning/.test(t)) return ["Was changed", "todo"];
+      const n = parseInt(t, 10);
+      return [Number.isNaN(n) ? "" : n + (n === 1 ? " entry" : " entries"), ""];
+    },
     backupPanel: async () => {
       const at = await val("lastBackupAt");
       return at
@@ -126,6 +132,7 @@ const SetupUI = (() => {
       "brandLinkState",
       "printerState",
       "pinState",
+      "auditState",
       "backupLast",
       "pendingCount",
       "installVersion",

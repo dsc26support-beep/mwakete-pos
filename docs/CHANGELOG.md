@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-30 (VAT, and an Activity log section)
+- Screens, receipts, invoices, quotes, reports, the exported report and the guides say VAT instead of tax. The heading "TAX INVOICE" stays, because it may be the legal name of the document. Rates, amounts and saved records are unchanged.
+- Business setup: the Activity log is its own drop-down, after "This device and screen lock". Its heading shows the number of entries, or "Was changed" when the check of the log fails.
+
 ## 2026-12-30 (staff codes explained)
 - A wrong staff or business code now says what is wrong (an email, a made-up code, your own code) and where to find the right one. The message stays under the form. Spaces and line breaks in a pasted code are ignored.
 

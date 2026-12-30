@@ -119,6 +119,7 @@ const eq = (a, b, m) => {
       "Mwakete store",
       "Receipt printer",
       "This device and screen lock",
+      "Activity log",
       "Backup",
       "Sync history",
       "Install the app",
@@ -181,6 +182,32 @@ const eq = (a, b, m) => {
   await page.click('[data-tier="wholesale"]');
   await wait("tierPanel", "Wholesale");
   ok(await page.isVisible("#taxPanel"), "Tax appears with Wholesale");
+
+  eq(
+    await page.innerText("#taxPanel > summary h2"),
+    "VAT",
+    "and it is called VAT",
+  );
+
+  console.log("Activity log is its own section");
+  await page.waitForFunction(() =>
+    /^\d+ entr(y|ies)$/.test(
+      document.querySelector("#auditPanel > summary .setup-status").textContent,
+    ),
+  );
+  ok(await page.isHidden("#auditList"), "closed, with the number of entries");
+  await toggle("auditPanel");
+  ok(
+    (await page.isVisible("#auditList")) &&
+      (await page.isVisible("#auditExport")),
+    "opened: the list and Export",
+  );
+  eq(
+    await page.locator("#securityPanel #auditList").count(),
+    0,
+    "it is no longer inside the screen lock section",
+  );
+  await toggle("auditPanel");
 
   console.log("Links from elsewhere open the right section");
   await page.click('.tab[data-view="sale"]');
