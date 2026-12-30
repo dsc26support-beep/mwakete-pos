@@ -136,8 +136,14 @@ const eq = (a, b, m) => {
     "only your store is open",
   );
   ok(await page.isVisible("#logoFile + *, .logo-pick"), "with the logo");
-  for (const n of ["businessName", "currency", "stockGuard", "cashRounding"])
+  for (const n of ["businessName", "stockGuard", "cashRounding"])
     ok(await page.isVisible(`#storePanel [name="${n}"]`), "and " + n);
+  ok(
+    /Currency\s+AUD, Australian Dollars/.test(
+      await page.innerText("#storePanel"),
+    ),
+    "the currency is shown as AUD",
+  );
   eq(
     await page.locator("#storePanel [name=apiUrl]").count(),
     0,
@@ -424,6 +430,7 @@ const eq = (a, b, m) => {
   await page.evaluate(async (u) => {
     await POSDB.put("settings", { key: "apiUrl", value: u });
     await POSDB.put("settings", { key: "mwaketeHubPush", value: true });
+    await POSDB.put("settings", { key: "currency", value: "USD" });
   }, MW);
   calls.length = 0;
   await load();
@@ -432,6 +439,7 @@ const eq = (a, b, m) => {
     [undefined, false],
     "an address saved earlier is removed at the next start",
   );
+  eq(await setting("currency"), "AUD", "another currency becomes AUD");
   await page.click("#syncNow");
   await page.waitForTimeout(300);
   eq(

@@ -264,7 +264,7 @@ const eq = (a, b, m) => {
     "it lists the invoice, the payment and the credit note",
   );
   ok(
-    /BALANCE DUE\s*41\.25/.test(st),
+    /BALANCE DUE AUD\s*41\.25/.test(st),
     "balance due is 111.25 - 50.00 - 20.00 = 41.25",
   );
   ok(

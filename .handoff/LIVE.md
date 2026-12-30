@@ -5,7 +5,7 @@ generated: 2026-12-30 01:20 UTC
 goal: Till fixes the owner requests from screenshots of the live site; each via PR, owner approves the merge.
 
 ## next-steps  <!-- resume here -->
-1. PR 45 (v60, draft; Connect linking + sync card Send Email while unverified, owner's wording + App Install tab): merge ONLY on owner's yes. PR 44 is live (v59).
+1. PR 45 (v60, draft; Connect linking + sync card Send Email while unverified, owner's wording + App Install tab + AUD only): merge ONLY on owner's yes. PR 44 is live (v59).
 2. Order for owner: verify email FIRST (sync card said it is unverified; Mwakete refuses that too), retry Connect, change key only if red text says "Sign-in failed - please try again". Key theory (from marketplace repo simple-kiri-shop, FirebaseAuth.gs): its server calls accounts:lookup with FIREBASE_API_KEY = POS web key, which is referrer-locked. Probed: 403 without referer, normal answer with it. OWNER must make a 2nd key (Identity Toolkit only, no website restriction) and set that Script Property. Not confirmed which key is set there.
    Owner must also publish firestore.rules by hand (merge deploys Hosting only); until then Teremo sales wait on the device, not lost.
 3. Verification link: owner skipped the question, symptom unknown; ask what the page says. Page itself loads.
@@ -21,7 +21,7 @@ goal: Till fixes the owner requests from screenshots of the live site; each via 
 - Connect: same email as an existing account needs emailed code + providerLinkToken (verifyCustomerLogin); signing in on mwakete.com alone never links. Store admins get a 2nd code (2FA).
 - Sync card: button follows account state; tap calls refresh() first (may be verified on phone), 60 s between emails because only the newest link works.
 - Customer box: Walk-in default; hidden select#saleCustomer is the source of truth. Hold clears customer, resume restores.
-- Same person = same name AND phone (families share phones).
+- Currency: AUD only (owner). No conversion; old records keep their code. Same person = same name AND phone (families share phones).
 - Price lists: percent fill then by hand; list price does not follow later base price changes.
 - Packs keep their id when edited: held sales refer to it.
 - Payments: one tap + quiet reminder; paymentVerified stays false in the record. Teremo = transfer checked at island post offices. Other retired, old sales keep it. Register: separate totals, drawer cash only.
@@ -31,7 +31,7 @@ goal: Till fixes the owner requests from screenshots of the live site; each via 
 - Working style: clarifying questions before builds, short plan, plain language.
 
 ## verified
-- PR 45: unit 576/576; 33 browser suites; axe scan. Rules emulator 71/71 (PR 44)
+- PR 45: unit 577/577; 33 browser suites; axe scan. Rules emulator 71/71 (PR 44)
 - unverified: real mwakete.com connection, real verification email, real email app/Gmail, firebase-cloud.e2e.js, any real phone/till
 
 ## gotchas

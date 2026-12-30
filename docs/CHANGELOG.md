@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-30 (AUD only)
+- The currency is always AUD, Australian Dollars. It is shown in Business setup and the first set-up, and can no longer be typed. A till with another code changes to AUD when it next starts. Prices are not converted, and sales already made keep the code they were made with.
+
 ## 2026-12-30 (App Install tab on phones and tablets)
 - Phones and tablets show the "App Install" tab from mwakete.com on the right edge of every screen, with a white background. It replaces the pop-up there, so nothing covers a sale. It stays until the app is installed; the small x hides it for that visit. Computers keep the pop-up.
 - Where the browser cannot install with one tap (iPhone, iPad), it shows the steps beside the tab.

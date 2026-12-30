@@ -27,10 +27,13 @@ test("cash stays on even if nothing is ticked", () => {
   ]);
 });
 
+test("the currency is always AUD", () => {
+  for (const currency of ["USD", "", undefined])
+    assert.equal(O.validate({ ...good, currency }).value.currency, "AUD");
+});
+
 test("bad answers are refused with a reason", () => {
   assert.equal(O.validate({ ...good, businessName: "   " }).ok, false);
-  assert.equal(O.validate({ ...good, currency: "dollars" }).ok, false);
-  assert.equal(O.validate({ ...good, currency: "" }).ok, false);
   assert.equal(O.validate({ ...good, edition: "enterprise" }).ok, false);
   assert.equal(O.validate({ ...good, deviceName: "" }).ok, false);
   for (const bad of [

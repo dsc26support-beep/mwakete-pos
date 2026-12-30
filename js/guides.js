@@ -58,11 +58,11 @@ const GuidesCore = (() => {
       title: "Set up your business",
       subtitle: "Name, currency, logo and payment methods",
       description:
-        "First set-up, business name, currency code, logo, payment methods, cash rounding, stock warning.",
+        "First set-up, business name, currency, AUD, Australian Dollars, logo, payment methods, cash rounding, stock warning.",
       steps: [
-        "The first time you open the POS, a card on Quick sale offers to set up your shop. It asks for your business name, currency, business type, the payments you accept and a name for this device.",
+        "The first time you open the POS, a card on Quick sale offers to set up your shop. It asks for your business name, business type, the payments you accept and a name for this device.",
         "To change things later, open Business setup.",
-        "Business setup is a list of drop-downs: tap a heading to open or close it. Under Your store, enter your business name and currency code (for example AUD), then tap Save settings. If there is no name yet, tap Add your business name at the top of the screen.",
+        "Business setup is a list of drop-downs: tap a heading to open or close it. Under Your store, enter your business name, then tap Save settings. The currency is always AUD, Australian Dollars. If there is no name yet, tap Add your business name at the top of the screen.",
         "There, under Store logo, tap Choose a picture. Your name and logo show at the top of the screen and on receipts.",
         "Choose what happens when a sale needs more than the stock you have: warn, or do not allow the sale.",
         "Choose whether cash is rounded to the nearest 5 or 10 cents.",

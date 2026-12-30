@@ -422,7 +422,7 @@
         </div>
         <form id="settingsForm" class="settings-form">
           <label>Business name<input name="businessName" maxlength="100" placeholder="Your business name" required></label>
-          <label>Currency code<input name="currency" maxlength="8" value="AUD" required></label>
+          <p class="fixed-setting">Currency <strong>AUD, Australian Dollars</strong></p>
           <label>When a sale needs more than the stock on this device<select name="stockGuard"><option value="warn">Warn, but allow the sale</option><option value="block">Do not allow the sale</option></select></label>
           <label>Round cash payments to the nearest<select name="cashRounding"><option value="0">No rounding</option><option value="0.05">5 cents</option><option value="0.1">10 cents</option></select></label>
           <fieldset class="packs-box"><legend>Payments you accept (cash is always on)</legend>
@@ -731,7 +731,7 @@
       <h3 id="onboardTitle">Set up your shop</h3>
       <form id="onboardForm" class="settings-form">
         <label>Business name<input name="businessName" maxlength="100" required autocomplete="organization"></label>
-        <label>Currency (3 letters)<input name="currency" maxlength="3" value="AUD" required></label>
+        <p class="fixed-setting">Currency <strong>AUD, Australian Dollars</strong></p>
         <label>Edition<select name="edition"><option value="counter">Counter: simple selling (micro shop)</option><option value="retail" selected>Retail: receipts, customers, reports</option><option value="wholesale">Wholesale: invoices, trade customers, quotes</option></select></label>
         <fieldset class="packs-box"><legend>Payments you accept (cash is always on)</legend>
           <label class="check"><input type="checkbox" name="m_eftpos" checked> EFTPOS / card</label>
