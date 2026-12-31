@@ -1,13 +1,14 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31 ~01:25 UTC
+generated: 2026-12-31 ~01:30 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
 1. Online orders on the till: DONE, all 4 parts live (marketplace 295, 296; POS 62, v69). Owner told: open each till once, then switch it on per till in POS & Integrations (off by default). Not yet seen with a real order.
 2. DONE: POS 63, v70 live. Till remembers its cloud account (ProductAccount, js/sync.js); stores pilot locked (docs/STORES_PILOT_TEST_PLAN.md, option 1).
-   Also: live privacy.html (POS section) still says the POS does not read your orders on Mwakete: not true since online orders on tills. Missed in 295; new sentence proposed in chat, owner has not answered.
+   Waiting for the owner's yes: privacy.html, POS section, "does not read your shopper account, orders or messages" is not true since orders show on tills (missed in 295). Proposed: "It does not read your shopper account or messages on Mwakete. A shop's till can show your open order with that shop, as described below." Then draft PR in simple-kiri-shop, bump sw.js, extend tests/test-privacy-pos-link.js.
+   Owner told: open each till once for v70, do not switch accounts before that, sync first (unsent sales go to the signed-in account), backup before a switch.
 3. After that, ask first: D3 per-store POS_HUB, item 5 (faster sync), D6 (outbox off). Confirm each with owner first.
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 
@@ -32,7 +33,6 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - 63: unit 626/626, browser 37/37, connection 81/81, rules 78/78, a11y. Not: two real accounts
 - 62: unit 613/613, connection 81/81, browser 36/36, a11y scan. Marketplace live check after deploy 66/66
 - marketplace 296: open orders 30/30, hub page 22/22, suites 92/93 (compare-appscript fails on main too), POS connection 56/56 against it
-- 59: unit 607/607, connection 56/56, browser 36/36, a11y scan. Rules 78/78 (PR 52)
 - unverified: live online order, real emails, phone, printer, real 2FA reconnect, firebase-cloud.e2e.js
 
 ## gotchas
