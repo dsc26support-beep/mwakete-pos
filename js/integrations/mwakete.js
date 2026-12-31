@@ -421,6 +421,11 @@ const MwaketeIntegration = {
     return (r && (r.productId || (r.product && (r.product.productId || r.product.ProductId)))) || null;
   },
 
+  /* Shoppers no longer see the listing. The marketplace calls it deleteProduct, but it only archives. */
+  async archiveProduct(ownerToken, productId, opts) {
+    return callMwakete("deleteProduct", { token: ownerToken, productId: productId }, opts);
+  },
+
   /* Upload one product's photo to the marketplace image store (Milestone D).
    * dataUrl is the POS's on-device base64 photo (product.image). */
   async uploadProductPhoto(ownerToken, productId, dataUrl, opts) {

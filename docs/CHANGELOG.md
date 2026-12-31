@@ -1,5 +1,8 @@
 # Changelog
 
+## 31 December 2026: archive in both places (app v81)
+- After an archive, a bulk archive or a removal the till asks whether to stop selling the product on mwakete.com too. Not connected: it says that shoppers may still order it. A listing with other kinds on sale stays.
+
 ## 31 December 2026: Publish names what shoppers do not see (app v80)
 - Products that are archived, hidden or being checked on mwakete.com are named with the reason, and no longer counted as online.
 

@@ -318,9 +318,11 @@ const CatalogueUI = (() => {
             : ""),
       );
     $("productEditPanel").classList.add("hidden");
+    const before = editing;
     editing = null;
     await refresh();
     toast("Product saved on this device.");
+    await OnlineArchive.changed([before], [next]);
   }
 
   /* ---------- bulk ---------- */
@@ -345,6 +347,7 @@ const CatalogueUI = (() => {
     $("prodSelectAll").checked = false;
     await refresh();
     toast(r.changed.length + " product(s) updated.");
+    await OnlineArchive.changed([...before.values()], r.changed);
   }
 
   /* Remove only shows its X; the X is what deletes (app.js asks first). One X is open at a time. */

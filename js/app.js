@@ -307,6 +307,7 @@ document.addEventListener("click", async (e) => {
       if (window.Audit) Audit.log("product-edit", gone.name + " archived");
       await refresh();
       toast(gone.name + " is archived.");
+      await OnlineArchive.putAway([gone]);
       return;
     }
     if (
@@ -335,6 +336,7 @@ document.addEventListener("click", async (e) => {
     }
     await refresh();
     toast("Product removed");
+    if (gone) await OnlineArchive.putAway([gone]);
     return;
   }
   const tab = e.target.closest("[data-view]");
