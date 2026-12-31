@@ -340,6 +340,12 @@ const MwaketeUI = (() => {
     }
   }
 
+  /* The count createProduct put online: both sides start from it, so a sale made while publishing still counts. */
+  const publishedCount = (p) =>
+    Number(
+      MwaketeIntegration.posToMarketplaceProduct(p).variants[0].stockQty,
+    ) || 0;
+
   // Milestone D: list the vendor's POS products on the marketplace. Only
   // products that are not online yet are created; one already online is managed
   // there and left alone (publishStep). A photo goes up only if the listing has
@@ -408,8 +414,8 @@ const MwaketeUI = (() => {
             await POSDB.update("products", p.id, (cur) => {
               const next = { ...cur, mwaketeProductId: id };
               delete next.mwaketeVariantId;
-              delete next.mwaketeStockBase;
               delete next.mwaketeStockPending;
+              next.mwaketeStockBase = publishedCount(from);
               return next;
             });
             published++;
@@ -517,7 +523,11 @@ const MwaketeUI = (() => {
           const next = { ...cur };
           delete next.mwaketeNew;
           if (cur.mwaketeProductId) return next; // the stock check found it online first
-          return { ...next, mwaketeProductId: mw };
+          return {
+            ...next,
+            mwaketeProductId: mw,
+            mwaketeStockBase: publishedCount(p),
+          };
         });
         done.push(p.name);
         if (MwaketeIntegration.isUploadablePhoto(p.image))

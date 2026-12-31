@@ -1,6 +1,6 @@
 # Plan: mwakete.com owns the stock count (P1)
 
-Status: **step 1 is built and approved (31 December 2026). Steps 2 to 5 wait for the owner.** Written 31 December 2026 (Kiribati), from the code of both repos.
+Status: **step 1 is live (v65). Step 2 is built (v66). Steps 3 to 5 wait for the owner.** Written 31 December 2026 (Kiribati), from the code of both repos.
 Goal: for a shop linked to mwakete.com there is one true count, online. Each till keeps a copy, so it can sell without internet.
 
 ## How it is today
@@ -19,12 +19,12 @@ A linked till already works this way: it sends only what changed ("2 fewer"), an
 One pull request each, in this order. Each can be undone alone. No data is moved or changed in bulk, nothing costs money, and the marketplace backend is not changed.
 
 1. **No sale is ever lost from the count.** Built: every screen saves only what was changed, on the record as it is now, and stock is saved as a difference. The reproduced fault becomes a permanent check in the connection test.
-2. **The online count wins when a till is linked.** Needs decision A.
+2. **The online count wins when a till is linked** and no count was agreed before. Built: the till lists the products whose number was replaced. A till that is unlinked and linked again still adds up what both sides did.
 3. **Remove the older sync** (`mergeStock`, `reconcileSync` stock part, `setVariantStock`) and its tests. The action `adjustStock` stays on mwakete.com, because the seller's Stock page uses it.
 4. **Warn on a till that does not share stock** when its products come from mwakete.com, with a button to link it.
 5. **Write the rule down** in `docs/ARCHITECTURE.md` and `docs/DATA_MODEL.md`. The central stores pilot (off) has a stock number of its own: for a linked shop it must be a copy only. Settle that before the pilot starts.
 
-## Decision for the owner
+## Decision for the owner: online wins (31 December 2026)
 **A. A till is linked, or linked again, and its count differs from the online one. Which is right?**
 - **Online (suggested).** Matches the rule. Sales made on that till while it was not linked are not taken off, so the till shows the difference and suggests a stock take.
 - **The till, as now in some cases.** Those sales are kept, but an old till can overwrite a good online count.

@@ -61,6 +61,7 @@ const BackupCore = (() => {
     "balances",
     "lastBackupAt",
     "setupDismissed",
+    "mwaketeStockReplaced", // a message about this till
   ]);
   const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
   const STATUSES = ["pending", "synced", "rejected"];

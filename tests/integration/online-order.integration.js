@@ -487,6 +487,54 @@ const status = (id) =>
     await settles([7, 0], "counted 9 before that order: 7 online");
     eq((await saved()).stock, 7, "and 7 on the till");
 
+    console.log("The online count wins when none was agreed");
+    // As after the one-way "Send in-store sales": linked, but the agreed count was forgotten.
+    await page.evaluate(() =>
+      POSDB.update("products", "mw_p1", (cur) => {
+        const next = { ...cur, stock: 12 };
+        delete next.mwaketeStockBase;
+        return next;
+      }),
+    );
+    await page.waitForTimeout(3000);
+    eq(online(), [7, 0], "the till said 12: online stays 7");
+    eq((await saved()).stock, 7, "the till now says 7");
+    const told = page.locator("#stockReplaced");
+    ok(
+      /Socks: 12 here, 7 online/.test(await told.innerText().catch(() => "")),
+      "the till says which count was replaced",
+    );
+    await page.reload();
+    await page.waitForTimeout(1500);
+    ok(
+      !(await told.getAttribute("class")).includes("hidden"),
+      "still there after a restart",
+    );
+    await click("#stockReplacedOk");
+    await page.waitForTimeout(300);
+    ok(
+      (await told.getAttribute("class")).includes("hidden"),
+      "gone when it was read",
+    );
+
+    console.log("Linked again: sales from the time between are kept");
+    await click("#brandUnlink");
+    await page.waitForTimeout(500);
+    await sellOne();
+    await page.waitForTimeout(1500);
+    eq(online(), [7, 0], "not linked: online does not hear of the sale");
+    const o5 = order();
+    seller("updateOrderStatus", { orderId: o5.orderId, status: "Fulfilled" });
+    await type('#pairForm [name="code"]', seller("createPosTillCode").code);
+    await click('#pairForm button[type="submit"]');
+    await settles([5, 0], "1 sold here and 1 online: 5");
+    await page.waitForTimeout(700);
+    eq((await saved()).stock, 5, "and 5 on the till");
+    ok(
+      (await told.getAttribute("class")).includes("hidden"),
+      "nothing was replaced, so nothing is said",
+    );
+
     eq(errors, [], "no errors on the page");
     console.log(`\n${passed} checks passed`);
   } finally {
