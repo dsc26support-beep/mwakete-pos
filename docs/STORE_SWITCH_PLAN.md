@@ -1,6 +1,6 @@
 # Plan: POS & Integrations on or off for each store
 
-Status: **the owner chose A1 on 31 December 2026. Step 1 (the silent till) is built, app v71. Steps 2 to 4, the switch itself, wait until the first real seller is about to join; B and C are still open.** Written 31 December 2026, from the code of both repos and from running it (D3 in the marketplace's `docs/MWAKETE-INTEGRATION-AUDIT.md`).
+Status: **the owner chose A1 on 31 December 2026. Step 1 (the silent till) is built, app v71. Steps 2 to 4, the switch itself, are built on the owner's word of 31 December 2026: B1 (a store starts on) and C (only Mwakete, on the admin page).** Written 31 December 2026, from the code of both repos and from running it (D3 in the marketplace's `docs/MWAKETE-INTEGRATION-AUDIT.md`).
 Goal: Mwakete can stop POS & Integrations for one store without stopping it for everybody.
 
 ## How it is today

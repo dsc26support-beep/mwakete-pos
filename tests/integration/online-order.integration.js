@@ -703,6 +703,31 @@ const status = (id) =>
     box.__props.POS_HUB = "on";
     await saysAlone(/^$/, "on again: the message goes away by itself");
     await settles([4, 0], "and the sale is counted");
+
+    console.log("Mwakete switches off this one store, and on again");
+    const setStore = (on) => {
+      box.__props.ADMIN_EMAILS = "seller@x.test"; // the admin, for this one request
+      const r = seller("adminSetPosStore", { ownerId: "own_t", on, reason: "test" });
+      delete box.__props.ADMIN_EMAILS;
+      return r;
+    };
+    ok(setStore(false).ok, "switched off");
+    await saysAlone(/switched off stock sharing for this store.*admin@mwakete\.com/, "Quick sale says that it is this store, and whom to ask");
+    ok(
+      /switched off POS & Integrations for this store/.test(await page.locator("#stockLinkState").textContent()),
+      "Business setup says it too",
+    );
+    await sellOne();
+    const meanwhile = order();
+    ok(!!meanwhile.orderId, "customers can still order online");
+    eq(online(), [4, 1], "the sale waits on the till");
+    ok(setStore(true).ok, "switched on");
+    await saysAlone(/^$/, "the message goes away by itself");
+    await settles([3, 1], "the sale from meanwhile is counted once");
+    seller("updateOrderStatus", { orderId: meanwhile.orderId, status: "Cancelled" });
+    seller("receiveStock", { variantId: "v1", quantity: 1 });
+    await settles([4, 0], "and both go on together");
+
     setTill("paused");
     await saysAlone(/paused on mwakete\.com/, "paused");
     await click("#stockAloneHide");

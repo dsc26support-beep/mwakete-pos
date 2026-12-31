@@ -151,7 +151,8 @@ const StockLinkCore = (() => {
     const code = res && res.code;
     if (code === "invalid_signature") return link === "code" ? "removed" : "key";
     if (code === "paused") return "stopped";
-    if (code === "not_enabled") return "closed";
+    if (code === "not_enabled")
+      return res.scope === "store" ? "store" : "closed"; // this store only, or all of mwakete.com
     if (code === "stale_timestamp") return "clock";
     if (!link && /not authenticated/i.test((res && res.error) || ""))
       return "paused"; // the store's sign-in has run out
@@ -371,6 +372,8 @@ const StockLink = (() => {
       "This till is paused on mwakete.com. Sales here lower your online stock only after it is switched on again there.",
     closed:
       "POS & Integrations is switched off on mwakete.com. Sales here lower your online stock only after it is switched on again.",
+    store:
+      "Mwakete has switched off stock sharing for this store. Sales here lower your online stock only after it is switched on again. Ask Mwakete: admin@mwakete.com.",
     clock:
       "The date or time on this device is wrong, so stock is not shared. Sales here lower your online stock only after you correct it.",
   };

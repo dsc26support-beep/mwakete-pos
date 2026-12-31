@@ -1,5 +1,8 @@
 # Changelog
 
+## 31 December 2026: POS & Integrations switched off for one store (app v77)
+- When Mwakete switches off one store on mwakete.com, its tills say so on Quick sale and in Business setup, and whom to ask. Older tills say that it is switched off on mwakete.com. Sales go on and are counted once when it is on again.
+
 ## 31 December 2026: no sign-in code (app v76)
 - Connect to Mwakete says what to do when no code arrives: spam folder, then Create account on mwakete.com with the same email, which confirms it. Before, an account whose email was never confirmed waited for a code that was never sent.
 
