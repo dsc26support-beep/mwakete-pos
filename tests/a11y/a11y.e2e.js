@@ -84,6 +84,7 @@ const server = http.createServer((req, res) => {
       price: 5,
       stock: 2,
       sku: "S",
+      mwaketeProductId: "p1", // so Quick sale shows the message that stock is not shared
       taxExempt: true,
       reorderLevel: 5,
       updatedAt: 1,

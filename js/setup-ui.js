@@ -11,6 +11,9 @@ const SetupUI = (() => {
     return ["Signed in", "ok"];
   }
   async function mwaketeStatus() {
+    const alone = window.StockLink && (await StockLink.isAlone());
+    if (alone)
+      return [alone === "off" ? "Stock not shared" : "Connect again", "todo"];
     const linked = window.BrandSyncUI && (await BrandSyncUI.linked());
     if (linked) return ["This till is linked", "ok"];
     return $("mwStatus").textContent === "Connected"
@@ -130,6 +133,7 @@ const SetupUI = (() => {
       "cloudStatus",
       "mwStatus",
       "brandLinkState",
+      "stockLinkState",
       "printerState",
       "pinState",
       "auditState",

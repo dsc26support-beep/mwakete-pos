@@ -252,3 +252,5 @@ button[aria-busy="true"]::after,a.button[aria-busy="true"]::after{content:"";dis
 .p-photo.c1{background:#d9f2e4;color:#0f6238}.p-photo.c2{background:#fde6cf;color:#8a4300}.p-photo.c3{background:#eee0fb;color:#6330a0}.p-photo.c4{background:#fbdde4;color:#962044}.p-photo.c5{background:#d5f0f4;color:#0b5c69}
 .product-card.with-photo{position:relative;padding-left:72px}.product-card.with-photo .p-photo{position:absolute;left:12px;top:50%;transform:translateY(-50%)}.cart-line .p-photo{align-self:center}.product-card.with-photo strong{overflow-wrap:anywhere}.cart-text{flex:1;min-width:0}
 @media(max-width:560px){.product-card.with-photo{padding:12px 8px 12px 58px}.product-card.with-photo .p-photo{width:40px;height:40px;left:9px}}
+/* Quick sale: this till does not share stock */
+.stock-alone{margin:0 0 16px}.stock-alone p{margin:0 0 10px;color:var(--ink);font-size:13px}

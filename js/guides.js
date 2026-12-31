@@ -526,7 +526,7 @@ const GuidesCore = (() => {
         "On mwakete.com, open POS & Integrations and press Add a till. You get a code that works once.",
         "In the POS, open Business setup, then Mwakete store. Under Keep in step with mwakete.com, type the code and a name for this till, then tap Link this till.",
         "Check your online stock first. With Share stock on, products with the same barcode take the online count. If this till had another number, Business setup, Mwakete store lists the products: count them on the shelf if a number looks wrong.",
-        "After that, a sale here lowers your online stock, and online orders lower the stock here, while the POS is open and online. Link each till.",
+        "After that, a sale here lowers your online stock, and online orders lower the stock here, while the POS is open and online. Link each till: one that does not share stock says so on Quick sale.",
         "If names or logos differ when you link, the ones on mwakete.com are used.",
         "To copy products in or out, use Connect to Mwakete in the same section. Sign in to your cloud account first, with the same email as your store. The first time, Mwakete may email you a code to link your account: type it in the box. If it cannot connect, the reason is shown in red under the button. You can then import your online catalogue or publish your products.",
         "New products sync by themselves too, while the POS is open and online. Products you add on mwakete.com appear on the till. When you are connected, products you add on the till go to your online store, if they have a price and a category. You can switch each off under Automatic syncing.",
