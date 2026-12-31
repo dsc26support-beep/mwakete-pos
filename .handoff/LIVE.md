@@ -1,47 +1,45 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-30 ~23:50 UTC
+generated: 2026-12-31 ~00:25 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
-1. Step 4 of docs/STOCK_PLAN.md BUILT (v68, draft PR from this branch): Quick sale says when a till with online products shares no stock. Merge only on the owner's word.
-2. Then step 5 (write the rule down; stores pilot stock = copy only). One PR each.
+1. PR 59 (draft, v68) = step 4 of docs/STOCK_PLAN.md. Owner asked: merge when green? Not answered. Merge only on their word, at the checked SHA, then see v68 on the live service-worker.js.
+2. Step 5: write the stock rule in docs/ARCHITECTURE.md + DATA_MODEL.md; central stores pilot (off) must hold a copy only for a linked shop. Ask before starting.
 3. After the plan: D3 per-store POS_HUB, item 4 (buyer contact on held orders), item 5 (faster sync), D6 (outbox off). Confirm each with owner first.
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 
 ## state
-- live: POS v67 (checked on the site); marketplace backend aud1-2026-12-30, script version 119
-- merged: POS 52, 54, 55, 56, 57, 58; marketplace 288, 293, 294. Closed: POS 51 (replaced by 52)
+- live: POS v67; marketplace backend aud1-2026-12-30 (script version 119)
+- merged: POS 52, 54-58; marketplace 288, 293, 294. Closed: POS 51 (52 replaced it)
 - not live: firestore.rules changes (owner publishes by hand; stores pilot OFF, no rush)
 - open, not from this session: POS 53 (Edit button size), 33, 34, 38, 40
 
 ## decisions (why)
-- Owner: Claude runs all tests; no live test by owner needed when they pass. In memory, CLAUDE.md, docs/INTEGRATION_TEST.md. Merges still need owner's word.
-- Test stores: DSC26, Mote Nakau Fishing. Others may be real sellers. Pick & Pay is off in both, Mote Nakau Fishing shows no products: owner told, their choice.
-- Step 1 (56): Edit product, bulk, CSV import, stock take saved the whole product from when the screen opened, wiping sales in between from the count. Now only what changed, stock as a difference (POSDB.saveProduct, addStock). tests/product-save.test.js guards it.
-- Stock take notes the record when a count is typed: later sales come off the count.
-- Fix does not repair wrong counts: owner told to update each till and do one stock take.
-- Step 2: no agreed count (mwaketeStockBase missing, e.g. after one-way hub push) = online count used, person told (setting mwaketeStockReplaced, box in setup, Activity log). Unlink + link again keeps the base, so both sides add up. Publish stores the sent count as base, or a sale during publishing would be lost.
-- Linked tills already treat the online count as the true one; the plan closes the ways around it.
-- PR 51 alone would have refused every cashier sale (till reads the sale id before it exists).
+- Owner: Claude runs all tests; no live test by owner when they pass (memory, CLAUDE.md, docs/INTEGRATION_TEST.md).
+- Test stores: DSC26, Mote Nakau Fishing. Pick & Pay off in both, second shows no products: owner told, their choice.
+- mwakete.com owns the stock count; tills send changes only.
+- Step 1 (56): screens saved whole old products and wiped sales from the count. Now POSDB.saveProduct / addStock, stock as a difference.
+- Step 2 (57), owner's choice: online count wins when none was agreed (no mwaketeStockBase, e.g. after one-way hub push); till lists what was replaced. Unlink + link again keeps the base, so both sides add up. Publish stores the sent count as base, or a sale meanwhile is lost.
+- Step 3 (58): older whole-count sync removed; the live backend knows posStockSync since 26 Dec. mwaketeStockPending is still settled for old tills.
+- Step 4 (59): message on Quick sale (StockLinkCore.alone). "off" = not linked/connected; "paused" = was connected, 2FA store cannot reconnect alone; only after 60 s online, so no flash. Silent with hub push on. Hide is per till, cleared when shared again.
+- Owner told: update each till, then one stock take; wrong old counts are not repaired.
 
 ## verified
-- 56: unit 619/619, connection 41/41, browser suites 36/36. Rules 78/78 (PR 52)
-- live: DSC26 socks 200 -> 198 after a till sale; live check 66/66
-- unverified: live online order, real emails, phone, printer, firebase-cloud.e2e.js; a11y scan passed with step 2
+- 59: unit 607/607, connection 56/56, browser 36/36, a11y scan. Rules 78/78 (PR 52)
+- unverified: live online order, real emails, phone, printer, real 2FA reconnect, firebase-cloud.e2e.js
 
 ## gotchas
-- Never POSDB.put("products") over a saved record; new products only.
-- Connection test needs simple-kiri-shop beside this repo, up to date with its main. Not in CI.
-- Marketplace tests have /home/user/simple-kiri-shop written in. Its test-compare-appscript.js fails on main too (old wording).
+- Never POSDB.put("products") over a saved record (tests/product-save.test.js guards it).
+- Products made on another till have no mwakete mark here, so step 4 cannot see them.
+- Connection test needs simple-kiri-shop beside this repo, up to date with its main. Not in CI. a11y: npm install in tests/a11y first.
+- Marketplace tests have /home/user/simple-kiri-shop written in; its test-compare-appscript.js fails on main too.
 - Every .gs change needs a new APP_VERSION. Deploy: Actions "Deploy Apps Script", check then deploy. invalid_grant = owner renews CLASPRC_JSON (about 16 h); never in chat.
-- "online" event restarts the till's 0.6 s wait: nudge once in tests.
-- Node fetch needs NODE_USE_ENV_PROXY=1; script.google.com + script.googleusercontent.com are allowed hosts.
-- Bash hook: max 10 separators, 500 chars: use script files.
+- "online" event restarts the till's 0.6 s wait: nudge once. Node fetch needs NODE_USE_ENV_PROXY=1.
+- Bash hook: max 10 separators, 500 chars: use script files. Each release: bump cache in service-worker.js + tests/mwakete-push.frontend.test.js.
 
 ## open-questions
-- Merge step 4? Skip the hub?
+- Merge 59? Start step 5? Skip the hub?
 - Connect to Mwakete was failing; owner paused it to 2 Jan 2027
 - Is `teremo` in the published firestore.rules? Not confirmed
-- Backend answers took 2.5 to 5 s in one check: watch it
