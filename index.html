@@ -136,7 +136,7 @@
           <label>Opening stock<input name="stock" type="number" min="0" step="1" value="0" required></label>
           <label>Barcode / SKU<input name="sku" maxlength="80" placeholder="Optional"></label>
           <div class="category-field"><label>Category<input name="category" maxlength="40" list="categoryList" placeholder="e.g. Food &amp; Groceries"><small class="hint">Pick a Mwakete marketplace category so this item maps to the right place when it is listed online. Your own wording still works.</small></label><button class="suggest-button" type="button" data-suggest-category hidden></button></div>
-          <label class="picture-field">Picture (stays on this device)<input name="imageFile" type="file" accept="image/*"><small class="hint">Optional. Take a photo or choose one.</small></label>
+          <label class="picture-field">Picture<input name="imageFile" type="file" accept="image/*"><small class="hint">Optional. Take a photo or choose one.</small></label>
           <datalist id="categoryList"></datalist>
           <div id="productPrices" data-feature="priceTiers" class="hidden prices-grid"></div>
           <fieldset data-feature="bulkUnits" class="hidden packs-box">
@@ -762,7 +762,7 @@
         <label>Description<textarea name="description" maxlength="300" rows="2"></textarea></label>
         <label>Quantity discounts (one per line, like 10:5 = from 10 units 5% off)<textarea name="qtyBreaks" rows="2" maxlength="120"></textarea></label>
         <label>Minimum quantity for trade (account) sales<input name="minQty" type="number" min="0" step="1" placeholder="Optional"></label>
-        <label>Picture (stays on this device)<input name="imageFile" type="file" accept="image/*"></label>
+        <label>Picture<input name="imageFile" type="file" accept="image/*"></label>
         <label class="check"><input type="checkbox" name="clearImage"> Remove the picture</label>
         <label class="check"><input type="checkbox" name="archived"> Archived (hidden from the till, kept in reports)</label>
         <p id="productHistory" class="hist"></p>
