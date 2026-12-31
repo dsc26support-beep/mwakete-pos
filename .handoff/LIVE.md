@@ -1,10 +1,10 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31, after PR 69 opened
+generated: 2026-12-31, after PR 70 opened
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 ## next-steps  <!-- resume here -->
-0. OPEN: POS draft PR 69 (v74, staff roles). Owner asked "Fix all four"; waits for "Merge 69 when green". After merge: check live v74, tell owner to open each till once and compare prices on manager/inventory tills (stuck changes may now go up, newest wins).
+0. DONE: POS 69, v74 live = staff roles. Owner told: open each till once; compare prices on manager/inventory tills (stuck changes may now go up, newest wins); lock PIN on shared counters. If a manager's product change is refused: published firestore.rules are old, give the publish steps.
    Fixed: manager/inventory product changes never sent (sync.js pushed for owner only, rules allowed it); auditor could change stock (linked till would send it online); shop settings open to all; everyone told "cashier".
 1. Online orders on the till: DONE, all 4 parts live (marketplace 295, 296; POS 62, v69). Owner told: open each till once, then switch it on per till in POS & Integrations (off by default). Not yet seen with a real order.
 2. DONE: POS 63, v70 live. Till remembers its cloud account (ProductAccount, js/sync.js); stores pilot locked (docs/STORES_PILOT_TEST_PLAN.md, option 1).
@@ -17,10 +17,10 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
    Waiting on the owner (told): open each till once, one stock take on v73 (before it, a second Apply could put back sold stock), a real test order in DSC26 (Pick & Pay on first), say so before a real seller links a till (then build the store switch).
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 ## state
-- live: POS v73 (checked on the site); marketplace backend orders1-2026-12-31
-- merged: POS 40, 52, 54-68; marketplace 288, 293, 294, 295, 296, 297, 298. Closed: POS 51 (52 replaced it)
-- not live: firestore.rules changes (owner publishes by hand; stores pilot LOCKED, no rush)
-- open PRs: POS 69 (draft)
+- live: POS v74 (checked on the site); marketplace backend orders1-2026-12-31
+- merged: POS 40, 52, 54-69; marketplace 288, 293, 294, 295, 296, 297, 298. Closed: POS 51 (52 replaced it)
+- live: firestore.rules of main (0ee0061), published by the owner 31 Dec (confirmed on a till). Stores pilot stays LOCKED in the app.
+- open PRs: POS draft 70 (v75, activity log count); merge only on the words "Merge 70 when green", then check v75 on the site
 ## decisions (why)
 - Owner: Claude runs all tests; no live test by owner when they pass (memory, CLAUDE.md, docs/INTEGRATION_TEST.md).
 - Test stores: DSC26, Mote Nakau Fishing. Pick & Pay off in both, second shows no products: owner told, their choice.
@@ -34,7 +34,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - v71: only refusals a person must solve are shown; no internet, rate limit and server faults stay silent (they pass). Hidden message comes back only after stock was shared again.
 ## verified
 - 69: unit 633/633, connection 94/94, browser 39/39, a11y, firebase-cloud.e2e.js (first full pass). Connect 13/13 (67). Rules 78/78 (40)
-- unverified: live online order, real emails, phone, printer, real 2FA reconnect, real cloud accounts, published rules version
+- unverified: live online order, real emails, phone, printer, real 2FA reconnect, real cloud accounts
 ## gotchas
 - Never POSDB.put("products") over a saved record (tests/product-save.test.js guards it).
 - Connection test needs simple-kiri-shop beside this repo, up to date with its main. Not in CI. a11y: npm install in tests/a11y first.
@@ -46,4 +46,4 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - New button/form that writes: add it to NEEDS in js/staff-rights.js.
 ## open-questions
 - Faster stock: option 1 (leave)? Skip the hub?
-- Is `teremo` in the published firestore.rules? Not confirmed
+- New rules confirmed on a till (owner, 31 Dec): "Everything is synced", "Cloud copy: up to date". Activity log count was only made at start: fixed in POS 70 (v75); newest entry only is checked after each entry, because the log can be long and phones slow

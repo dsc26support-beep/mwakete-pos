@@ -1,5 +1,8 @@
 # Changelog
 
+## 31 December 2026: activity log count (app v75)
+- The number of entries follows each new entry. Before, it was counted only when the app started.
+
 ## 31 December 2026: staff roles (app v74)
 - Product changes by managers and inventory staff now go to the cloud and the other tills. Before, they stayed on that till and the next change by the owner undid them. Remove archives a product for staff; only the owner removes it for good.
 - An auditor's till changes nothing. Before, an auditor could change stock on the till, and on a linked till that went to mwakete.com.

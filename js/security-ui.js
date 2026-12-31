@@ -73,6 +73,7 @@ const SecurityUI = (() => {
       });
       await put("auditLog", log);
       renderLog();
+      await checkNewest();
       renderAuditCloud();
     };
     chain = chain.then(run, run);
@@ -110,11 +111,23 @@ const SecurityUI = (() => {
       el.textContent = "";
     }
   }
+  let checked = null; // the last answer of the chain check
+  /* The whole log is checked when the app starts. After a new entry only that one is, against the entry before it:
+   * the log can be long and this runs on slow phones. A warning stays. */
+  async function checkNewest() {
+    if (!checked || !checked.ok) return;
+    const v = await S.verify(log.slice(-2));
+    showCheck(v.ok ? v : { ...v, index: v.index + Math.max(0, log.length - 2) });
+  }
   async function checkLog() {
-    const v = await S.verify(log);
+    showCheck(await S.verify(log));
+  }
+  function showCheck(v) {
+    checked = v;
     $("auditState").textContent = v.ok
       ? log.length +
-        " entries. Chain check passed: no entry has been changed or removed since it was written."
+        (log.length === 1 ? " entry" : " entries") +
+        ". Chain check passed: no entry has been changed or removed since it was written."
       : "Warning: the activity log was changed (" +
         v.reason +
         " Entry " +
