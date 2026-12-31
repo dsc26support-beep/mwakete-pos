@@ -1,7 +1,7 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31, new seller fixes live
+generated: 2026-12-31, new seller fixes live and checked
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 ## next-steps  <!-- resume here -->
 0. DONE: store switch live (marketplace 299, backend storeswitch1-2026-12-31, POS 72 v77). Also live today: v74 staff roles, v75 log count, v76 help when no sign-in code. Owner told: open each till once, compare prices on manager/inventory tills. DONE: new seller journey walked by taps (360 px), seven faults, all fixed and live (marketplace 300, backend sellerpath1-2026-12-31; no till change). Sign-up by email keeps the way back (next + email in the mails); Settings reason next to the field; welcome mail; store type changed only by an admin, under Store checks (owner's decision: else retailers get round the South Tarawa food rule), refused while a wholesaler has other locations; empty dashboard says add a product, 21 days told before opening; till words; link in order mail. Logo + Messenger stay compulsory (owner agreed, 31 Dec). Guard: verify-new-seller.js, test-store-type.js. No next step agreed.
@@ -34,7 +34,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - v74: one table js/staff-rights.js = firestore.rules (unit test compares). Settings + backup: owner and manager only (owner's decision). Staff Remove = archive, since rules let only the owner delete. Offline start keeps last role (no role noted yet = cashier). Limit, told: signing out or leaving gives the device full rights; screen guard, not a wall.
 - v71: only refusals a person must solve are shown; no internet, rate limit and server faults stay silent (they pass). Hidden message comes back only after stock was shared again.
 ## verified
-- 72: connection 103/103, connect 21/21; marketplace 93/94 (compare-appscript fails on main too). 69: unit 633/633, connection 94/94, browser 39/39, a11y, firebase-cloud.e2e.js (first full pass). Connect 13/13 (67). Rules 78/78 (40)
+- 300: live check 66/66, verify-new-seller 30/30, test-store-type 12/12. 72: connection 103/103, connect 21/21; marketplace 93/94 (compare-appscript fails on main too). 69: unit 633/633, connection 94/94, browser 39/39, a11y, firebase-cloud.e2e.js (first full pass). Connect 13/13 (67). Rules 78/78 (40)
 - unverified: Google sign-in button, last tap of order-room hand-over (connection test covers it), live online order, real emails, phone, printer, real 2FA reconnect, real cloud accounts
 ## gotchas
 - Never POSDB.put("products") over a saved record (tests/product-save.test.js guards it).
