@@ -1,6 +1,6 @@
 # Plan: POS & Integrations on or off for each store
 
-Status: **waiting for the owner's decisions. Nothing here is built.** Written 31 December 2026, from the code of both repos and from running it (D3 in the marketplace's `docs/MWAKETE-INTEGRATION-AUDIT.md`).
+Status: **the owner chose A1 on 31 December 2026. Step 1 (the silent till) is built, app v71. Steps 2 to 4, the switch itself, wait until the first real seller is about to join; B and C are still open.** Written 31 December 2026, from the code of both repos and from running it (D3 in the marketplace's `docs/MWAKETE-INTEGRATION-AUDIT.md`).
 Goal: Mwakete can stop POS & Integrations for one store without stopping it for everybody.
 
 ## How it is today
@@ -10,7 +10,7 @@ Goal: Mwakete can stop POS & Integrations for one store without stopping it for 
 - Two stores are live, DSC26 and Mote Nakau Fishing, both the owner's test stores. So the switch has no store to protect yet. It becomes useful when real sellers join.
 
 ## What was found
-**1. A till that mwakete.com refuses does not tell the staff.** Run with the real app and backend:
+**1. A till that mwakete.com refuses does not tell the staff (fixed in v71).** Run with the real app and backend:
 
 | What happened | Till | Online | Quick sale said | Business setup said |
 |---|---|---|---|---|

@@ -527,7 +527,7 @@ const GuidesCore = (() => {
         "On mwakete.com, open POS & Integrations and press Add a till. You get a code that works once.",
         "In the POS, open Business setup, then Mwakete store. Under Keep in step with mwakete.com, type the code and a name for this till, then tap Link this till.",
         "Check your online stock first. With Share stock on, products with the same barcode take the online count. If this till had another number, Business setup, Mwakete store lists the products: count them on the shelf if a number looks wrong.",
-        "After that, a sale here lowers your online stock, and online orders lower the stock here, while the POS is open and online. Link each till: one that does not share stock says so on Quick sale.",
+        "After that, a sale here lowers your online stock, and online orders lower the stock here, while the POS is open and online. Link each till: one that does not share stock says so on Quick sale, also when it was removed or paused on mwakete.com.",
         "To see online orders on a till, open POS & Integrations on mwakete.com and switch on Show online orders on this till. It is off at first and works for tills linked with a code. Within about 5 minutes Quick sale says how many orders are waiting.",
         "Tap Online orders on Quick sale to see what to prepare: the items, pick-up or delivery, paid or not, and the buyer's first name. Tap Show phone to call them. Complete or cancel the order on mwakete.com. The list needs internet.",
         "If names or logos differ when you link, the ones on mwakete.com are used.",

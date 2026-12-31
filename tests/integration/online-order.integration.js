@@ -681,6 +681,47 @@ const status = (id) =>
       (await told.getAttribute("class")).includes("hidden"),
       "nothing was replaced, so nothing is said",
     );
+
+    console.log("mwakete.com refuses the till: Quick sale says so");
+    const mine = await page.evaluate(async () => (await POSDB.get("settings", "brandLink")).value.connectionId);
+    const setTill = (v) => {
+      const sheet = box.__sheets.InventoryConnections;
+      const i = sheet.objects().findIndex((r) => r.ConnectionId === mine);
+      sheet.getRange(i + 2, sheet.grid[0].indexOf("Status") + 1).setValue(v);
+    };
+    const go = () => page.locator("#stockAloneGo").textContent();
+    box.__props.POS_HUB = "off";
+    await saysAlone(/switched off on mwakete\.com/, "switched off for everybody");
+    eq(await go(), "Open the settings", "with a button to the settings");
+    await sellOne();
+    eq(online(), [5, 0], "the sale does not reach the store");
+    box.__props.POS_HUB = "on";
+    await saysAlone(/^$/, "on again: the message goes away by itself");
+    await settles([4, 0], "and the sale is counted");
+    setTill("paused");
+    await saysAlone(/paused on mwakete\.com/, "paused");
+    await click("#stockAloneHide");
+    await saysAlone(/^$/, "the message can be hidden");
+    await page.reload();
+    await page.waitForTimeout(3500);
+    eq(await alone(), "", "and stays hidden after a restart, still paused");
+    setTill("connected");
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await page.waitForTimeout(2500);
+    await ctx.setOffline(true);
+    await page.waitForTimeout(1000);
+    eq(await alone(), "", "only no internet: no message");
+    await ctx.setOffline(false);
+    seller("removePosTill", { connectionId: mine });
+    await saysAlone(/removed on mwakete\.com/, "removed: said again, although an earlier message was hidden");
+    await sellOne();
+    await click("#brandUnlink");
+    await page.waitForTimeout(500);
+    await type('#pairForm [name="code"]', seller("createPosTillCode").code);
+    await click('#pairForm button[type="submit"]');
+    await settles([3, 0], "linked again with a new code: the sale made meanwhile is counted");
+    await saysAlone(/^$/, "and the message is gone");
+
     await click("#stockLinkOn");
     await saysAlone(
       NOT_SHARED,

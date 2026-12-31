@@ -82,3 +82,4 @@ Report which parts were run and their real output. Part 1 passing does not prove
 | 30 Dec 2026, after PR 54 | 33 of 33. Also unit 615/615, marketplace stock 27/27 and order rooms 183/183 | Same as above, socks 198 | Not needed (owner) |
 | 31 Dec 2026, online orders on the till (v69) | 81 of 81. Also unit 613/613, browser suites 36/36, accessibility scan | Backend `orders1-2026-12-31`; marketplace live check 66/66 | Not needed (owner) |
 | 31 Dec 2026, cloud account fix (v70) | 81 of 81. Also unit 626/626, browser suites 37/37, accessibility scan, rules 78/78 | Not run: nothing changed on mwakete.com | Not needed (owner) |
+| 31 Dec 2026, a refused till says so (v71) | 93 of 93. Also unit 627/627, browser suites 37/37, accessibility scan | Not run: nothing changed on mwakete.com | Not needed (owner) |
