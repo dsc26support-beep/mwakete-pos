@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-31 (v73: what the screens show and keep)
+- Lock: it covers every open window. Before, an open receipt, held sales, or a send window stayed in front of it and could be used. Nothing shows through it any more.
+- Quotes, Stock, Purchasing, Reports and the low stock list are current when opened, and while open when products change. Before, a quote could be filled in with an old price.
+- Stock take: the cursor stays in the box when something arrives, and the counts are cleared after they are applied.
+- Business setup: a change that is not saved yet is no longer replaced when a sync ends (`js/form-fill.js`).
+- The Stock page fits a small phone, also with very long product names.
+- New browser suite `tests/e2e/screens.e2e.js`.
+
 ## 2026-12-31 (v72: product list, Edit button)
 - Fixed: the Products page said "No products added yet" after an update from mwakete.com, until it was drawn again. No product was lost.
 - The Edit button on the Products page has the size of the Remove button.

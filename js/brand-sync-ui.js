@@ -176,7 +176,7 @@ const BrandSyncUI = (() => {
       const input = document.querySelector(
         '#settingsForm [name="businessName"]',
       );
-      if (p.setName && input) input.value = p.setName;
+      if (p.setName) FormFill.set(input, p.setName);
       return {
         ok: true,
         changedName: !!p.setName,

@@ -87,3 +87,4 @@ Report which parts were run and their real output. Part 1 passing does not prove
 | 31 Dec 2026, a refused till says so (v71) | 93 of 93. Also unit 627/627, browser suites 37/37, accessibility scan | Not run: nothing changed on mwakete.com | Not needed (owner) |
 | 31 Dec 2026, Connect to Mwakete | Connect 13 of 13 (new). Rest of part 1 not run again: no app change | Four harmless requests: project name right, both settings filled in | Owner put a key for servers on mwakete.com: it connects |
 | 31 Dec 2026, product list after an update (v72) | 94 of 94. Also Connect 13/13, unit 628/628, browser suites 37/37, accessibility scan | Not run: nothing changed on mwakete.com | Not needed (owner) |
+| 31 Dec 2026, screen check (v73) | 94 of 94. Also unit 630/630, browser suites 38/38 (new: screens, 24 checks), accessibility scan | Not run: nothing changed on mwakete.com | Not needed (owner) |

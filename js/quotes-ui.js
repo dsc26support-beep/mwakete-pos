@@ -58,9 +58,16 @@ const QuotesUI = (() => {
 
   async function render() {
     if (!$("view-quotes")) return;
+    const chosen = () =>
+      products.find((p) => p.id === $("quoteProduct").value);
+    const before = chosen();
     products = (await POSDB.all("products")).sort((a, b) =>
       a.name.localeCompare(b.name),
     );
+    const after = chosen();
+    // The price was filled in, not typed: it follows the product's new price.
+    if (before && after && $("quotePrice").value === String(before.price))
+      $("quotePrice").value = after.price;
     const keep = $("quoteProduct").value;
     $("quoteProduct").innerHTML = products.length
       ? products

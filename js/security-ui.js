@@ -242,8 +242,8 @@ const SecurityUI = (() => {
   }
   function renderApprovalState() {
     const f = $("approvalForm").elements;
-    f.discountPct.value = limits.discountPct;
-    f.refundAmount.value = limits.refundAmount;
+    FormFill.set(f.discountPct, limits.discountPct);
+    FormFill.set(f.refundAmount, limits.refundAmount);
     $("approvalState").textContent = apin
       ? "Approval is on: discounts above " +
         (limits.discountPct || "no limit") +
@@ -260,7 +260,7 @@ const SecurityUI = (() => {
         (idle ? "after " + idle + " minute(s) without use and " : "") +
         "whenever the app is reopened."
       : "No PIN is set, so the screen never locks.";
-    $("idleSelect").value = String(idle);
+    FormFill.set($("idleSelect"), String(idle));
   }
   async function renderDevice() {
     $("deviceCodeText").textContent =
@@ -268,7 +268,7 @@ const SecurityUI = (() => {
     $("appVersionText").textContent =
       (typeof Diagnostics !== "undefined" && Diagnostics.APP_VERSION) || "";
     const name = await setting("deviceName");
-    $("deviceForm").elements.deviceName.value = name || "";
+    FormFill.set($("deviceForm").elements.deviceName, name || "");
     try {
       const p =
         navigator.storage && navigator.storage.persisted
@@ -323,6 +323,7 @@ const SecurityUI = (() => {
       }
       limits = lim.value;
       await put("approvalLimits", limits);
+      FormFill.saved($("approvalForm"));
       logEntry(
         "approval-set",
         "discount " + limits.discountPct + "%, refund " + limits.refundAmount,
@@ -366,6 +367,7 @@ const SecurityUI = (() => {
       const n = S.deviceName($("deviceForm").elements.deviceName.value);
       if (!n.ok) return toast(n.error);
       await put("deviceName", n.value);
+      FormFill.saved($("deviceForm"));
       logEntry("device-rename", n.value);
       toast("Device name saved.");
     });
