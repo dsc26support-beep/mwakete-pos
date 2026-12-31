@@ -1,7 +1,7 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31 ~00:25 UTC
+generated: 2026-12-31 ~00:50 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
@@ -25,8 +25,10 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Step 3 (58): older whole-count sync removed; the live backend knows posStockSync since 26 Dec. mwaketeStockPending is still settled for old tills.
 - Step 4 (59): message on Quick sale (StockLinkCore.alone). "off" = not linked/connected; "paused" = was connected, 2FA store cannot reconnect alone; only after 60 s online, so no flash. Silent with hub push on. Hide is per till, cleared when shared again.
 - Owner told: update each till, then one stock take; wrong old counts are not repaired.
+- Orders on tills (296): switch is a Script Property, not in the till's row, because a till rewrites its row at check-in and could put an old "on" back. Code-linked tills only; Connection ID + Secret gets nothing. Goods already sent/handed over are left out. Field list = Privacy Policy: change neither alone.
 
 ## verified
+- live after deploy: getVersion orders1-2026-12-31; unsigned / made-up till / no session all refused. Live check run 52872895589 (marketplace) was still running: read its result.
 - marketplace 296: open orders 30/30, hub page 22/22, suites 92/93 (compare-appscript fails on main too), POS connection 56/56 against it
 - 59: unit 607/607, connection 56/56, browser 36/36, a11y scan. Rules 78/78 (PR 52)
 - unverified: live online order, real emails, phone, printer, real 2FA reconnect, firebase-cloud.e2e.js
