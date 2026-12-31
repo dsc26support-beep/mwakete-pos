@@ -18,6 +18,18 @@ async function refreshProducts() {
   products = await POSDB.all("products");
   renderProducts();
   renderProductTable();
+  const open = document.querySelector(".tab.active[data-view]");
+  if (open) await drawPage(open.dataset.view);
+}
+/* Pages that keep their own list of products. They are drawn when opened, and again when products change while they are
+ * open, so they never show an old name, price or count. The others are drawn by refresh(). */
+async function drawPage(view) {
+  if (view === "stock" && window.StockUI) await StockUI.render();
+  if (view === "quotes" && window.QuotesUI) await QuotesUI.render();
+  if (view === "purchasing" && window.PurchasingUI) await PurchasingUI.render();
+  if ((view === "reports" || view === "products") && window.RetailUI)
+    await RetailUI.render();
+  if (view === "reports" && window.AnalyticsUI) await AnalyticsUI.render();
 }
 async function refresh() {
   products = await POSDB.all("products");
@@ -27,19 +39,18 @@ async function refresh() {
   renderSales();
   const settings = await POSDB.all("settings");
   const map = Object.fromEntries(settings.map((x) => [x.key, x.value]));
-  $("settingsForm").elements.businessName.value = map.businessName || "";
-  $("settingsForm").elements.apiUrl.value = map.apiUrl || "";
-  $("settingsForm").elements.mwaketeHubPush.checked = !!map.mwaketeHubPush;
-  $("settingsForm").elements.cashRounding.value = String(map.cashRounding || 0);
-  $("settingsForm").elements.stockGuard.value =
-    map.stockGuard === "block" ? "block" : "warn";
+  const box = $("settingsForm").elements;
+  FormFill.set(box.businessName, map.businessName || "");
+  FormFill.set(box.apiUrl, map.apiUrl || "");
+  FormFill.set(box.mwaketeHubPush, !!map.mwaketeHubPush);
+  FormFill.set(box.cashRounding, String(map.cashRounding || 0));
+  FormFill.set(box.stockGuard, map.stockGuard === "block" ? "block" : "warn");
   stockGuard = map.stockGuard === "block" ? "block" : "warn";
   const accepted = OnboardingCore.enabledMethods(map.payMethods);
   for (const m of OnboardingCore.METHODS)
     if (m !== "cash")
-      $("settingsForm").elements["m_" + m].checked = accepted.includes(m);
-  $("settingsForm").elements.productPhotos.checked =
-    map.productPhotos !== false;
+      FormFill.set(box["m_" + m], accepted.includes(m));
+  FormFill.set(box.productPhotos, map.productPhotos !== false);
   if (Photos.use(map.productPhotos !== false)) {
     renderProducts();
     renderCart();
@@ -315,6 +326,7 @@ document.addEventListener("click", async (e) => {
       .querySelectorAll(".view")
       .forEach((x) => x.classList.add("hidden"));
     $("view-" + tab.dataset.view).classList.remove("hidden");
+    drawPage(tab.dataset.view).catch(() => {});
   }
 });
 let addingProduct = false; // a second tap while the picture is read must not add the product twice
@@ -515,6 +527,7 @@ $("settingsForm").addEventListener("submit", async (e) => {
     }
   else await POSDB.remove("settings", "apiUrl");
   await POSDB.remove("settings", "googleUrlCleared"); // read and dealt with
+  FormFill.saved($("settingsForm"));
   if (window.SetupUI) await SetupUI.render();
   toast("Settings saved.");
 });

@@ -252,6 +252,10 @@ button[aria-busy="true"]::after,a.button[aria-busy="true"]::after{content:"";dis
 .p-photo.c1{background:#d9f2e4;color:#0f6238}.p-photo.c2{background:#fde6cf;color:#8a4300}.p-photo.c3{background:#eee0fb;color:#6330a0}.p-photo.c4{background:#fbdde4;color:#962044}.p-photo.c5{background:#d5f0f4;color:#0b5c69}
 .product-card.with-photo{position:relative;padding-left:72px}.product-card.with-photo .p-photo{position:absolute;left:12px;top:50%;transform:translateY(-50%)}.cart-line .p-photo{align-self:center}.product-card.with-photo strong{overflow-wrap:anywhere}.cart-text{flex:1;min-width:0}
 @media(max-width:560px){.product-card.with-photo{padding:12px 8px 12px 58px}.product-card.with-photo .p-photo{width:40px;height:40px;left:9px}}
+/* The lock covers every open window (z-index 50), and nothing shows through it. */
+#lockScreen{z-index:60;background:#0e2748}
+/* A long product name in a list must not make the page wider than the phone. */
+.settings-form>label{min-width:0}.settings-form select{max-width:100%}
 /* Quick sale: online orders waiting (js/online-orders.js) */
 .online-orders{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 16px}.online-orders.hidden{display:none}.online-orders p{margin:0;color:var(--ink);font-weight:600}
 .online-orders-list{list-style:none;margin:0;padding:0}.online-order{border-top:1px solid var(--line);padding:12px 0}.online-order h4{margin:0 0 2px;font-size:16px;overflow-wrap:anywhere}.online-order p{margin:4px 0;overflow-wrap:anywhere}.online-order-items{margin:6px 0;padding-left:20px;overflow-wrap:anywhere}.online-order-phone{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;min-height:44px}.online-order-phone a{text-decoration:none}

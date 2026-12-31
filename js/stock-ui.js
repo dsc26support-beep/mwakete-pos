@@ -132,6 +132,24 @@ const StockUI = (() => {
       )
       .slice(0, 200);
     readCounts();
+    // The same products in the same order: only the numbers on record change, so nobody loses the box they are typing in.
+    const rows = [...document.querySelectorAll("#takeTable tbody tr")];
+    if (
+      rows.length === list.length &&
+      list.length &&
+      rows.every((r, i) => r.querySelector("[data-take]").dataset.take === list[i].id)
+    ) {
+      rows.forEach((r, i) => {
+        r.cells[0].textContent = list[i].name;
+        r.cells[1].textContent = Number(list[i].stock) || 0;
+        r.querySelector("[data-take]").setAttribute(
+          "aria-label",
+          "Counted " + list[i].name,
+        );
+      });
+      return;
+    }
+    const typing = document.activeElement?.dataset?.take;
     $("takeTable").innerHTML = list.length
       ? `<table><thead><tr><th>Product</th><th>On record</th><th>Counted</th></tr></thead><tbody>${list
           .map(
@@ -140,6 +158,17 @@ const StockUI = (() => {
           )
           .join("")}</tbody></table>`
       : '<p class="empty">No products to count.</p>';
+    const box =
+      typing &&
+      [...document.querySelectorAll("#takeTable [data-take]")].find(
+        (i) => i.dataset.take === typing,
+      );
+    if (box) {
+      const v = box.value;
+      box.focus({ preventScroll: true });
+      box.value = ""; // set again after the focus, so the cursor stands behind the number
+      box.value = v;
+    }
   }
   function takeResult() {
     readCounts();
@@ -185,6 +214,9 @@ const StockUI = (() => {
       await POSDB.put("stockMoves", m.move); // the movement is saved before the stock changes
       await POSDB.addStock(m.move.productId, m.move.delta);
     }
+    // Applied: the boxes are empty again. Left in, a second Apply would put back what was sold since.
+    for (const i of document.querySelectorAll("#takeTable [data-take]"))
+      i.value = "";
     for (const k of Object.keys(counts)) {
       delete counts[k];
       delete recorded[k];

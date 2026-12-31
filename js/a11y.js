@@ -11,10 +11,13 @@ const A11y = (() => {
     !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
   const focusables = (modal) =>
     [...modal.querySelectorAll(FOCUSABLE)].filter(visible);
-  const openModal = () =>
-    [...document.querySelectorAll(".modal")].find(
+  // The lock screen first: Tab must not reach a window that is open behind it.
+  const openModal = () => {
+    const open = [...document.querySelectorAll(".modal")].filter(
       (m) => !m.classList.contains("hidden"),
     );
+    return open.find((m) => m.id === "lockScreen") || open[0];
+  };
 
   function watch(modal) {
     let wasOpen = !modal.classList.contains("hidden");

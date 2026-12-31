@@ -234,10 +234,10 @@ test("wiring: the Mwakete hub-push toggle is in Settings and saved/loaded", () =
   );
   // app.js loads the saved state into the form and writes it back on save.
   assert.ok(
-    app.includes("elements.mwaketeHubPush.checked = !!map.mwaketeHubPush"),
+    app.includes("FormFill.set(box.mwaketeHubPush, !!map.mwaketeHubPush)"),
     "loads saved state",
   );
   assert.ok(app.includes('key: "mwaketeHubPush"'), "saves state");
   // The shell cache was bumped so clients fetch the new index.html + app.js.
-  assert.ok(sw.includes("mwakete-pos-shell-v72"), "cache bumped");
+  assert.ok(sw.includes("mwakete-pos-shell-v73"), "cache bumped");
 });
