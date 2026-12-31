@@ -86,3 +86,4 @@ Report which parts were run and their real output. Part 1 passing does not prove
 | 31 Dec 2026, cloud account fix (v70) | 81 of 81. Also unit 626/626, browser suites 37/37, accessibility scan, rules 78/78 | Not run: nothing changed on mwakete.com | Not needed (owner) |
 | 31 Dec 2026, a refused till says so (v71) | 93 of 93. Also unit 627/627, browser suites 37/37, accessibility scan | Not run: nothing changed on mwakete.com | Not needed (owner) |
 | 31 Dec 2026, Connect to Mwakete | Connect 13 of 13 (new). Rest of part 1 not run again: no app change | Four harmless requests: project name right, both settings filled in | Owner put a key for servers on mwakete.com: it connects |
+| 31 Dec 2026, product list after an update (v72) | 94 of 94. Also Connect 13/13, unit 628/628, browser suites 37/37, accessibility scan | Not run: nothing changed on mwakete.com | Not needed (owner) |

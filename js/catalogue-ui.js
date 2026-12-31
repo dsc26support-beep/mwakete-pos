@@ -126,8 +126,9 @@ const CatalogueUI = (() => {
         : '<p class="empty">No products added yet.</p>';
   }
 
+  /* Without a list it draws the last one again. It must never empty the page: the callers after a sync pass none. */
   function render(products) {
-    all = products || [];
+    all = products || all;
     renderFilters();
     renderCategoryList();
     renderSummary();
