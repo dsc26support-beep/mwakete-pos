@@ -1,18 +1,18 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31 ~01:00 UTC
+generated: 2026-12-31 ~01:05 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
-1. Online orders on the till (docs/ONLINE_ORDERS_PLAN.md): parts 1, 2 LIVE (marketplace 295, 296). Parts 3 + 4 (till v69, guides) = POS PR 62, draft: merge on the owner's word, then check v69 on the site and tell the owner where the switch is (POS & Integrations, per till, off).
+1. Online orders on the till: DONE, all 4 parts live (marketplace 295, 296; POS 62, v69). Owner told: open each till once, then switch it on per till in POS & Integrations (off by default). Not yet seen with a real order.
 2. Before the central stores pilot is switched on for a linked shop: test both at once (its stock number must stay a copy). No such test yet.
 3. After that, ask first: D3 per-store POS_HUB, item 5 (faster sync), D6 (outbox off). Confirm each with owner first.
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 
 ## state
-- live: POS v68 (checked on the site); marketplace backend orders1-2026-12-31
-- merged: POS 52, 54-61; marketplace 288, 293, 294, 295, 296. Closed: POS 51 (52 replaced it)
+- live: POS v69 (checked on the site); marketplace backend orders1-2026-12-31
+- merged: POS 52, 54-62; marketplace 288, 293, 294, 295, 296. Closed: POS 51 (52 replaced it)
 - not live: firestore.rules changes (owner publishes by hand; stores pilot OFF, no rush)
 - open, not from this session: POS 53 (Edit button size), 33, 34, 38, 40
 
@@ -43,6 +43,6 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Bash hook: max 10 separators, 500 chars: use script files. Each release: bump cache in service-worker.js + tests/mwakete-push.frontend.test.js.
 
 ## open-questions
-- Merge POS 62? Skip the hub?
+- Which item next (see 2, 3)? Skip the hub?
 - Connect to Mwakete was failing; owner paused it to 2 Jan 2027
 - Is `teremo` in the published firestore.rules? Not confirmed
