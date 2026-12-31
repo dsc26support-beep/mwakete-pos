@@ -96,3 +96,4 @@ Report which parts were run and their real output. Part 1 passing does not prove
 | 31 Dec 2026, photos, updates and what shoppers do not see (v78 to v80) | 103 of 103, Connect 35 of 35. Also unit 634/634, browser suites 40/40 (new: update), accessibility scan | DSC26 read by hand: the photos from the till are there | Owner published from their till: 6 photos added |
 | 31 Dec 2026, archive in both places (v81) | 103 of 103, Connect 52 of 52. Also unit 637/637, browser suites 40/40, accessibility scan | not tested live | not needed |
 | 31 Dec 2026, against marketplace PR 302 (the way of a buyer) | 103 of 103, Connect 52 of 52 | not tested live | not needed |
+| 31 Dec 2026, against marketplace PR 303 (rentals and services) | 103 of 103, Connect 52 of 52 | not tested live | not needed |
