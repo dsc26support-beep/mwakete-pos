@@ -7,7 +7,7 @@
  *      step-up (an emailed one-time code), OR noStore;
  *   4. on a step-up, the code box collects the code -> verifyLoginCode -> owner
  *      session.
- * Once connected, "Import my online catalogue" pulls the vendor's listings
+ * Once connected, "Get every online product" pulls the vendor's listings
  * (listOwnerProducts) into the POS products store (posImportRecord + POSDB).
  * The owner session is held in memory for this screen only - nothing secret is
  * stored on the device.
@@ -133,6 +133,11 @@ const MwaketeUI = (() => {
       $("mwConnect").disabled = connected;
     }
     $("mwDisconnect").disabled = !connected;
+    // One of the two is enough on the screen.
+    show("mwConnect", !connected);
+    show("mwDisconnect", connected);
+    $("mwStatus").parentElement.classList.toggle("mw-on", connected);
+    $("mwaketePanel").classList.toggle("mw-connected", connected);
     show("mwTwoFA", !!(pendingToken || pendingLink));
     /* mwakete.com says "we emailed a code" also when it sent none, because the account's email was never confirmed:
      * nobody may find out here which emails have an account. So the help is always shown, never only when it applies.
@@ -458,21 +463,21 @@ const MwaketeUI = (() => {
           : parts.join(", ") +
               "." +
               (failed.length
-                ? " Not published: " + some(failed, " | ") + "."
+                ? "\nNot published: " + some(failed, " | ") + "."
                 : "") +
               (noPhoto.length
-                ? " Online, but without the photo: " +
+                ? "\nOnline, but without the photo: " +
                   some(noPhoto, " | ") +
                   ". Press Publish again to try once more."
                 : "") +
               (unseen.length
-                ? " Shoppers do not see " +
+                ? "\nShoppers do not see " +
                   (unseen.length === 1 ? "this one: " : "these " + unseen.length + ": ") +
                   some(unseen, ", ") +
                   ". You can change that on mwakete.com, Products."
                 : "") +
               (small.length
-                ? " These photos are small and can look unsharp online: " +
+                ? "\nThese photos are small and can look unsharp online: " +
                   some(small, ", ") +
                   ". For a sharp one, choose the photo again (Products, Edit) and press Publish."
                 : ""),
@@ -587,7 +592,8 @@ const MwaketeUI = (() => {
       if (status) status.textContent = m;
     };
     if (!silent) $("mwSync").disabled = true;
-    note(silent ? "Checking Mwakete\u2026" : "Syncing with Mwakete\u2026");
+    // By itself it runs every minute: the last answer stays, or the line would keep jumping.
+    if (!silent || !(status && status.textContent)) note("Checking mwakete.com\u2026");
     try {
       const r = await StockLink.round();
       if (!r) throw new Error("Connect to Mwakete again to sync.");

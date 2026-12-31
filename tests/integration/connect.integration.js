@@ -429,7 +429,7 @@ const code = (tab) => {
     });
     let said = await publish();
     ok(/2 published/.test(said) && /2 photo\(s\) added/.test(said), "two products and their photos are online [" + said.slice(0, 60) + "]");
-    ok(/1 not published\. Not published: Mens Sandals: set its category/.test(said), "the one without a category is named, with the reason");
+    ok(/1 not published\.\s+Not published: Mens Sandals: set its category/.test(said), "the one without a category is named, with the reason");
     eq(photosOf("Sunday Shoes").length, 1, "the listing has the photo");
     const sizeOf = async (name) => width(sentPhotos.filter((x) => x.productId === listed(name).ProductId).pop().imageBase64);
     eq(await sizeOf("Sunday Shoes"), 1000, "sharp: 1000 pixels wide, not the 96 of the till");
@@ -481,6 +481,29 @@ const code = (tab) => {
     );
     ok(/1 already online/.test(said), "and they are not counted as online");
     for (const n of ["Beach Hat", "Old Sandals", "Sunday Shoes"]) state(n, "active");
+
+    console.log("The section stays tidy");
+    await openPanel();
+    for (const w of [1200, 360]) {
+      await page.setViewportSize({ width: w, height: 800 });
+      await page.waitForTimeout(150);
+      const look = await page.evaluate(() => {
+        const panel = document.getElementById("mwaketePanel");
+        const box = (id) => document.getElementById(id).getBoundingClientRect();
+        const buttons = [...panel.querySelectorAll("button")].filter((b) => b.checkVisibility());
+        const rows = [...panel.querySelectorAll(".mw-list > li")].filter((l) => l.checkVisibility()).map((l) => l.getBoundingClientRect());
+        return {
+          names: buttons.map((b) => b.textContent.trim()),
+          tight: rows.slice(1).some((r, i) => r.top < rows[i].bottom),
+          below: box("mwPublishStatus").top >= box("mwPublish").bottom,
+          wide: box("mwPublishStatus").width / box("mwPublishRow").width,
+          over: panel.scrollWidth > panel.clientWidth,
+        };
+      });
+      ok(new Set(look.names).size === look.names.length && !look.names.includes("Connect to Mwakete"), w + " px: every button once, no Connect while connected [" + look.names.join(", ") + "]");
+      ok(!look.tight && look.below && look.wide > 0.98 && !look.over, w + " px: the message has its own line under the button");
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
 
     console.log("Archived on the till: mwakete.com too?");
     page.removeAllListeners("dialog");
