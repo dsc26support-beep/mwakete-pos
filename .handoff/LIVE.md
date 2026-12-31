@@ -1,7 +1,7 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31 ~03:20 UTC
+generated: 2026-12-31 ~04:00 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
@@ -11,13 +11,14 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 3. DONE: POS 64, v71 live = step 1 of docs/STORE_SWITCH_PLAN.md, owner's choice A1: Quick sale says when mwakete.com refuses the till (StockLinkCore.refusal: removed, key, stopped, closed, clock, paused). Steps 2-4 (the switch) wait for the first real seller; B, C open. Why wait: both live stores are the owner's test stores. When built: posStockSyncOwner ignores POS_HUB today and must ask the switch too. Clock and sign-in messages: unit tests only.
    Item 5 = docs/FASTER_STOCK_PLAN.md (merged as a plan, not built): already 2-4 s till to online, 4-18 s back. Suggested: leave it. Limit is 30 requests at once for the one Apps Script account, shared with shoppers; each check reads 4 whole sheets, so asking more often only makes it worse. Option 2 (change mark per store) when 10+ tills. Later, ask first: D6 (outbox off).
    Connect to Mwakete: WORKS (owner, 31 Dec). Cause: FIREBASE_API_KEY on mwakete.com was the POS web key, limited to the web address, so Google refused the server. Now a second key (Identity Toolkit API only). Test: connect.integration.js 13/13. Keep both keys: the app uses the first one. Known trap, not fixed: a Mwakete account whose email was never confirmed is told a code was emailed, but none is sent (decoy reply in actionLoginCustomer, on purpose, so nobody can test which emails exist). POS 65 merged; marketplace notes corrected (298 merged). FirebaseAuth.gs header comment still wrong: with the next backend change.
+5. Old PRs reviewed (owner: do all as suggested): 40 merged; 2, 33, 34, marketplace 277 closed. Drafts waiting for the owner's word: v72 (this branch: product list went blank after a sync because CatalogueUI.render() without a list emptied it; Edit button size, replaces 53) and POS 66 (publishing actions, replaces 38; its preview job passed). After merging: close 53 and 38. Only in closed PR 2, not in the app: administrator role, prices for one customer, a warning before saving a Google Sheets address.
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 
 ## state
 - live: POS v71 (checked on the site); marketplace backend orders1-2026-12-31
-- merged: POS 52, 54-65; marketplace 288, 293, 294, 295, 296, 297, 298. Closed: POS 51 (52 replaced it)
+- merged: POS 40, 52, 54-65; marketplace 288, 293, 294, 295, 296, 297, 298. Closed: POS 51 (52 replaced it)
 - not live: firestore.rules changes (owner publishes by hand; stores pilot LOCKED, no rush)
-- open, not from this session: POS 53 (Edit button size), 33, 34, 38, 40
+- open, not from this session: POS 53, 38 (being replaced)
 
 ## decisions (why)
 - Owner: Claude runs all tests; no live test by owner when they pass (memory, CLAUDE.md, docs/INTEGRATION_TEST.md).

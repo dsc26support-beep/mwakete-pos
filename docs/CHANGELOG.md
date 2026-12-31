@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31 (v72: product list, Edit button)
+- Fixed: the Products page said "No products added yet" after an update from mwakete.com, until it was drawn again. No product was lost.
+- The Edit button on the Products page has the size of the Remove button.
+
 ## 2026-12-31 (v71: a refused till says so)
 - Quick sale now says when mwakete.com does not take stock changes from this till: removed, paused, switched off, wrong date or time, or a sign-in that ran out. Before, only Business setup said it.
 

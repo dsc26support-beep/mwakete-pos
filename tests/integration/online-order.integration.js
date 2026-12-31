@@ -321,6 +321,11 @@ const status = (id) =>
     await settles([8, 0], "2 sold: the online stock is 8");
     await shows("8 in stock", "the till says 8");
 
+    ok(
+      /Socks/.test(await page.locator("#productTable").textContent()),
+      "and the product list still shows the products after an update from the store",
+    );
+
     console.log("B: an online order");
     const far = order({ deliveryMethod: "airCargo" });
     ok(

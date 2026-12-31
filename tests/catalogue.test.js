@@ -228,3 +228,11 @@ test("thumbnail sizing and image validation", () => {
   assert.equal(K.validImage("http://insecure.example/rice.jpg"), false); // not https
   assert.equal(K.validImage("https://" + "a".repeat(3000)), false); // over the URL cap
 });
+
+test("drawing the product list without a list must never empty the page", () => {
+  const src = require("node:fs").readFileSync(
+    require("node:path").join(__dirname, "../js/catalogue-ui.js"),
+    "utf8",
+  );
+  assert.match(src, /function render\(products\) \{\s*all = products \|\| all;/);
+});
