@@ -1,7 +1,7 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31 ~01:25 UTC
+generated: 2026-12-31 ~01:35 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
@@ -9,7 +9,8 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 2. DONE: POS 63, v70 live. Till remembers its cloud account (ProductAccount, js/sync.js); stores pilot locked (docs/STORES_PILOT_TEST_PLAN.md, option 1).
    Privacy sentence about orders on a till: DONE (marketplace 297).
    Owner told: open each till once for v70, do not switch accounts before that, sync first (unsent sales go to the signed-in account), backup before a switch.
-3. After that, ask first: D3 per-store POS_HUB, item 5 (faster sync), D6 (outbox off). Confirm each with owner first.
+3. docs/STORE_SWITCH_PLAN.md (draft PR) = D3. Owner to answer A (when; suggested: only step 1 now), B (stores start on), C (only Mwakete switches). Found by running: a till that mwakete.com refuses (removed, paused, POS_HUB off) says nothing on Quick sale, online stock stops following: StockLinkCore.alone looks only at the link, not at the refusal. posStockSyncOwner ignores POS_HUB. Build nothing before the yes.
+   Later, ask first: item 5 (faster sync), D6 (outbox off).
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 
 ## state
@@ -45,6 +46,6 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Bash hook: max 10 separators, 500 chars: use script files. Each release: bump cache in service-worker.js + tests/mwakete-push.frontend.test.js.
 
 ## open-questions
-- Which of next-steps 3 first, if any? Skip the hub?
+- Store switch plan: A, B, C? Skip the hub?
 - Connect to Mwakete was failing; owner paused it to 2 Jan 2027
 - Is `teremo` in the published firestore.rules? Not confirmed
