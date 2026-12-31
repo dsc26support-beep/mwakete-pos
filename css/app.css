@@ -179,7 +179,15 @@
 .sheet-tools .field-label{grid-column:1/-1}
 #sheetSearch{grid-column:1/-1}
 .sheet-tools input{width:100%}
-.sheet-row{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.sheet-change{display:grid;grid-template-columns:auto minmax(70px,1fr) auto;gap:6px}
+.sheet-change select{min-width:0}
+#sheetRestore{margin:0 0 6px}
+#sheetRestore.hidden{display:none}
+.sheet-back{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--blue-ink);font-size:20px;line-height:1;cursor:pointer}
+.sheet-back:hover{background:var(--bg)}
+.sheet-back[hidden]{display:block;visibility:hidden}
+@media(max-width:520px){.sheet-tools{grid-template-columns:minmax(0,1fr)}}
+.sheet-row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .sheet-row strong{overflow-wrap:anywhere}
 .sheet-row small{display:block;color:var(--muted)}
 .sheet-row input{width:100%}

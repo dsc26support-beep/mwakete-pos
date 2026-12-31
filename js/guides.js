@@ -370,12 +370,13 @@ const GuidesCore = (() => {
       title: "Give trade customers special prices",
       subtitle: "Wholesale: price lists",
       description:
-        "Price list, trade price, trade customer, wholesale price, percent off, base price, credit limit, payment terms.",
+        "Price list, trade price, trade customer, wholesale price, percent off, discount, increase, markup, raise prices, restore normal price, base price, credit limit, payment terms.",
       steps: [
         "A price list holds different prices for some customers. Base price is the normal price on the product.",
         "Open Price lists, type a name such as Trade and tap Add price list. Its prices open straight away. Later, tap Set prices.",
-        "Type a percent off and tap Fill all. For example, 10% off turns 90.00 into 81.00. To fill only some products, search first.",
+        "Choose Discount or Increase, type a percent or an amount, and tap Fill all. For example, 10% off turns 90.00 into 81.00, and an increase of 2.00 turns it into 92.00. To fill only some products, search first.",
         "Change any price by hand, then tap Save prices. Nothing is saved before that. An empty box means the normal price.",
+        "To undo a special price, tap the round arrow beside the product, or Back to normal prices for all of them, then Save prices. The product then follows its normal price again.",
         "You can also change one product's special prices in Products, Edit.",
         "In Customers, set the customer type to Trade customer and choose their price list. Choosing that customer at the till uses their prices.",
         "You can also pick a price list yourself at the till. The box shows only when you have a list.",

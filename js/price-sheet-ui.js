@@ -1,5 +1,5 @@
-/* Price lists screen: set every product's price for one list. "10% off" fills the boxes, any box can then be changed by
- * hand, and nothing is saved until "Save prices". Logic lives in wholesale.js (WholesaleCore). */
+/* Price lists screen: set every product's price for one list. A discount or an increase fills the boxes, any box can then
+ * be changed by hand or put back to the normal price (an empty box), and nothing is saved until "Save prices". Logic lives in wholesale.js (WholesaleCore). */
 const PriceSheetUI = (() => {
   const W = WholesaleCore,
     $ = (id) => document.getElementById(id);
@@ -41,11 +41,16 @@ const PriceSheetUI = (() => {
       ? "Fill the " + found.length + " found"
       : "Fill all " + found.length;
     $("sheetFill").disabled = !found.length;
+    const special = found.filter((p) => value(p) !== "").length;
+    $("sheetRestore").textContent = $("sheetSearch").value.trim()
+      ? "Back to normal prices: the " + special + " found"
+      : "Back to normal prices: all " + special;
+    $("sheetRestore").classList.toggle("hidden", !special);
     $("sheetRows").innerHTML = shown.length
       ? shown
           .map(
             (p) =>
-              `<label class="sheet-row"><span><strong>${W.esc(p.name)}</strong><small>Normal price ${W.money(p.price)}</small></span><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="${W.money(p.price)}" value="${W.esc(value(p))}" data-sheet-price="${W.esc(p.id)}" aria-label="${W.esc(list.name)} price for ${W.esc(p.name)}"></label>`,
+              `<div class="sheet-row" data-sheet-row="${W.esc(p.id)}"><span><strong>${W.esc(p.name)}</strong><small>Normal price ${W.money(p.price)}</small></span><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="${W.money(p.price)}" value="${W.esc(value(p))}" data-sheet-price="${W.esc(p.id)}" aria-label="${W.esc(list.name)} price for ${W.esc(p.name)}"><button class="sheet-back" type="button" data-sheet-back="${W.esc(p.id)}" title="Back to the normal price" aria-label="Back to the normal price: ${W.esc(p.name)}"${value(p) === "" ? " hidden" : ""}>\u21ba</button></div>`,
           )
           .join("") +
         (found.length > MAX_ROWS
@@ -77,6 +82,8 @@ const PriceSheetUI = (() => {
     $("sheetTitle").textContent = "Prices for " + list.name;
     $("sheetSearch").value = "";
     $("sheetPercent").value = "";
+    $("sheetDirection").value = "down";
+    $("sheetUnit").value = "percent";
     renderRows();
     $("priceSheet").classList.remove("hidden");
     $("priceSheet").scrollIntoView({ block: "start" });
@@ -84,14 +91,39 @@ const PriceSheetUI = (() => {
   }
 
   function fill() {
-    const r = W.parsePercentOff($("sheetPercent").value);
+    const how = { up: $("sheetDirection").value === "up", amount: $("sheetUnit").value === "amount" };
+    const r = W.parseChange($("sheetPercent").value, how);
     if (!r.ok) return toast(r.error);
-    const found = matching();
-    for (const p of found) setDraft(p, W.money(W.percentOff(p.price, r.value)));
+    let filled = 0;
+    const small = []; // cost less than the amount off
+    for (const p of matching()) {
+      const price = W.changedPrice(p.price, r.value, how);
+      if (price === null) {
+        small.push(p.name);
+        continue;
+      }
+      // No different after rounding: an empty box, so it goes on following the normal price.
+      setDraft(p, price === p.price ? "" : W.money(price));
+      filled++;
+    }
     renderRows();
     toast(
-      found.length + " price(s) filled in. Check them, then press Save prices.",
+      filled + " price(s) filled in. Check them, then press Save prices." +
+        (small.length
+          ? " Not changed, because they cost no more than that amount: " + small.slice(0, 5).join(", ") + (small.length > 5 ? " and " + (small.length - 5) + " more" : "") + "."
+          : ""),
     );
+  }
+
+  /* An empty box: the special price goes, and the product follows its normal price again. */
+  function restore(which) {
+    for (const p of which) setDraft(p, "");
+    renderRows();
+  }
+  function restoreAll() {
+    const special = matching().filter((p) => value(p) !== "");
+    restore(special);
+    toast(special.length + " product(s) back to the normal price. Press Save prices to keep it.");
   }
 
   let saving = false;
@@ -138,6 +170,14 @@ const PriceSheetUI = (() => {
   function init() {
     $("sheetSearch").addEventListener("input", renderRows);
     $("sheetFill").addEventListener("click", fill);
+    $("sheetRestore").addEventListener("click", restoreAll);
+    $("sheetRows").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-sheet-back]");
+      const p = b && items.find((x) => x.id === b.dataset.sheetBack);
+      if (!p) return;
+      restore([p]);
+      $("sheetRows").querySelector('[data-sheet-price="' + CSS.escape(p.id) + '"]').focus();
+    });
     $("sheetPercent").addEventListener("keydown", (e) => {
       if (e.key === "Enter") fill();
     });
@@ -147,6 +187,7 @@ const PriceSheetUI = (() => {
       if (!p) return;
       // A half-typed number reads as "", which would clear the price: keep it as a mistake to report instead.
       setDraft(p, e.target.validity.badInput ? "?" : e.target.value);
+      e.target.parentElement.querySelector("[data-sheet-back]").hidden = value(p) === "";
       renderStatus();
     });
     $("sheetSave").addEventListener("click", save);

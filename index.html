@@ -353,14 +353,19 @@
       </div>
       <div class="panel hidden" id="priceSheet" data-owner-only>
         <h3 id="sheetTitle">Prices</h3>
-        <p class="hint">Enter a discount to fill in the prices, then change any price by hand. Nothing is saved until you press Save prices. An empty box means the normal price. If you change a normal price later, its list price stays as it is.</p>
+        <p class="hint">Choose a discount or an increase to fill in the prices, then change any price by hand. Nothing is saved until you press Save prices. An empty box means the normal price, also when you change that later. A price in a box stays as it is.</p>
         <div class="sheet-tools">
-          <label class="field-label" for="sheetPercent">Percent off the normal price</label>
-          <input id="sheetPercent" type="number" inputmode="decimal" min="0" max="90" step="0.1" placeholder="e.g. 10">
+          <label class="field-label" for="sheetPercent">Change from the normal price</label>
+          <div class="sheet-change">
+            <select id="sheetDirection" aria-label="Discount or increase"><option value="down">Discount</option><option value="up">Increase</option></select>
+            <input id="sheetPercent" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 10">
+            <select id="sheetUnit" aria-label="Percent or amount"><option value="percent">%</option><option value="amount">Amount</option></select>
+          </div>
           <button id="sheetFill" class="button secondary" type="button">Fill all</button>
           <label class="field-label" for="sheetSearch">Find products</label>
           <input id="sheetSearch" type="search" placeholder="Name, barcode or category" autocomplete="off">
         </div>
+        <button id="sheetRestore" class="button secondary" type="button">Back to normal prices</button>
         <div id="sheetRows"></div>
         <p id="sheetStatus" class="hint" role="status"></p>
         <div class="row-actions"><button id="sheetSave" class="button primary" type="button" disabled>Save prices</button><button id="sheetClose" class="button secondary" type="button">Close</button></div>

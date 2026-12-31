@@ -13,6 +13,22 @@ test("percent off is checked and rounded to cents", () => {
   assert.deepEqual(W.parsePercentOff("12.5"), { ok: true, value: 12.5 });
 });
 
+test("a discount or an increase, in percent or as an amount", () => {
+  const up = { up: true }, amount = { amount: true }, both = { up: true, amount: true };
+  assert.equal(W.changedPrice(90, 10, {}), W.percentOff(90, 10));
+  assert.equal(W.changedPrice(90, 10, up), 99);
+  assert.equal(W.changedPrice(9.99, 12.5, up), 11.24);
+  assert.equal(W.changedPrice(90, 2.5, amount), 87.5);
+  assert.equal(W.changedPrice(0.1, 0.2, both), 0.3);
+  assert.equal(W.changedPrice(2, 2, amount), null, "nothing left to pay");
+  assert.equal(W.changedPrice(2, 5, amount), null);
+  assert.deepEqual(W.parseChange("100", up), { ok: true, value: 100 });
+  assert.deepEqual(W.parseChange("2.50", amount), { ok: true, value: 2.5 });
+  for (const bad of ["", null, "abc", -1, 0, 501, Infinity]) assert.equal(W.parseChange(bad, up).ok, false, "up " + bad);
+  for (const bad of ["", "abc", -1, 0, "1.234"]) assert.equal(W.parseChange(bad, amount).ok, false, "amount " + bad);
+  assert.equal(W.parseChange(91, {}).ok, false, "a discount stays at 90% at most");
+});
+
 test("setting a list price keeps the other lists and drops removed ones", () => {
   const p = {
     id: "p",
