@@ -214,15 +214,8 @@ It is **OFF by default and fully reversible**, and it does **not** touch the exi
   IndexedDB stays the offline queue — a record is marked synced only when Firestore confirms it.
   For a shop linked to mwakete.com this number must be a copy only: see "The stock rule" in
   `docs/MWAKETE_INTEGRATION.md`. Test that before switching the pilot on for such a shop.
-- **Enable the owner's-shop pilot** (do not enable it for a real vendor yet):
-  1. As the project admin, create an owner invite in Firestore:
-     `invites/<CODE> = {kind:"owner", storeId:"<ownerStoreId>", role:"owner", active:true, createdAt:<nowMs>}`.
-  2. The owner signs in to the POS (existing Firebase email sign-in) and verifies their email.
-  3. In the browser console on the POS:
-     `await FirestoreBackend.claimInvite("<CODE>", {name:"My shop", currency:"FJD"})`
-     then `await FirestoreBackend.enablePilot("<ownerStoreId>")`.
-  4. That device now syncs to the central store. **Roll back** any time with
-     `await FirestoreBackend.disablePilot()` — the app returns to the existing backend untouched.
+- **Locked since v70:** the pilot cannot be switched on. It counts stock wrongly, can undo a price change and can split sales
+  over two places. The findings, the test and the steps are in `docs/STORES_PILOT_TEST_PLAN.md`. Unlocking it is the owner's decision.
 - **Deferred to Phase B (needs Blaze):** server-authoritative money/stock (Cloud Functions),
   moving the marketplace hub push off Apps Script, payment verification, and importing existing
   Apps Script vendors. Payments and the `businesses/**` "extra" ledgers are **not** synced by the

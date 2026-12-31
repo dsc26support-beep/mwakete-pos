@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31 (v70: products and cloud accounts, pilot locked)
+- Fixed: a till that signed in to another cloud account lost its products. It now keeps them, sends none of them, and asks: add them to this account, or remove them from this till.
+- The central stores pilot is locked. `docs/STORES_PILOT_TEST_PLAN.md`.
+
 ## 2026-12-31 (guides: one true stock count)
 - `docs/MWAKETE_INTEGRATION.md` is written new: who owns what, the stock rule, the ways to connect and the calls. It still said that the POS is not connected to mwakete.com. Other guides that said the same, or that stock is always per device, are corrected. No change in the app.
 

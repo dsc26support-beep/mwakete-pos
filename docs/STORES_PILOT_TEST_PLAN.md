@@ -1,17 +1,17 @@
 # Plan: test the central stores pilot next to a linked till
 
-Status: **waiting for the owner's decision. Nothing here is built. The pilot is off on every device and stays off.** Written 31 December 2026, from the code and from running it on made-up data.
+Status: **the owner chose option 1 on 31 December 2026. The account problem is fixed and the pilot is locked (v70). The test and the other fixes are not built.** Written 31 December 2026, from the code and from running it on made-up data.
 Goal: be sure that a till with the pilot on keeps one true stock count (mwakete.com's) and loses nothing.
 
 ## What the pilot is
 One central database, owned by Mwakete, where each shop is one record and joins with an invite code (`stores/**`, `js/integrations/firestore.js`). It was meant to replace a Google Sheet and script for each shop, for free. Since then the shop's own cloud account (`businesses/**`) and linking a till with a code cover most of that. What only the pilot adds: joining with an invite code, and Mwakete seeing the sales of all shops in one place.
 
-## Fix first: this can happen today, without the pilot
+## Fixed in v70: this could happen without the pilot
 A till remembers that a product was sent to the cloud, but **not to which account**. When a till that was in step with one cloud account signs in to **another** account, its products count as "removed by the owner" and disappear from the till. Run with the real code: 2 products in step with account A, sign in to a new account B, 0 products left. Cost prices and pictures are only on the till, so they are lost. They come back only from a backup file; names, prices and the first count are still in account A. Sales are not touched.
 
 Not affected: signing out and in to the same account. No report of it happening is known.
 
-**The fix:** the till remembers the account with the products. In another account nothing is removed; the app says so and asks what to do. This also takes away finding 1 below.
+**The fix** (`ProductAccount` in `js/sync.js`, `tests/product-account.test.js`): the till remembers the account with the products. In another account nothing is removed; the app says so and asks what to do. This also takes away finding 1 below.
 
 ## What was found in the pilot
 **The pilot must not be switched on as it is.** Findings 1 to 4 come from running the app's real code; 5 to 7 from reading it.
@@ -45,7 +45,7 @@ A new file, `tests/integration/stores-pilot.integration.js`. It uses the real ap
 
 The test will fail at first, on the findings above. That is its use: each fix is done when its part passes.
 
-## Decision for the owner
+## Decision of the owner: option 1
 1. **Fix the account problem above, put a lock on the pilot, and leave the rest (suggested).** One app update: a till never loses products by signing in to another account, and the pilot refuses to start, with a plain message. The plan stays here for the day the pilot is needed. Small, and it takes both dangers away.
 2. **Write the test, fix findings 1 to 6, then a pilot in the owner's test store.** Right if joining by invite code, or seeing all shops' sales in one place, is wanted in the coming months. Finding 7 stays until later work that may need the paid Firebase plan.
 3. **Take the pilot out of the app.** Less code to look after. Building it again later costs more.

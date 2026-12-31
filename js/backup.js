@@ -52,6 +52,8 @@ const BackupCore = (() => {
     "poSeq",
     "quoteSeq",
     "cloudBusiness",
+    "productsAccount", // which cloud account this till's products are in step with
+    "productsHeld",
     "cartDraft",
     "registerOpen",
     "errorLog",

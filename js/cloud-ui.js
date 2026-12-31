@@ -172,6 +172,52 @@ const CloudUI = (() => {
     document.body.classList.add("role-" + sr);
     document.body.classList.toggle("cannot-sell", !canSell());
     renderStaff();
+    renderHeld().catch(() => {});
+  }
+
+  /* Products of another cloud account (ProductAccount in sync.js): shown until a person has chosen. */
+  async function renderHeld() {
+    const f = FB();
+    const held = (await POSDB.get("settings", "productsHeld"))?.value;
+    const on = !!(held && f.isSignedIn() && ProductAccount.id(f) === held.id);
+    show("cloudHeld", on);
+    if (!on) return;
+    const owner = f.role() === "owner";
+    $("cloudHeldText").textContent =
+      held.count +
+      " product(s) on this till are from another cloud account. Nothing was removed, and no product changes are sent until you choose. To go back to the other account, sign out and sign in there.";
+    $("cloudHeldKeep").textContent = owner
+      ? "Add them to this account"
+      : "Keep them on this till";
+  }
+  async function chooseHeld(keep) {
+    if (
+      !confirm(
+        keep
+          ? FB().role() === "owner"
+            ? "Add these products to the account " + FB().email() + "?"
+            : "Keep these products on this till, next to the products of this business?"
+          : "Remove these products from this till and use only the products of this account? Cost prices and pictures are only on this till. Download a backup file first if you may need them.",
+      )
+    )
+      return;
+    if (POSSynchroniser.running)
+      throw new Error("Syncing now. Try again in a moment.");
+    // A sale that mwakete.com has not heard of yet would go with its product.
+    if (!keep) await StockLink.round();
+    const n = await ProductAccount.choose(FB(), keep);
+    if (window.Audit)
+      Audit.log(
+        "product-bulk",
+        n +
+          " product(s) of another cloud account " +
+          (keep ? "kept" : "removed from this till"),
+      );
+    await renderHeld();
+    if (typeof refreshProducts === "function") await refreshProducts();
+    if (window.CatalogueUI && CatalogueUI.render) await CatalogueUI.render();
+    toast(n + " product(s) " + (keep ? "kept." : "removed from this till."));
+    POSSynchroniser.run().catch(() => {});
   }
 
   async function run(btn, fn) {
@@ -230,6 +276,11 @@ const CloudUI = (() => {
         toast("Signed out. Unsent sales stay on this device.");
       }),
     );
+    for (const [id, keep] of [
+      ["cloudHeldKeep", true],
+      ["cloudHeldDrop", false],
+    ])
+      $(id).addEventListener("click", () => run($(id), () => chooseHeld(keep)));
     $("cloudResend").addEventListener("click", () =>
       run($("cloudResend"), async () => {
         await FB().sendVerification();
@@ -379,5 +430,13 @@ const CloudUI = (() => {
     for (const e of ["online", "offline"])
       window.addEventListener(e, renderSyncButton);
   }
-  return { init, canSell, ROLE_LABEL, needsVerify, sendVerify, ownsProducts };
+  return {
+    init,
+    canSell,
+    ROLE_LABEL,
+    needsVerify,
+    sendVerify,
+    ownsProducts,
+    renderHeld,
+  };
 })();

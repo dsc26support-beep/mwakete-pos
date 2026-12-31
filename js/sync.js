@@ -31,6 +31,59 @@ const SyncBackoff = {
     this.timer = null;
   },
 };
+/* Which cloud account this till's products are in step with. "Missing from the cloud" means "removed by the owner" only
+ * inside that account: in another one (a new account, a staff member's own, another shop) nothing here was ever sent, so
+ * nothing is removed and no product is sent until a person has chosen (CloudUI, Cloud account).
+ *   settings productsAccount   the account, set after the first round that agreed on the products
+ *   settings productsHeld      { id, count } while the choice is open */
+const ProductAccount = {
+  id: (backend) =>
+    backend.storeId
+      ? "stores/" + backend.storeId()
+      : "businesses/" + backend.businessId(),
+  /* -> { id, state }: "same", "other", or "unsure" (a till from before v70 did not write the account down). */
+  async check(backend) {
+    const id = this.id(backend);
+    const saved = (await POSDB.get("settings", "productsAccount"))?.value;
+    const synced = (await POSDB.all("products")).some((p) => p.cloudSyncedAt);
+    return {
+      id,
+      state: !synced || saved === id ? "same" : saved ? "other" : "unsure",
+    };
+  },
+  /* An owner seldom removes more than half of the products at once: with most of them missing it is another account. */
+  known(here, cloud) {
+    const ids = new Set(cloud.map((c) => c && c.id));
+    const synced = here.filter((p) => p.cloudSyncedAt);
+    return synced.filter((p) => ids.has(p.id)).length * 2 >= synced.length;
+  },
+  async agree(id) {
+    await POSDB.put("settings", { key: "productsAccount", value: id });
+    await POSDB.remove("settings", "productsHeld");
+  },
+  /* The person's choice. keep: these products stay and count as new for this account. Otherwise they go, and the
+   * account's own products come. Can be repeated after an interruption. */
+  async choose(backend, keep) {
+    const id = this.id(backend);
+    const held = (await POSDB.get("settings", "productsHeld"))?.value;
+    if (!held || held.id !== id) return 0;
+    let n = 0;
+    for (const p of await POSDB.all("products")) {
+      if (!p.cloudSyncedAt) continue;
+      if (keep)
+        await POSDB.update("products", p.id, (cur) => {
+          const next = { ...cur, updatedAt: cur.updatedAt || Date.now() };
+          delete next.cloudSyncedAt;
+          return next;
+        });
+      else await POSDB.remove("products", p.id);
+      n++;
+    }
+    await POSDB.remove("settings", "productTombstones"); // removals meant for the other account
+    await this.agree(id);
+    return n;
+  },
+};
 /* What is confirmed is saved at the end of a round, so a restored backup with years of sales goes up in rounds: closing
  * the app or losing the connection costs one round, not everything. Oldest first; the other records wait for the sales,
  * because the cloud refuses a credit note whose sale it does not have yet. */
@@ -70,10 +123,14 @@ const POSSynchroniser = {
       const useFirebase = !!CloudBackend && (fsOn || CloudBackend.isSignedIn());
       const owner = useFirebase && CloudBackend.role() === "owner";
       // Catalogue changes still to be pushed (owner only) and product removals still to be confirmed.
-      const products = owner
+      const link = useFirebase
+        ? await ProductAccount.check(CloudBackend)
+        : null;
+      const mayPush = owner && link.state === "same";
+      const products = mayPush
         ? (await POSDB.all("products")).filter(CloudBackend.isDirty)
         : [];
-      const productDeletes = owner
+      const productDeletes = mayPush
         ? (await POSDB.get("settings", "productTombstones"))?.value || []
         : [];
       // Credit notes, shifts, stock movements, purchase orders and quotes (cloud account only).
@@ -200,8 +257,22 @@ const POSSynchroniser = {
         if (window.Audit && Audit.refreshCloud) Audit.refreshCloud();
       }
       const cloud = useFirebase
-        ? await applyCloud(result, products, productDeletes, CloudBackend)
+        ? await applyCloud(
+            result,
+            products,
+            productDeletes,
+            CloudBackend,
+            link,
+          )
         : null;
+      // Now we know the account: what was kept back goes in the next round.
+      if (
+        cloud &&
+        cloud.agreed &&
+        owner &&
+        (await POSDB.all("products")).some(CloudBackend.isDirty)
+      )
+        again = true;
       const more = useFirebase
         ? await applyExtra(result, extra)
         : { synced: 0, rejected: 0 };
@@ -250,6 +321,13 @@ const POSSynchroniser = {
             " synchronised. " +
             cloud.rejectedProducts +
             " product(s) were refused by the cloud rules; check their fields.",
+        );
+      else if (cloud && cloud.held)
+        setSyncUI(
+          "Sync needs attention",
+          cloud.held +
+            " product(s) on this till belong to another cloud account. They are still here. Choose what to do with them.",
+          "Choose now",
         );
       else
         setSyncUI(
@@ -326,7 +404,13 @@ async function applyExtra(result, extra) {
 }
 /* Apply what the cloud confirmed. Local products are marked cloudSyncedAt ONLY for ids the server accepted;
  * a product removal tombstone is cleared ONLY when the server confirmed the delete. */
-async function applyCloud(result, sentProducts, sentDeletes, CloudBackend) {
+async function applyCloud(
+  result,
+  sentProducts,
+  sentDeletes,
+  CloudBackend,
+  link,
+) {
   const accepted = new Map(
     (result.acceptedProducts || []).map((p) => [p.id, p.updatedAt]),
   );
@@ -346,8 +430,32 @@ async function applyCloud(result, sentProducts, sentDeletes, CloudBackend) {
       await POSDB.put("settings", { key: "productTombstones", value: left });
   }
   let added = 0,
-    removed = 0;
-  if (Array.isArray(result.cloudProducts)) {
+    removed = 0,
+    held = 0,
+    agreed = false;
+  let mine = Array.isArray(result.cloudProducts);
+  // Somebody signed in to another account while we were asking: this list is not about that one.
+  if (mine && link && ProductAccount.id(CloudBackend) !== link.id) mine = false;
+  if (mine && link) {
+    const here = await POSDB.all("products");
+    if (
+      link.state === "same" ||
+      (link.state === "unsure" &&
+        ProductAccount.known(here, result.cloudProducts))
+    ) {
+      agreed = link.state === "unsure";
+      await ProductAccount.agree(link.id);
+    } else {
+      mine = false;
+      held = here.filter((p) => p.cloudSyncedAt).length;
+      await POSDB.put("settings", {
+        key: "productsHeld",
+        value: { id: link.id, count: held },
+      });
+    }
+    if (typeof CloudUI !== "undefined") CloudUI.renderHeld();
+  }
+  if (mine) {
     const tomb = new Set(
       ((await POSDB.get("settings", "productTombstones"))?.value || []).map(
         (t) => t.id,
@@ -400,6 +508,8 @@ async function applyCloud(result, sentProducts, sentDeletes, CloudBackend) {
   return {
     summary: parts.join(" "),
     rejectedProducts: (result.rejectedProducts || []).length,
+    held,
+    agreed,
   };
 }
 /* "Set Up Now": opens Business setup at the Cloud account form. */
@@ -410,19 +520,20 @@ function openCloudSetup(e) {
     .getElementById("cloudForm")
     ?.elements.email.focus({ preventScroll: true });
 }
-function setSyncUI(title, detail, needsSetup) {
+/* link: true for "Set Up Now", or the words of the link. It opens Cloud account. */
+function setSyncUI(title, detail, link) {
   const a = document.getElementById("syncStatus"),
     b = document.getElementById("syncDetail");
   if (a) a.textContent = title;
   if (b) b.textContent = detail;
-  if (b && needsSetup) {
-    const link = document.createElement("a");
-    link.id = "syncSetup";
-    link.className = "setup-link";
-    link.href = "#cloudPanel";
-    link.textContent = "Set Up Now";
-    link.addEventListener("click", openCloudSetup);
-    b.append(" ", link);
+  if (b && link) {
+    const a = document.createElement("a");
+    a.id = "syncSetup";
+    a.className = "setup-link";
+    a.href = "#cloudPanel";
+    a.textContent = link === true ? "Set Up Now" : link;
+    a.addEventListener("click", openCloudSetup);
+    b.append(" ", a);
   }
   // Finished runs (good or bad) are kept in a short history on the Setup screen.
   if (/^Sync (complete|needs attention)/.test(title) && window.PwaUI)

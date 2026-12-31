@@ -141,7 +141,13 @@ const NAMES = {
     "Email support",
     "Messenger",
   ],
-  "g-cloud": ["Create account", "I have verified", "Forgot password"],
+  "g-cloud": [
+    "Create account",
+    "I have verified",
+    "Forgot password",
+    "Add them to this account",
+    "Remove them from this till",
+  ],
   "g-backup": ["Download a backup file", "Restore from a backup file"],
   "g-staff": [
     "Add staff member",
