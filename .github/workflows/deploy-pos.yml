@@ -140,3 +140,16 @@ jobs:
         run: |
           firebase deploy --only hosting \
             --project "$PROJECT_ID" --non-interactive
+
+      # Android opens POS links in the Play app only when this file names the app. The
+      # site is already live here: a failure tells us, it does not undo the deploy.
+      - name: Check the Android proof file on the live site
+        run: |
+          url="https://mwakete-pos.web.app/.well-known/assetlinks.json"
+          for i in 1 2 3 4 5 6; do
+            body="$(curl -fsS --max-time 20 "$url" || true)"
+            case "$body" in *'"com.mwakete.pos"'*) echo "The file names the app."; exit 0 ;; esac
+            sleep 10
+          done
+          echo "::error::$url does not name com.mwakete.pos. The POS is live and works; only the Play app is affected. Answer: ${body:0:200}"
+          exit 1

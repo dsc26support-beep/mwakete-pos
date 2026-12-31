@@ -18,6 +18,7 @@
   "hosting": {
     "site": "mwakete-pos",
     "public": ".",
+    "appAssociation": "NONE",
     "ignore": [
       "firebase.json",
       "firestore.rules",
