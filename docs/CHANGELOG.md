@@ -1,5 +1,12 @@
 # Changelog
 
+## 31 December 2026: staff roles (app v74)
+- Product changes by managers and inventory staff now go to the cloud and the other tills. Before, they stayed on that till and the next change by the owner undid them. Remove archives a product for staff; only the owner removes it for good.
+- An auditor's till changes nothing. Before, an auditor could change stock on the till, and on a linked till that went to mwakete.com.
+- Shop settings, approval limits, backup and the link with mwakete.com are for the owner and managers.
+- Each person sees their own role and what it can do. Without internet a staff till keeps the role it had last time.
+- One table for this: `js/staff-rights.js`; a unit test compares it with `firestore.rules`. New browser suite `tests/e2e/staff.e2e.js`.
+
 ## 2026-12-31 (v73: what the screens show and keep)
 - Lock: it covers every open window. Before, an open receipt, held sales, or a send window stayed in front of it and could be used. Nothing shows through it any more.
 - Quotes, Stock, Purchasing, Reports and the low stock list are current when opened, and while open when products change. Before, a quote could be filled in with an old price.

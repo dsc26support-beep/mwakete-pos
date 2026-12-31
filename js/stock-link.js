@@ -395,7 +395,10 @@ const StockLink = (() => {
       await POSDB.remove("settings", "stockAloneHidden");
     const show = !!why && !(await val("stockAloneHidden"));
     if (show) {
-      $("stockAloneText").textContent = ALONE[why];
+      const fix = StaffRights.can("settings");
+      $("stockAloneText").textContent =
+        ALONE[why] + (fix ? "" : " Tell the owner or a manager.");
+      $("stockAloneGo").classList.toggle("hidden", !fix);
       $("stockAloneGo").textContent =
         why === "off" ? "Share stock" : "Open the settings";
     }

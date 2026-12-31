@@ -289,6 +289,26 @@ document.addEventListener("click", async (e) => {
   const del = e.target.closest("[data-delete]");
   if (del) {
     const gone = products.find((x) => x.id === del.dataset.delete);
+    // The cloud lets only the owner remove a product; for staff it is archived, which every till takes over.
+    if (gone && gone.cloudSyncedAt && StaffRights.role() !== "owner") {
+      if (
+        !confirm(
+          "Only the owner can remove " +
+            gone.name +
+            " for good. Archive it instead? It is then no longer sold.",
+        )
+      )
+        return;
+      await POSDB.update("products", gone.id, (cur) => ({
+        ...cur,
+        archived: true,
+        updatedAt: Date.now(),
+      }));
+      if (window.Audit) Audit.log("product-edit", gone.name + " archived");
+      await refresh();
+      toast(gone.name + " is archived.");
+      return;
+    }
     if (
       !confirm(
         "Remove " +

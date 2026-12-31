@@ -511,7 +511,7 @@ const GuidesCore = (() => {
         "They tap Copy next to Your staff code in Business setup, Cloud account, and send it to you. The app makes this long code: it is not a name, an email or a code you choose.",
         "In your Cloud account section, enter their staff code and name, choose a role and tap Add staff member. Send them your business code.",
         "They type your business code and tap Join business.",
-        "Cashier: sells and refunds, and sees only their own sales. Manager: also manages products, stock and orders, and sees every sale. Inventory staff: products and stock, no selling. Auditor: reads everything, changes nothing.",
+        "Cashier: sells and refunds, records stock, and sees only their own sales. Manager: also manages products, orders and shop settings. Inventory staff: products, stock and orders, no selling. Auditor: reads what is on the device, changes nothing. Only you, the owner, can remove a product for good and see the whole-business report.",
         "When someone leaves, tap Remove access next to their name.",
       ],
     },

@@ -43,7 +43,7 @@
       <div class="sync-card"><span class="sync-icon">↻</span><div><strong id="syncStatus">Ready to work</strong><small id="syncDetail">Your sales are saved on this device.</small><small id="pendingCount" role="status"></small></div><button id="syncNow" class="button secondary">Sync now</button></div>
     </section>
     <section id="view-sale" class="view">
-      <div id="setupCard" class="panel hidden">
+      <div id="setupCard" class="panel hidden" data-settings>
         <p class="eyebrow">WELCOME</p><h2>Set up your shop in a minute</h2>
         <p class="muted">Name your business, choose the edition and the payments you accept. You can change all of it later.</p>
         <div class="row-actions"><button id="setupStart" class="button primary" type="button">Start set-up</button><button id="setupSkip" class="button secondary" type="button">Not now</button></div>
@@ -417,7 +417,7 @@
       </div>
     </section>
     <section id="view-setup" class="view hidden">
-      <details class="panel setup-sec" id="storePanel" open>
+      <details class="panel setup-sec" id="storePanel" data-settings open>
         <summary><h2>Your store</h2><span class="setup-status"></span></summary>
         <p class="muted">Your logo, name and these settings are kept on this device. The name and logo show at the top of the screen and on receipts.</p>
         <div class="logo-box">
@@ -445,7 +445,7 @@
           <button class="button primary" type="submit">Save settings</button>
         </form>
       </details>
-      <details class="panel setup-sec" id="tierPanel">
+      <details class="panel setup-sec" id="tierPanel" data-settings>
         <summary><h2>Business type</h2><span class="setup-status"></span></summary>
         <p class="muted">Pick what fits your business. You can change this later; your products and sales are kept.</p>
         <div id="tierChoices" class="chips"></div>
@@ -510,7 +510,7 @@
             <div id="staffList"></div>
           </div>
           <div id="cloudStaffJoin" class="hidden">
-            <h4>Work for another business (cashier)</h4>
+            <h4>Work for another business (staff)</h4>
             <p class="muted">Your staff code: <code id="cloudMyCode"></code> <button class="text-button" type="button" id="cloudCopyMine">Copy</button></p>
             <form id="joinForm" class="settings-form">
               <label>Business code from the owner<input name="bizCode" maxlength="128" autocomplete="off" required></label>
@@ -519,13 +519,13 @@
             </form>
           </div>
           <div id="cloudCashier" class="notice hidden">
-            <strong>You are working as a cashier</strong>
-            <p>This device uses the owner's business. Products come from the owner and cannot be edited here.</p>
+            <strong id="cloudRoleTitle">You are working as a cashier</strong>
+            <p id="cloudRoleText"></p>
             <button class="button secondary" type="button" id="cloudLeave">Leave this business</button>
           </div>
           <button class="button secondary hidden" type="button" id="cloudSignOut">Sign out</button>
       </details>
-      <details class="panel setup-sec" id="mwaketePanel">
+      <details class="panel setup-sec" id="mwaketePanel" data-settings>
         <summary><h2>Mwakete store</h2><span class="setup-status"></span></summary>
         <p class="hint">Optional. The POS works fully without a Mwakete store.</p>
         <div class="link-box" id="brandLinkBox">
@@ -602,7 +602,7 @@
             </div>
             <p class="hint">For 58 mm and 80 mm ESC/POS printers. If a Bluetooth printer is not in the first list, pair it in the phone's settings and use the last button.</p>
       </details>
-      <details class="panel setup-sec hidden" id="taxPanel" data-feature="tax">
+      <details class="panel setup-sec hidden" id="taxPanel" data-feature="tax" data-settings>
         <summary><h2>TAX</h2><span class="setup-status"></span></summary>
         <p class="muted">If your prices are already VAT inclusive, leave it at 0%.</p>
         <form id="taxForm" class="settings-form">
@@ -625,8 +625,8 @@
           <p id="pinState" class="hint" role="status"></p>
           <div class="row-actions"><button class="button primary" type="submit">Save lock settings</button><button class="button secondary" type="button" id="lockNow">Lock now</button><button class="button secondary" type="button" id="pinClear">Remove PIN</button></div>
         </form>
-        <h3>Manager approval</h3>
-        <p class="muted">Ask for a manager's PIN when a discount or a refund is bigger than a limit you set. Leave a limit at 0 for no limit. Signed-in owners and managers are not asked.</p>
+        <h3 data-settings>Manager approval</h3>
+        <p class="muted" data-settings>Ask for a manager's PIN when a discount or a refund is bigger than a limit you set. Leave a limit at 0 for no limit. Signed-in owners and managers are not asked.</p>
         <form id="approvalForm" class="settings-form">
           <label>Approval PIN (4 to 8 digits)<input name="pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>
           <label>Ask above this discount (%)<input name="discountPct" type="number" min="0" max="100" step="0.1" value="0"></label>
@@ -668,7 +668,7 @@
         <button id="installBtn" class="button primary hidden" type="button">Install the app</button>
         <p class="hint">Version <span id="installVersion"></span>. Updates download in the background; you are asked before the screen reloads, so a sale in progress is never interrupted.</p>
       </details>
-      <details class="panel setup-sec" id="advancedPanel">
+      <details class="panel setup-sec" id="advancedPanel" data-settings>
         <summary><h2>Advanced: Google connection</h2><span class="setup-status"></span></summary>
         <p class="hint">The older way to sync, for a business that runs its own Google Apps Script. Most shops should use a cloud account, and link a till to share stock with their Mwakete store.</p>
         <div id="googleCleared" class="notice warn hidden"><strong>We removed the address from this box</strong><p>It was mwakete.com's own address. It cannot store your shop's records, so your sales could not sync through it. Your sales are still on this device. To back them up, use a cloud account. To share stock with your online store, link this till under Mwakete store.</p><button class="button secondary" type="button" data-open-setup="cloudPanel">Open Cloud account</button></div>
@@ -920,6 +920,7 @@
   </div>
   <script src="./js/busy.js"></script>
   <script src="./js/form-fill.js"></script>
+  <script src="./js/staff-rights.js"></script>
   <script src="./js/db.js"></script>
   <script src="./js/marketplace-categories.js"></script>
   <script src="./js/category-suggest.js"></script>

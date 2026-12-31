@@ -163,7 +163,11 @@ const PageLinks = (() => {
     ).textContent.trim();
     document.body.classList.remove("cart-open", "more-open");
     if (target.classList.contains("role-hidden"))
-      return toast("Only the business owner can open " + title + ".");
+      return toast(
+        target.hasAttribute("data-settings")
+          ? "Only the owner or a manager can open " + title + "."
+          : "Only the business owner can open " + title + ".",
+      );
     if (target.classList.contains("hidden")) {
       const has = Object.values(TierCore.TIERS)
         .filter((t) => t.features.includes(target.dataset.feature))

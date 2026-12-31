@@ -122,15 +122,21 @@ const POSSynchroniser = {
           : undefined;
       const useFirebase = !!CloudBackend && (fsOn || CloudBackend.isSignedIn());
       const owner = useFirebase && CloudBackend.role() === "owner";
-      // Catalogue changes still to be pushed (owner only) and product removals still to be confirmed.
+      // Catalogue changes go up from everybody who may manage products (as the rules allow); only the owner removes one.
+      const manages =
+        owner ||
+        (useFirebase &&
+          !!CloudBackend.staffRole &&
+          StaffRights.may(CloudBackend.staffRole(), "catalogue"));
       const link = useFirebase
         ? await ProductAccount.check(CloudBackend)
         : null;
-      const mayPush = owner && link.state === "same";
+      const mayPush = manages && link.state === "same";
       const products = mayPush
         ? (await POSDB.all("products")).filter(CloudBackend.isDirty)
         : [];
-      const productDeletes = mayPush
+      const productDeletes =
+        mayPush && owner
         ? (await POSDB.get("settings", "productTombstones"))?.value || []
         : [];
       // Credit notes, shifts, stock movements, purchase orders and quotes (cloud account only).
@@ -269,7 +275,7 @@ const POSSynchroniser = {
       if (
         cloud &&
         cloud.agreed &&
-        owner &&
+        manages &&
         (await POSDB.all("products")).some(CloudBackend.isDirty)
       )
         again = true;
