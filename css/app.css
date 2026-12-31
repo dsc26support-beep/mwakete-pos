@@ -179,7 +179,15 @@
 .sheet-tools .field-label{grid-column:1/-1}
 #sheetSearch{grid-column:1/-1}
 .sheet-tools input{width:100%}
-.sheet-row{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.sheet-change{display:grid;grid-template-columns:auto minmax(70px,1fr) auto;gap:6px}
+.sheet-change select{min-width:0}
+#sheetRestore{margin:0 0 6px}
+#sheetRestore.hidden{display:none}
+.sheet-back{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--blue-ink);font-size:20px;line-height:1;cursor:pointer}
+.sheet-back:hover{background:var(--bg)}
+.sheet-back[hidden]{display:block;visibility:hidden}
+@media(max-width:520px){.sheet-tools{grid-template-columns:minmax(0,1fr)}}
+.sheet-row{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .sheet-row strong{overflow-wrap:anywhere}
 .sheet-row small{display:block;color:var(--muted)}
 .sheet-row input{width:100%}
@@ -235,6 +243,17 @@
 #pairForm>.button{grid-column:1}
 /* Connected but not linked: "Keep this till linked" below does it in one tap, so the code form steps aside. */
 .mw-connected #brandLinkBox:has(#pairBox:not(.hidden)){display:none}
+/* The same actions under the last product, each with a popup that has its x in a circle at the top right. */
+.mw-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.mw-actions.hidden,.mw-actions [hidden]{display:none}
+.modal-card.has-x{position:relative}
+.has-x h3{margin:0 44px 8px 0}
+.modal-x{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:40px;height:40px;padding:0;border:1.5px solid var(--line);border-radius:50%;background:#fff;color:var(--ink);font:400 24px/1 'DM Sans',sans-serif;cursor:pointer}
+.modal-x:hover{background:var(--bg)}
+#mwActionPanel .mw-said{margin:12px 0}
+#mwActionStart{width:100%}
+@media(max-width:520px){.mw-actions .button{width:100%}}
+@media print{.mw-actions{display:none}}
 #mwReason.mw-problem{padding:10px 12px;border-radius:10px;background:#fdecec;color:#8a1c1c;font-weight:600}
 #syncDetail{overflow-wrap:anywhere}
 

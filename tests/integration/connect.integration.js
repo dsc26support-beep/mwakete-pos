@@ -505,6 +505,97 @@ const code = (tab) => {
     }
     await page.setViewportSize({ width: 1280, height: 720 });
 
+    console.log("The four buttons under the last product");
+    {
+      const box2 = async (id, on) => {
+        await page.evaluate(([i, o]) => {
+          const b = document.getElementById(i);
+          if (b.checked !== o) {
+            b.checked = o;
+            b.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        }, [id, on]);
+        await page.waitForTimeout(200);
+      };
+      const there = () => page.evaluate(() => [...document.querySelectorAll("[data-mw-action]")].filter((b) => b.checkVisibility()).map((b) => b.dataset.mwAction).join(" "));
+      const until = async (f) => { for (let i = 0; i < 75 && !(await f()); i++) await page.waitForTimeout(200); };
+      const said = () => page.locator("#mwActionSaid").textContent();
+      await click('.tab[data-view="products"]');
+      eq(await there(), "", "both boxes ticked: none");
+      await box2("mwAutoAdd", false);
+      eq(await there(), "seed import sync", "no longer adding by itself: the imports and sync come");
+      await box2("mwAutoPublish", false);
+      eq(await there(), "seed import publish sync", "both unticked: all four");
+      for (const w of [1200, 360]) {
+        await page.setViewportSize({ width: w, height: 800 });
+        await page.waitForTimeout(150);
+        const g = await page.evaluate(() => {
+          const r = (e) => e.getBoundingClientRect();
+          const a = document.getElementById("mwActions");
+          document.querySelector('[data-mw-action="publish"]').click();
+          const c = document.querySelector("#mwActionPanel .modal-card"), x = document.getElementById("mwActionClose");
+          const out = {
+            below: r(a).top >= r(document.getElementById("productTable")).bottom,
+            round: getComputedStyle(x).borderRadius === "50%" && r(x).width === r(x).height && r(x).width >= 40,
+            corner: r(c).right - r(x).right < 16 && r(x).top - r(c).top < 16,
+            clear: r(document.getElementById("mwActionTitle")).right <= r(x).left,
+            fits: r(c).left >= 0 && r(c).right <= innerWidth && document.documentElement.scrollWidth <= innerWidth,
+          };
+          return out;
+        });
+        ok(Object.values(g).every(Boolean), w + " px: under the last product; the popup has its x in a circle at the top right " + JSON.stringify(g));
+        const sent = box.__sheets.Products.objects().length;
+        ok(/where customers can see and order them/.test(await page.locator("#mwActionText").textContent()) && (await said()) === "" && box.__sheets.Products.objects().length === sent, w + " px: it says what it does, and has done nothing yet");
+        if (w === 1200) await page.keyboard.press("Escape");
+        else await page.locator("#mwActionClose").click();
+        ok(!(await page.locator("#mwActionPanel").isVisible()), w + " px: closed");
+      }
+      await page.setViewportSize({ width: 1280, height: 720 });
+      const go = async (id) => { await page.locator('[data-mw-action="' + id + '"]').click(); await page.locator("#mwActionStart").click(); };
+      await go("publish");
+      await until(async () => /\d+ published/.test(await said()));
+      ok(/\d+ published/.test(await said()) && (await said()) === (await page.locator("#mwPublishStatus").textContent()), "Publish: Start does it, and the answer is in the popup");
+      await page.locator("#mwActionClose").click();
+      await go("sync");
+      await until(async () => /In step with Mwakete/.test(await said()));
+      ok(/In step with Mwakete/.test(await said()), "Sync");
+      await page.locator("#mwActionClose").click();
+      // One more online, with a code, that this till does not have.
+      box.appendRowFromObject(box.getSheet("Products"), { ProductId: "p_new", OwnerId: "own_t", StoreSlug: "test", Name: "Rain Coat", Category: "fashion", ListingType: "product", Status: "active" });
+      box.appendRowFromObject(box.getSheet("Variants"), { VariantId: "v_new", ProductId: "p_new", OwnerId: "own_t", Label: "Standard", Price: 30, SKU: "RAIN1", StockQty: 4, Status: "active" });
+      const has = (n) => page.evaluate(async (x) => (await POSDB.all("products")).some((p) => p.name === x), n);
+      await go("seed");
+      await page.waitForSelector("#mwActionYes:visible");
+      ok(/Rain Coat/.test(await said()) && !(await has("Rain Coat")), "Import: the list first, nothing saved");
+      await page.locator("#mwActionNo").click();
+      await until(async () => /cancelled/i.test(await said()));
+      ok(!(await has("Rain Coat")) && (await page.locator("#mwActionStart").isVisible()), "Cancel: nothing changed, and it can start again");
+      await page.locator("#mwActionStart").click();
+      await page.waitForSelector("#mwActionYes:visible");
+      await page.locator("#mwActionYes").click();
+      await until(() => has("Rain Coat"));
+      ok(await has("Rain Coat"), "Import these products: it is on the till");
+      await page.locator("#mwActionClose").click();
+      box.appendRowFromObject(box.getSheet("Products"), { ProductId: "p_new2", OwnerId: "own_t", StoreSlug: "test", Name: "Sun Hat", Category: "fashion", ListingType: "product", Status: "active" });
+      box.appendRowFromObject(box.getSheet("Variants"), { VariantId: "v_new2", ProductId: "p_new2", OwnerId: "own_t", Label: "Standard", Price: 9, SKU: "", StockQty: 4, Status: "active" });
+      await go("import");
+      await until(async () => /added/.test(await said()));
+      ok(/1 added/.test(await said()) && (await has("Sun Hat")), "The whole catalogue: also one without a code [" + (await said()) + "]");
+      await page.locator("#mwActionClose").click();
+      await box2("mwAutoAdd", true);
+      eq(await there(), "publish sync", "ticked again: the imports go");
+      await box2("mwAutoPublish", true);
+      eq(await there(), "", "both ticked: all gone");
+      // As it was, for what follows.
+      for (const [p, v] of [["p_new", "v_new"], ["p_new2", "v_new2"]]) {
+        for (const [tab, id, col] of [["Products", p, "ProductId"], ["Variants", v, "VariantId"]]) {
+          const sh = box.__sheets[tab];
+          sh.getRange(sh.objects().findIndex((r) => r[col] === id) + 2, sh.grid[0].indexOf("Status") + 1).setValue("deleted");
+        }
+      }
+      await page.evaluate(async () => { for (const p of await POSDB.all("products")) if (["Rain Coat", "Sun Hat"].includes(p.name)) await POSDB.remove("products", p.id); });
+    }
+
     console.log("Archived on the till: mwakete.com too?");
     page.removeAllListeners("dialog");
     let dialogs = [];
@@ -607,6 +698,7 @@ const code = (tab) => {
     await click('.tab[data-view="setup"]').catch(() => {});
     await click("#mwDisconnect");
     await page.waitForTimeout(300);
+    ok(await page.evaluate(() => { document.getElementById("mwAutoAdd").checked = false; MwaketeActions.show(); const h = document.getElementById("mwActions").classList.contains("hidden"); document.getElementById("mwAutoAdd").checked = true; return h; }), "disconnected: no buttons under the products, whatever the boxes say");
     state("Beach Hat", "active");
     await setArchived("Beach Hat", true);
     ok(/^alert: Beach Hat may still be for sale on mwakete\.com.*not connected/.test(dialogs[0] || "") && online("Beach Hat") === "active", "not connected: it says that shoppers can still order [" + (dialogs[0] || "") + "]");

@@ -163,6 +163,28 @@ const WholesaleCore = (() => {
   }
   const percentOff = (price, pct) =>
     fromMinor(Math.round((toMinor(price) * (100 - pct)) / 100));
+  /* A discount on, or an increase of, the normal price. how: {up, amount} (amount: money, else percent). */
+  function parseChange(raw, how) {
+    if (!how.up && !how.amount) return parsePercentOff(raw);
+    if (how.amount) {
+      const p = parsePrice(raw);
+      return p.ok && !p.empty && p.value > 0
+        ? { ok: true, value: p.value }
+        : { ok: false, error: "Enter an amount above 0, with at most 2 decimals." };
+    }
+    const n = Number(raw);
+    return blank(raw) || !Number.isFinite(n) || n <= 0 || n > 500
+      ? { ok: false, error: "Enter a percent above 0, up to 500." }
+      : { ok: true, value: n };
+  }
+  // The new price, or null when an amount off would leave nothing to pay.
+  function changedPrice(price, value, how) {
+    const sign = how.up ? 1 : -1;
+    const minor = how.amount
+      ? toMinor(price) + sign * toMinor(value)
+      : Math.round((toMinor(price) * (100 + sign * value)) / 100);
+    return how.amount && minor <= 0 ? null : fromMinor(minor);
+  }
   // The product with its price for one list set, or cleared (undefined). Prices of removed lists are dropped.
   function withListPrice(product, listId, value, listIds) {
     return withPrices(
@@ -353,7 +375,7 @@ const WholesaleCore = (() => {
     if (terms) out.terms = terms;
     const tax = String(input.taxNumber ?? "").trim();
     if (tax.length > LIMITS.taxNumber)
-      return { ok: false, error: "VAT number is too long." };
+      return { ok: false, error: "TAX number is too long." };
     if (tax) out.taxNumber = tax;
     return { ok: true, value: out };
   }
@@ -396,6 +418,8 @@ const WholesaleCore = (() => {
     validateProductWholesale,
     parsePercentOff,
     percentOff,
+    parseChange,
+    changedPrice,
     withListPrice,
     withPrices,
     newPackId,

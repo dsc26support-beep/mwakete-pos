@@ -197,6 +197,77 @@ const eq = (a, b, m) => {
   await page.click("#sheetClose");
   ok(await page.isHidden("#priceSheet"), "and can be confirmed");
 
+  console.log("Increase, amounts, and back to the normal price");
+  const cells = async () => [await page.inputValue(cell("p1")), await page.inputValue(cell("p2")), await page.inputValue(cell("p3"))];
+  const back = (id) => `[data-sheet-back="${id}"]`;
+  await page.click("[data-set-prices]");
+  await page.waitForSelector("#priceSheet:not(.hidden)");
+  eq(await cells(), ["81.00", "40.00", ""], "as saved");
+  ok((await page.isVisible(back("p1"))) && !(await page.isVisible(back("p3"))), "the round arrow is only beside a special price");
+  await page.selectOption("#sheetDirection", "up");
+  await page.fill("#sheetPercent", "10");
+  await page.click("#sheetFill");
+  eq(await cells(), ["99.00", "52.80", "10.99"], "10% more than the normal price, not than the old special price");
+  await page.selectOption("#sheetUnit", "amount");
+  await page.fill("#sheetPercent", "2");
+  await page.click("#sheetFill");
+  eq(await cells(), ["92.00", "50.00", "11.99"], "2.00 more on each");
+  await page.selectOption("#sheetDirection", "down");
+  await page.fill("#sheetPercent", "10");
+  await page.click("#sheetFill");
+  eq(await cells(), ["80.00", "38.00", "11.99"], "10.00 off; what costs less than that stays as it was");
+  ok(/Not changed.*Rice/.test(await page.innerText("#toast")), "and is named");
+  await page.click(back("p1"));
+  eq(await cells(), ["", "38.00", "11.99"], "the round arrow: one product back to normal");
+  await page.fill("#sheetSearch", "rice");
+  eq(await page.innerText("#sheetRestore"), "Back to normal prices: the 1 found", "or only what was found");
+  await page.click("#sheetRestore");
+  await page.fill("#sheetSearch", "");
+  eq(await cells(), ["", "38.00", ""], "the others stay");
+  eq((await get("p1")).prices, { [list]: 81 }, "nothing is saved yet");
+  await page.click("#sheetRestore");
+  ok(await page.isHidden("#sheetRestore"), "all back: nothing left to restore");
+  await saveSheet();
+  eq([(await get("p1")).prices, (await get("p2")).prices], [undefined, undefined], "saved: no special price is left");
+  await page.evaluate(() => POSDB.update("products", "p1", (p) => ({ ...p, price: 95 })));
+  await page.evaluate(async () => { await refresh(); await WholesaleUI.render(); });
+  await page.click('[data-view="sale"]');
+  await page.click('[data-add="p1"]');
+  await page.selectOption("#salePriceList", list);
+  eq(await page.innerText("#total"), "95.00", "the normal price is changed later: the list follows it, at the till too");
+  await page.selectOption("#salePriceList", "");
+  await page.click("#clearCart");
+  await page.click('[data-view="pricelists"]');
+  await page.evaluate(() => POSDB.update("products", "p1", (p) => ({ ...p, price: 90 })));
+  for (const w of [360, 1200]) {
+    await page.setViewportSize({ width: w, height: 800 });
+    await page.click("[data-set-prices]");
+    await page.waitForSelector("#priceSheet:not(.hidden)");
+    ok(await page.evaluate(() => { const s = document.getElementById("priceSheet"); return s.scrollWidth <= s.clientWidth && document.documentElement.scrollWidth <= innerWidth; }), w + " px: everything fits");
+    await page.click("#sheetClose");
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  // An increase is what the till asks for.
+  await page.click("[data-set-prices]");
+  await page.waitForSelector("#priceSheet:not(.hidden)");
+  await page.selectOption("#sheetDirection", "up");
+  await page.fill("#sheetPercent", "10");
+  await page.click("#sheetFill");
+  await saveSheet();
+  await page.click('[data-view="sale"]');
+  await page.click('[data-add="p1"]');
+  await page.selectOption("#salePriceList", list);
+  eq(await page.innerText("#total"), "99.00", "the till charges the higher price");
+  await page.selectOption("#salePriceList", "");
+  await page.click("#clearCart");
+  await page.evaluate(async (l) => {
+    await POSDB.update("products", "p1", (p) => ({ ...p, prices: { [l]: 81 } }));
+    await POSDB.update("products", "p2", (p) => ({ ...p, prices: { [l]: 40 } }));
+    await POSDB.update("products", "p3", (p) => { const n = { ...p }; delete n.prices; return n; });
+    await refresh();
+    await WholesaleUI.render();
+  }, list);
+
   console.log("Edit product");
   await page.click('[data-view="products"]');
   await page.click('[data-edit="p2"]');

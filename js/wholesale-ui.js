@@ -294,7 +294,7 @@ const WholesaleUI = (() => {
       if (!rate.ok) return toast(rate.error);
       const num = String(f.taxNumber.value).trim();
       if (num.length > W.LIMITS.taxNumber)
-        return toast("VAT number is too long.");
+        return toast("TAX number is too long.");
       await POSDB.put("settings", { key: "taxRate", value: rate.value });
       await POSDB.put("settings", { key: "taxNumber", value: num });
       toast("VAT settings saved.");

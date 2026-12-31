@@ -176,6 +176,13 @@
           <button id="bulkApply" class="button secondary" type="button">Apply to selected</button>
         </div>
         <div id="productTable" class="table-wrap"></div>
+        <!-- Only on a till connected to the store account, and only what does not happen by itself (js/mwakete-actions.js). -->
+        <div id="mwActions" class="mw-actions hidden" role="group" aria-label="Your store on mwakete.com" data-settings>
+          <button class="button secondary" type="button" data-mw-action="seed">Import my Mwakete products</button>
+          <button class="button secondary" type="button" data-mw-action="import">Import my online catalogue</button>
+          <button class="button secondary" type="button" data-mw-action="publish">Publish my products to Mwakete</button>
+          <button class="button secondary" type="button" data-mw-action="sync">Sync now with Mwakete</button>
+        </div>
         <details id="csvPanel" class="csv-box" data-owner-only>
           <summary>Import or export products (CSV file)</summary>
           <p class="hint">Use a file saved from Excel or Google Sheets as <strong>CSV</strong>. The first row must be headings such as <code>name, price, stock, barcode</code>. Nothing is saved until you press <strong>Import</strong>, and existing stock counts are kept unless you choose otherwise.</p>
@@ -328,7 +335,7 @@
           <label data-feature="tradeCustomers" class="hidden">Price list (trade)<select name="priceListId" id="customerPriceList"><option value="">Base price</option></select></label>
           <label data-feature="tradeCustomers" class="hidden">Credit limit (trade, optional)<input name="creditLimit" type="number" min="0" step="0.01" placeholder="0.00"></label>
           <label data-feature="tradeCustomers" class="hidden">Payment terms (trade, optional)<input name="terms" maxlength="40" placeholder="e.g. 30 days"></label>
-          <label data-feature="tradeCustomers" class="hidden">Customer VAT number (trade, optional)<input name="taxNumber" maxlength="30" placeholder="Optional"></label>
+          <label data-feature="tradeCustomers" class="hidden">Customer TAX number (trade, optional)<input name="taxNumber" maxlength="30" placeholder="Optional"></label>
           <button class="button primary" type="submit">Save customer</button>
         </form>
         <div id="customerList"></div>
@@ -346,14 +353,19 @@
       </div>
       <div class="panel hidden" id="priceSheet" data-owner-only>
         <h3 id="sheetTitle">Prices</h3>
-        <p class="hint">Enter a discount to fill in the prices, then change any price by hand. Nothing is saved until you press Save prices. An empty box means the normal price. If you change a normal price later, its list price stays as it is.</p>
+        <p class="hint">Choose a discount or an increase to fill in the prices, then change any price by hand. Nothing is saved until you press Save prices. An empty box means the normal price, also when you change that later. A price in a box stays as it is.</p>
         <div class="sheet-tools">
-          <label class="field-label" for="sheetPercent">Percent off the normal price</label>
-          <input id="sheetPercent" type="number" inputmode="decimal" min="0" max="90" step="0.1" placeholder="e.g. 10">
+          <label class="field-label" for="sheetPercent">Change from the normal price</label>
+          <div class="sheet-change">
+            <select id="sheetDirection" aria-label="Discount or increase"><option value="down">Discount</option><option value="up">Increase</option></select>
+            <input id="sheetPercent" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 10">
+            <select id="sheetUnit" aria-label="Percent or amount"><option value="percent">%</option><option value="amount">Amount</option></select>
+          </div>
           <button id="sheetFill" class="button secondary" type="button">Fill all</button>
           <label class="field-label" for="sheetSearch">Find products</label>
           <input id="sheetSearch" type="search" placeholder="Name, barcode or category" autocomplete="off">
         </div>
+        <button id="sheetRestore" class="button secondary" type="button">Back to normal prices</button>
         <div id="sheetRows"></div>
         <p id="sheetStatus" class="hint" role="status"></p>
         <div class="row-actions"><button id="sheetSave" class="button primary" type="button" disabled>Save prices</button><button id="sheetClose" class="button secondary" type="button">Close</button></div>
@@ -792,6 +804,16 @@
       </form>
     </div>
   </div>
+  <div id="mwActionPanel" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mwActionTitle" aria-describedby="mwActionText">
+    <div class="modal-card has-x">
+      <button id="mwActionClose" class="modal-x" type="button" aria-label="Close">&times;</button>
+      <h3 id="mwActionTitle"></h3>
+      <p id="mwActionText"></p>
+      <p id="mwActionSaid" class="mw-said" role="status"></p>
+      <button id="mwActionStart" class="button primary" type="button">Start</button>
+      <div id="mwActionConfirm" class="mw-confirm hidden"><button id="mwActionYes" class="button primary" type="button">Import these products</button><button id="mwActionNo" class="button secondary" type="button">Cancel</button></div>
+    </div>
+  </div>
   <div id="onboardPanel" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="onboardTitle">
     <div class="modal-card">
       <h3 id="onboardTitle">Set up your shop</h3>
@@ -1016,6 +1038,7 @@
   <script src="./js/tier-ui.js"></script>
   <script src="./js/customer-picker-ui.js"></script>
   <script src="./js/retail-ui.js"></script>
+  <script src="./js/mwakete-actions.js"></script>
   <script src="./js/guides.js"></script>
   <script src="./js/support-mail.js"></script>
   <script src="./js/help.js"></script>

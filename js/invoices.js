@@ -311,14 +311,14 @@ const InvoiceCore = (() => {
     const cur = sale.currency || "";
     const L = [String(business.name || "Mwakete POS")];
     if (inv.sellerTaxNumber || business.taxNumber)
-      L.push("VAT no: " + (inv.sellerTaxNumber || business.taxNumber));
+      L.push("TAX no: " + (inv.sellerTaxNumber || business.taxNumber));
     L.push(
       "TAX INVOICE " + inv.number,
       "Date: " + fmtDate(sale.createdAt),
       "Customer: " + inv.customerName,
     );
     if (inv.customerTaxNumber)
-      L.push("Customer VAT no: " + inv.customerTaxNumber);
+      L.push("Customer TAX no: " + inv.customerTaxNumber);
     L.push("-".repeat(WIDTH));
     for (const it of sale.items || [])
       L.push(

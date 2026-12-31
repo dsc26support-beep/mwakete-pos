@@ -257,9 +257,9 @@ const eq = (a, b, m) => {
     "invoice number is INV-<device code>-0001",
   );
   ok(
-    /VAT no: S-100/.test(inv1) &&
+    /TAX no: S-100/.test(inv1) &&
       /Customer: Moote Trading/.test(inv1) &&
-      /Customer VAT no: TX-9/.test(inv1),
+      /Customer TAX no: TX-9/.test(inv1),
     "seller and customer tax numbers shown",
   );
   ok(
