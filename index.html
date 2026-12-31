@@ -582,6 +582,11 @@
         <div class="row-actions"><button id="mwConnect" class="button primary" type="button" disabled>Connect to Mwakete</button><button id="mwDisconnect" class="button secondary" type="button" disabled>Disconnect</button></div>
         <p id="mwReason" class="muted" role="status"></p>
         <div id="mwTwoFA" class="row-actions hidden"><input id="mwCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Email code" aria-label="One-time code from your email"><button id="mwVerify" class="button primary" type="button">Verify code</button></div>
+        <div id="mwNoCode" class="hint hidden">
+          <p><strong>No code after a few minutes?</strong> Look in your spam folder first.</p>
+          <p id="mwNoCodeAccount">Nothing there? The email of your Mwakete account may not be confirmed yet. Open <a class="page-link" href="https://mwakete.com/customer-login.html?tab=signup" target="_blank" rel="noopener">Create account on mwakete.com</a>, use the same email, choose a password and type the code you get there. This confirms your email. Your store is kept. Then tap Connect to Mwakete here again.</p>
+          <p id="mwNoCodeStore">Nothing there? Tap Connect to Mwakete again for a new code.</p>
+        </div>
         <div id="mwSeedRow" class="row-actions hidden"><button id="mwSeed" class="button primary" type="button">Import my Mwakete products</button><span id="mwSeedStatus" class="muted" aria-live="polite"></span></div>
         <div id="mwSeedConfirmRow" class="row-actions hidden"><button id="mwSeedConfirm" class="button primary" type="button">Import these products</button><button id="mwSeedCancel" class="button secondary" type="button">Cancel</button></div>
         <div id="mwImportRow" class="row-actions hidden"><button id="mwImport" class="button secondary" type="button">Import my online catalogue</button><span id="mwImportStatus" class="muted" aria-live="polite"></span></div>
