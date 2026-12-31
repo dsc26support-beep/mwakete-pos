@@ -1,7 +1,7 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31, PR 74 (v79) opened
+generated: 2026-12-31, v80 PR opened
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 ## next-steps  <!-- resume here -->
 0. DONE: store switch live (marketplace 299, backend storeswitch1-2026-12-31, POS 72 v77). Also live today: v74 staff roles, v75 log count, v76 help when no sign-in code. Owner told: open each till once, compare prices on manager/inventory tills. DONE: new seller journey walked by taps (360 px), seven faults, all fixed and live (marketplace 300, backend sellerpath1-2026-12-31; no till change). Sign-up by email keeps the way back (next + email in the mails); Settings reason next to the field; welcome mail; store type changed only by an admin, under Store checks (owner's decision: else retailers get round the South Tarawa food rule), refused while a wholesaler has other locations; empty dashboard says add a product, 21 days told before opening; till words; link in order mail. Logo + Messenger stay compulsory (owner agreed, 31 Dec). Guard: verify-new-seller.js, test-store-type.js. No next step agreed.
@@ -14,13 +14,12 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
    Connect to Mwakete: WORKS (owner, 31 Dec). Cause: FIREBASE_API_KEY on mwakete.com was the POS web key, limited to the web address, so Google refused the server. Now a second key (Identity Toolkit API only). Test: connect.integration.js 13/13. Keep both keys: the app uses the first one. Known trap, help added in v76 (always shown, so it gives nothing away; only signing up again with the same email confirms it): a Mwakete account whose email was never confirmed is told a code was emailed, but none is sent (decoy reply in actionLoginCustomer, on purpose, so nobody can test which emails exist). POS 65 merged; marketplace notes corrected (298 merged). FirebaseAuth.gs header comment corrected (299).
 5. DONE: old PRs cleared, none open. POS 40, 66 (publishing actions; live deploy worked with them), 67 merged; 2, 33, 34, 38, 53, marketplace 277 closed. v72 fixed: product list went blank after a sync (CatalogueUI.render() without a list emptied it; my tests had not looked at that page). Only in closed PR 2, not in the app: administrator role, prices for one customer, a warning before saving a Google Sheets address.
 6. DONE: POS 68, v73 live = screen check of a linked till, all five fixed: lock under open windows (same z-index, later in the page), quotes/stock/purchasing kept their own old product list, refresh() at the end of a sync overwrote unsaved setup fields, stock take lost the cursor, Stock page too wide. tests/e2e/screens.e2e.js guards them. Not checked: real phone. Why such faults were missed: earlier tests checked the numbers, not what each screen shows; a new screen that keeps its own product list must be drawn in drawPage() (js/app.js), a form filled by refresh() must use FormFill.set.
-   Waiting on the owner (told): open each till once.
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 ## state
-- live: POS v78 (checked on the site); marketplace backend sellerpath1-2026-12-31 (getVersion checked)
-- merged: POS 40, 52, 54-73; marketplace 288, 293, 294, 295, 296, 297, 298, 299, 300. Closed: POS 51 (52 replaced it)
+- live: POS v79 (checked on the site); marketplace backend sellerpath1-2026-12-31 (getVersion checked)
+- merged: POS 40, 52, 54-74; marketplace 288, 293, 294, 295, 296, 297, 298, 299, 300. Closed: POS 51 (52 replaced it)
 - live: firestore.rules of main (0ee0061), published by the owner 31 Dec (confirmed on a till). Stores pilot stays LOCKED in the app.
-- open PRs: POS draft 74 (v79), waits for "Merge 74 when green": update stored old files (site let browsers keep files 1 h, SW filled its store through that), so owner's till ran v77 code as v78; after merge owner opens till, Reload now, chooses shoe photos again, Publish. POS 73 (v78, photos go online with Publish) live. Owner saw "No image data received": till sent `image`, mwakete.com reads imageBase64; never worked, the unit test checked only what was sent. Also: 96 px was too small, so a sharp copy (1000 px) waits in its own database until sent. Owner told: choose the photo again for older products, then Publish; Mens Sandles needs a category
+- open PRs: POS draft v80 (Publish names what shoppers do not see; asked for by owner "Add that to the till"), waits for merge words. POS 73 (v78): till sent `image`, mwakete.com reads imageBase64, so no till photo ever arrived; also keeps a sharp copy (1000 px) in its own database until sent. POS 74 (v79): an update could store old files (browser kept them 1 h), till showed the new version and ran old code. CONFIRMED by owner: 6 photos added, 3 seen on the live DSC26 page. Owner told: choose photo again for Kau ae tei bukina, Sport Shoes, Sunday SHoes (small ones), Publish; till said 7 online, shoppers see 4: owner had archived three on mwakete.com
 ## decisions (why)
 - Owner: Claude runs all tests; no live test by owner when they pass (memory, CLAUDE.md, docs/INTEGRATION_TEST.md).
 - Test stores: DSC26, Mote Nakau Fishing. Pick & Pay off in both, second shows products again (31 Dec): owner told, their choice.
@@ -38,6 +37,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - unverified: Google sign-in button, last tap of order-room hand-over (connection test covers it), live online order, real emails, phone, printer, real 2FA reconnect, real cloud accounts
 ## gotchas
 - A message on a till in OLD wording = old code there, whatever version it shows (before v79). Service worker install must use cache "reload" (update.e2e.js). A test of what the till sends is not enough: run it against the marketplace code.
+- Live store from here: GET <Apps Script URL>?action=listProducts&storeSlug=dsc26 (public). Owner uses the browser: Ctrl+F5 on one tab gets a new version.
 - Never POSDB.put("products") over a saved record (tests/product-save.test.js guards it).
 - Connection test needs simple-kiri-shop beside this repo, up to date with its main. Not in CI. a11y: npm install in tests/a11y first.
 - Marketplace tests have /home/user/simple-kiri-shop written in; its test-compare-appscript.js fails on main too.

@@ -375,7 +375,7 @@ const MwaketeUI = (() => {
         }
         try {
           let id = String(p.mwaketeProductId || "");
-          if (step === "online") online++;
+          if (step === "online") online += listing.unseen ? 0 : 1;
           else {
             if (
               step === "create" &&
@@ -429,6 +429,20 @@ const MwaketeUI = (() => {
           );
         }
       }
+      // Read again after publishing: a new listing can be held for a check. Without an answer the first one counts.
+      const after = published
+        ? await MwaketeIntegration.listOwnerProducts(
+            ownerSession.ownerToken,
+          ).catch(() => [...listings.values()])
+        : [...listings.values()];
+      const mine = new Set(
+        (await POSDB.all("products"))
+          .filter((p) => p && !p.archived && p.mwaketeProductId)
+          .map((p) => String(p.mwaketeProductId)),
+      );
+      const unseen = after
+        .filter((m) => m.unseen && mine.has(String(m.mwaketeProductId)))
+        .map((m) => m.name + " (" + m.unseen + ")");
       const parts = [published + " published"];
       if (photos) parts.push(photos + " photo(s) added");
       if (online) parts.push(online + " already online");
@@ -450,6 +464,12 @@ const MwaketeUI = (() => {
                 ? " Online, but without the photo: " +
                   some(noPhoto, " | ") +
                   ". Press Publish again to try once more."
+                : "") +
+              (unseen.length
+                ? " Shoppers do not see " +
+                  (unseen.length === 1 ? "this one: " : "these " + unseen.length + ": ") +
+                  some(unseen, ", ") +
+                  ". You can change that on mwakete.com, Products."
                 : "") +
               (small.length
                 ? " These photos are small and can look unsharp online: " +

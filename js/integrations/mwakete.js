@@ -199,7 +199,19 @@ function marketplaceToPosProduct(m) {
       variants[0].stockQty !== null &&
       variants[0].stockQty !== undefined,
     description: m.description || "",
+    // Why shoppers do not see it, or "" when they do. For the Publish message only; never saved on a product.
+    unseen: unseenBecause(m),
   };
+}
+
+/* The listing's own state on mwakete.com, in words. An answer without a state (an older one) says nothing. */
+function unseenBecause(m) {
+  const s = String((m && (m.status || m.Status)) || "active");
+  if (s === "archived") return "archived";
+  if (s === "hidden") return "hidden";
+  if (s === "review") return "being checked by Mwakete";
+  if (s !== "active") return "not shown";
+  return m.foodHidden ? "food is not open to your store type" : "";
 }
 
 /* A listing (already POS-shaped by marketplaceToPosProduct) -> the record to
