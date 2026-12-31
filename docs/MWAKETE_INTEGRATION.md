@@ -9,7 +9,7 @@ Optional and off by default: the POS works fully without a mwakete.com store. Th
 | Name, price, category, photo of an online product | mwakete.com | copied down to the till |
 | Cost price, reorder level, unit, price lists, packs | the till (some also in the shop's cloud account) | never sent |
 | Store name and logo | the newest change on either side | copied to the other |
-| Online orders and their customers | mwakete.com | the till sees only how many units are held |
+| Online orders and their customers | mwakete.com | the till sees how many units are held. If the owner switches it on for a till, it also shows the open orders with the buyer's first name and phone; nothing of that is saved |
 | Sales, credit, trade customers, staff | the shop's own till and cloud account | never sent, except by the one-way push below |
 
 ## The stock rule (owner's decision, 30 and 31 December 2026)
@@ -49,6 +49,7 @@ One address, `https://script.google.com/macros/s/<id>/exec`, with a `text/plain`
 |---|---|---|
 | `pairPosTill`, `posBrandSync` | `js/brand-sync-ui.js` | link a till; name and logo |
 | `posStockSync` (signed), `posStockSyncOwner` (signed-in owner) | `js/stock-link.js` | shared stock |
+| `posOpenOrders` (signed, tills linked with a code only) | `js/online-orders.js` | open online orders, view only. Off for each till until the owner switches it on |
 | `firebaseSignIn`, `loginCustomer`, `verifyCustomerLogin`, `ownerFromCustomer`, `verifyLoginCode`, `registerOwner` | `js/integrations/mwakete.js` | sign in and open the owner's store |
 | `listOwnerProducts`, `createProduct`, `uploadProductPhoto` | `js/integrations/mwakete.js` | import and publish |
 | `posPush` | the shop's own Google backend | one-way push |

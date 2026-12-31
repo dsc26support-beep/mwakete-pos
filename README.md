@@ -142,6 +142,9 @@ The product add/edit form's **Category** box suggests the Mwakete marketplace ca
 ### Shared stock
 `js/stock-link.js` keeps one stock count for the store and all linked tills through the marketplace action `posStockSync` (signed connection) or `posStockSyncOwner` (connected store account). The rules are in the file header; the marketplace side is `apps-script/PosStockSync.gs`.
 
+### Online orders on a till
+`js/online-orders.js` lists the store's open online orders on Quick sale, with the buyer's first name and phone, through the marketplace action `posOpenOrders`. Only for tills linked with a code that the owner switched on (mwakete.com, POS & Integrations). View only, and nothing is saved on the till. Decisions: `docs/ONLINE_ORDERS_PLAN.md`.
+
 ### Store account link: catalogue and stock (the way used before the marketplace update)
 Setup > "Connect to Mwakete" signs in to the seller's own store (`js/integrations/mwakete-ui.js`). The catalogue is managed online and copied down. Stock is shared by `js/stock-link.js`: the till sends only what changed ("2 fewer"), each change counts once, and the online count is the true one. A whole count is never sent. While this link is on, the hub push below sends nothing.
 

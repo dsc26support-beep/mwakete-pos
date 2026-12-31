@@ -588,6 +588,7 @@ window.addEventListener("offline", connection);
   await OnboardingUI.init();
   await MwaketeUI.init();
   StockLink.start();
+  OnlineOrders.start();
   await PrinterUI.init();
   await RefundsUI.init();
   await RegisterUI.init();

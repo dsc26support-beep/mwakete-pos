@@ -11,7 +11,7 @@ A static, no-build web app (installable PWA). Everything runs in the browser; Fi
 | Sync | Sends confirmed-safe batches to Firebase; marks a record `synced` only after Firestore confirms. | `js/sync.js`, `js/integrations/firebase.js` |
 | Cloud | Firebase Auth (email + password, verified email) and Firestore (Standard, australia-southeast1). | `firestore.rules`, `firebase.json` |
 | Offline shell | Service worker caches every script, style and icon. | `service-worker.js` |
-| Optional link to mwakete.com | Shared stock, products, name and logo. Off until the shop links a till or connects. | `js/stock-link.js`, `js/brand-sync*.js`, `js/integrations/mwakete*.js` |
+| Optional link to mwakete.com | Shared stock, products, name and logo. Off until the shop links a till or connects. | `js/stock-link.js`, `js/online-orders.js`, `js/brand-sync*.js`, `js/integrations/mwakete*.js` |
 
 ## Editions
 Counter (micro), Retail, Wholesale. `js/tiers.js` lists the features of each; elements with `data-feature="x"` are shown only when the edition has `x`. Switching edition never deletes data.

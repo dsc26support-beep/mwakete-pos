@@ -408,6 +408,122 @@ const status = (id) =>
     seller("updateOrderStatus", { orderId: o3.orderId, status: "Cancelled" });
     await shows("6 in stock", "cancelled: no longer held");
 
+    console.log("Online orders on the till, when the owner allows it");
+    box.__sheets.Customers.getRange(2, 2).setValue("Tiareta Familyname");
+    const buyer = { customerName: "Tiareta Familyname", customerPhone: "+686 73000001", notes: "Secretnote" };
+    const line = page.locator("#onlineOrders");
+    const orders = page.locator("#onlineOrdersPanel");
+    const hidden = async (l) => /\bhidden\b/.test(await l.getAttribute("class"));
+    const until = async (test, what) => {
+      let got = false;
+      for (let i = 0; i < 60 && !got; i++) {
+        got = await test();
+        if (!got) await page.waitForTimeout(250);
+      }
+      ok(got, what);
+    };
+    const nudge = () => page.evaluate(() => window.dispatchEvent(new Event("online")));
+    // Everything the till keeps: every store of its database, localStorage and sessionStorage.
+    const kept = () =>
+      page.evaluate(async () => {
+        const out = [JSON.stringify(localStorage), JSON.stringify(sessionStorage)];
+        for (const { name } of await indexedDB.databases()) {
+          const db = await new Promise((r, x) => {
+            const q = indexedDB.open(name);
+            q.onsuccess = () => r(q.result);
+            q.onerror = () => x(q.error);
+          });
+          for (const s of db.objectStoreNames)
+            out.push(
+              JSON.stringify(
+                await new Promise((r) => {
+                  const q = db.transaction(s).objectStore(s).getAll();
+                  q.onsuccess = () => r(q.result);
+                }),
+              ),
+            );
+          db.close();
+        }
+        return out.join("\n");
+      });
+    const till = seller("listPosTills").tills[0].connectionId;
+    const a1 = order(buyer);
+    await shows("6 in stock, 1 held online", "a new order is held");
+    await page.waitForTimeout(700);
+    ok(await hidden(line), "switched off: Quick sale says nothing about orders");
+    ok(seller("setPosTillOrders", { connectionId: till, on: true }).ok, "the owner switches it on for this till");
+    await page.reload();
+    await until(async () => !(await hidden(line)), "the line appears");
+    eq(await page.locator("#onlineOrdersText").innerText(), "1 online order waiting.", "it says how many");
+    ok(!/Tiareta|73000001/.test(await page.content()), "while the list is closed, no buyer is on the page");
+    const a2 = order(buyer);
+    await nudge();
+    await until(
+      async () => /^2 online orders/.test(await page.locator("#onlineOrdersText").innerText()),
+      "another order: 2 waiting",
+    );
+    await page.click("#onlineOrdersOpen");
+    await page.waitForSelector(".online-order");
+    let words = await orders.innerText();
+    ok(
+      words.includes(a1.orderId) && /Tiareta/.test(words) && /1 × Socks/.test(words) && /Pick-up\. Not paid yet\./.test(words),
+      "the list shows the order, the first name, the items, pick-up, not paid",
+    );
+    ok(!/Familyname|Secretnote|Abaiang|Koinawa|buyer@x\.test/.test(await page.content()), "and nothing else about the buyer");
+    ok(!/73000001/.test(await page.content()), "the phone is not shown yet");
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, "orders-closed.png") });
+    await page.locator(".online-order").first().getByRole("button", { name: "Show phone of Tiareta" }).click();
+    eq(
+      await page.locator('.online-order a[href="tel:+68673000001"]').count(),
+      1,
+      "after a tap: the phone of that order only, with a call button",
+    );
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, "orders-phone.png") });
+    ok(!/Tiareta|73000001/.test(await kept()), "nothing about the buyer is saved on the till");
+    seller("updateOrderStatus", { orderId: a2.orderId, status: "Cancelled" });
+    await nudge();
+    await until(async () => (await page.locator(".online-order").count()) === 1, "cancelled online: it leaves the open list");
+    await page.keyboard.press("Escape");
+    ok((await hidden(orders)) && !/Tiareta|73000001/.test(await page.content()), "closed: the buyer is off the page");
+
+    await page.click("#onlineOrdersOpen");
+    await page.waitForSelector(".online-order");
+    await page.evaluate(() => document.getElementById("lockScreen").classList.remove("hidden"));
+    await until(() => hidden(orders), "the till locks: the list closes");
+    ok(!/Tiareta/.test(await page.content()), "and the buyer is off the page");
+    await page.evaluate(() => document.getElementById("onlineOrdersOpen").click());
+    ok(await hidden(orders), "it does not open behind the lock");
+    await page.evaluate(() => document.getElementById("lockScreen").classList.add("hidden"));
+
+    await page.click("#onlineOrdersOpen");
+    await page.waitForSelector(".online-order");
+    await page.evaluate(() => {
+      const real = Date.now;
+      Date.now = () => real() + 3.5 * 60000;
+      return OnlineOrders.look().finally(() => (Date.now = real));
+    });
+    ok(await hidden(orders), "nobody touched it for 3 minutes: it closes");
+
+    await ctx.setOffline(true);
+    await page.click("#onlineOrdersOpen");
+    await until(async () => /needs internet/.test(await orders.innerText()), "no internet: it says so");
+    eq(await page.locator(".online-order").count(), 0, "and shows no old list");
+    await page.click("#onlineOrdersClose");
+    await ctx.setOffline(false);
+
+    seller("setPosTillOrders", { connectionId: till, on: false });
+    await page.click("#onlineOrdersOpen");
+    await until(async () => /switched off for this till/.test(await orders.innerText()), "the owner switches it off: the list says so");
+    ok((await hidden(line)) && (await page.locator(".online-order").count()) === 0, "no orders, and the line is gone");
+    await page.click("#onlineOrdersClose");
+    seller("setPosTillOrders", { connectionId: till, on: true });
+    seller("updateOrderStatus", { orderId: a1.orderId, status: "Cancelled" });
+    await shows("6 in stock", "both cancelled: nothing is held");
+    await until(
+      async () => !(await hidden(line)) && /^No online orders/.test(await page.locator("#onlineOrdersText").innerText()),
+      "switched on again: no orders waiting",
+    );
+
     console.log("D: a sale without internet");
     await ctx.setOffline(true);
     await sell(1);
@@ -541,6 +657,10 @@ const status = (id) =>
     console.log("Linked again: sales from the time between are kept");
     await click("#brandUnlink");
     await page.waitForTimeout(500);
+    ok(
+      (await line.getAttribute("class")).includes("hidden"),
+      "unlinked: Quick sale says nothing about online orders",
+    );
     await sellOne();
     await page.waitForTimeout(1500);
     eq(online(), [7, 0], "not linked: online does not hear of the sale");

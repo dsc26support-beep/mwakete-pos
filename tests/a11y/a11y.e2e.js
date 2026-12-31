@@ -303,6 +303,52 @@ const server = http.createServer((req, res) => {
     document.getElementById("setupCard").classList.add("hidden");
     document.getElementById("updateBar").classList.add("hidden");
   });
+  // Online orders: the line on Quick sale, and the list with one phone shown.
+  await ctx.route("https://script.google.com/**", (route) => {
+    const mine = /posOpenOrders/.test(route.request().postData() || "");
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "access-control-allow-origin": "*" },
+      body: JSON.stringify(
+        mine
+          ? {
+              ok: true,
+              total: 2,
+              orders: ["Tia", "Ioane"].map((firstName, i) => ({
+                orderId: "o" + i,
+                createdAt: "2026-12-31T00:00:00Z",
+                items: [{ name: "Rice 25kg", qty: 2 }],
+                collect: !i,
+                paid: !!i,
+                firstName,
+                phone: "73000001",
+              })),
+            }
+          : { ok: false, code: "not_enabled" },
+      ),
+    });
+  });
+  await page.evaluate(async () => {
+    await POSDB.put("settings", {
+      key: "brandLink",
+      value: {
+        connectionId: "conn_a11y",
+        key: await BrandSyncCore.lockKey(crypto.subtle, "x".repeat(40)),
+        url: BrandSyncCore.DEFAULT_URL,
+      },
+    });
+    await OnlineOrders.look();
+    document.querySelector('.tab[data-view="sale"]').click();
+  });
+  await page.waitForSelector("#onlineOrders:not(.hidden)");
+  await scan("Quick sale with online orders waiting");
+  await page.click("#onlineOrdersOpen");
+  await page.waitForSelector(".online-order");
+  await page.click(".online-order-phone button");
+  await scan("online orders dialog");
+  await page.click("#onlineOrdersClose");
+  await page.evaluate(() => POSDB.remove("settings", "brandLink"));
   await page.evaluate(() =>
     document.getElementById("scanPanel").classList.remove("hidden"),
   );
