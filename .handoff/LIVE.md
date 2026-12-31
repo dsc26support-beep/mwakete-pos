@@ -4,8 +4,7 @@ type: code
 generated: 2026-12-31, store switch PRs opened
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 ## next-steps  <!-- resume here -->
-0. OPEN: store switch, asked "Merge and deploy both?", no yes yet. Order: marketplace 299 (merge when green, Actions Deploy Apps Script check then deploy, getVersion = storeswitch1-2026-12-31), then POS 72 (v77, till text). If invalid_grant: owner renews login.
-   Before it, all live: 69 v74 staff roles, 70 v75 log count, 71 v76 help when no sign-in code. Owner told: open each till once, compare prices on manager/inventory tills.
+0. OPEN: store switch, asked "Merge and deploy both?", no yes yet. Order: marketplace 299 (merge when green, Actions Deploy Apps Script check then deploy, getVersion = storeswitch1-2026-12-31), then POS 72 (v77, till text). If invalid_grant: owner renews login. Before it, all live: 69 v74 staff roles, 70 v75 log count, 71 v76 help when no sign-in code. Owner told: open each till once, compare prices on manager/inventory tills.
    Fixed: manager/inventory product changes never sent (sync.js pushed for owner only, rules allowed it); auditor could change stock (linked till would send it online); shop settings open to all; everyone told "cashier".
 1. Online orders on the till: DONE, all 4 parts live (marketplace 295, 296; POS 62, v69). Owner told: open each till once, then switch it on per till in POS & Integrations (off by default). Test orders: Claude runs them itself (owner, 31 Dec), 94/94 on v75; never ask the owner for one.
 2. DONE: POS 63, v70 live. Till remembers its cloud account (ProductAccount, js/sync.js); stores pilot locked (docs/STORES_PILOT_TEST_PLAN.md, option 1).
