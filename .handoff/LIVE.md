@@ -6,7 +6,8 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 
 ## next-steps  <!-- resume here -->
 1. Online orders on the till: DONE, all 4 parts live (marketplace 295, 296; POS 62, v69). Owner told: open each till once, then switch it on per till in POS & Integrations (off by default). Not yet seen with a real order.
-2. Before the central stores pilot is switched on for a linked shop: test both at once (its stock number must stay a copy). No such test yet.
+2. docs/STORES_PILOT_TEST_PLAN.md (draft PR): owner to choose. Found by running the code: LIVE BUG, a till synced with cloud account A that signs in to account B loses all products (mergeProducts: cloudSyncedAt has no account). Pilot has the same + double deduction, packs as 1, price edit undone, split ledger. Suggested option 1: fix account bug + lock the pilot. Build nothing before the yes.
+   Also: live privacy.html (POS section) still says the POS does not read your orders on Mwakete: not true since online orders on tills. Missed in 295; owner to approve the new sentence.
 3. After that, ask first: D3 per-store POS_HUB, item 5 (faster sync), D6 (outbox off). Confirm each with owner first.
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 
@@ -43,6 +44,6 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Bash hook: max 10 separators, 500 chars: use script files. Each release: bump cache in service-worker.js + tests/mwakete-push.frontend.test.js.
 
 ## open-questions
-- Which item next (see 2, 3)? Skip the hub?
+- Pilot plan: option 1, 2 or 3? Privacy sentence? Skip the hub?
 - Connect to Mwakete was failing; owner paused it to 2 Jan 2027
 - Is `teremo` in the published firestore.rules? Not confirmed
