@@ -1,6 +1,6 @@
 # Plan: mwakete.com owns the stock count (P1)
 
-Status: **step 1 is live (v65). Step 2 is built (v66). Steps 3 to 5 wait for the owner.** Written 31 December 2026 (Kiribati), from the code of both repos.
+Status: **steps 1 and 2 are live (v65, v66). Step 3 is built (v67). Steps 4 and 5 wait for the owner.** Written 31 December 2026 (Kiribati), from the code of both repos.
 Goal: for a shop linked to mwakete.com there is one true count, online. Each till keeps a copy, so it can sell without internet.
 
 ## How it is today
@@ -20,7 +20,7 @@ One pull request each, in this order. Each can be undone alone. No data is moved
 
 1. **No sale is ever lost from the count.** Built: every screen saves only what was changed, on the record as it is now, and stock is saved as a difference. The reproduced fault becomes a permanent check in the connection test.
 2. **The online count wins when a till is linked** and no count was agreed before. Built: the till lists the products whose number was replaced. A till that is unlinked and linked again still adds up what both sides did.
-3. **Remove the older sync** (`mergeStock`, `reconcileSync` stock part, `setVariantStock`) and its tests. The action `adjustStock` stays on mwakete.com, because the seller's Stock page uses it.
+3. **Remove the older sync** (`mergeStock`, `reconcileSync` stock part, `setVariantStock`). Built: what its tests protected is now tested on the sync in use, and a test fails if the app ever sends a whole count again. The action `adjustStock` stays on mwakete.com, because the seller's Stock page uses it.
 4. **Warn on a till that does not share stock** when its products come from mwakete.com, with a button to link it.
 5. **Write the rule down** in `docs/ARCHITECTURE.md` and `docs/DATA_MODEL.md`. The central stores pilot (off) has a stock number of its own: for a linked shop it must be a copy only. Settle that before the pilot starts.
 

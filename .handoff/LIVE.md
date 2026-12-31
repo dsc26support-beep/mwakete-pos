@@ -5,14 +5,14 @@ generated: 2026-12-30 ~23:50 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
-1. Step 2 of docs/STOCK_PLAN.md BUILT (v66, draft PR from this branch). Merge only on the owner's word. Owner chose: online count wins.
-2. Then steps 3 (remove older sync), 4 (warn on a till that shares no stock), 5 (write the rule down; stores pilot stock = copy only). One PR each.
+1. Step 3 of docs/STOCK_PLAN.md BUILT (v67, draft PR from this branch): older whole-count sync removed. Merge only on the owner's word.
+2. Then steps 4 (warn on a till that shares no stock), 5 (write the rule down; stores pilot stock = copy only). One PR each.
 3. After the plan: D3 per-store POS_HUB, item 4 (buyer contact on held orders), item 5 (faster sync), D6 (outbox off). Confirm each with owner first.
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 
 ## state
-- live: POS v65 (checked on the site); marketplace backend aud1-2026-12-30, script version 119
-- merged: POS 52, 54, 55, 56; marketplace 288, 293, 294. Closed: POS 51 (replaced by 52)
+- live: POS v66 (checked on the site); marketplace backend aud1-2026-12-30, script version 119
+- merged: POS 52, 54, 55, 56, 57; marketplace 288, 293, 294. Closed: POS 51 (replaced by 52)
 - not live: firestore.rules changes (owner publishes by hand; stores pilot OFF, no rush)
 - open, not from this session: POS 53 (Edit button size), 33, 34, 38, 40
 
@@ -41,7 +41,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Bash hook: max 10 separators, 500 chars: use script files.
 
 ## open-questions
-- Merge step 2? Skip the hub?
+- Merge step 3? Skip the hub?
 - Connect to Mwakete was failing; owner paused it to 2 Jan 2027
 - Is `teremo` in the published firestore.rules? Not confirmed
 - Backend answers took 2.5 to 5 s in one check: watch it

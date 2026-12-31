@@ -11,8 +11,7 @@
  * bridges to an owner session (ownerFromCustomer) for the vendor's own store.
  *
  * The marketplace owns the catalogue (name, price, category, photo). Stock is
- * shared by js/stock-link.js; mergeStock / reconcileSync are the older way,
- * used only until the marketplace has the posStockSync action. Every
+ * shared by js/stock-link.js, as changes and never as a count. Every
  * method is a thin wrapper over an existing marketplace action.
  */
 const MWAKETE_API_URL =
@@ -209,7 +208,7 @@ function marketplaceToPosProduct(m) {
  *  - idempotent id derived from the marketplace id, so a re-import overwrites
  *    the same record instead of duplicating it;
  *  - an existing device stock count is kept on re-import and seeded from the
- *    marketplace only on first import; online sales reach it through mergeStock;
+ *    marketplace only on first import; online sales reach it through js/stock-link.js;
  *  - the marketplace is the CATALOGUE source, so name/price/category/image come
  *    from it each time;
  *  - local-only fields (cost price, reorder level, unit, ...) are preserved by
@@ -261,53 +260,6 @@ function isUploadablePhoto(image) {
   return typeof image === "string" && /^data:image\//.test(image);
 }
 
-/* Merge one linked single-variety product's stock (pure, unit-tested).
- * Owner decision, Dec 2026: an online order lowers the POS count too.
- *
- * `mwaketeStockBase` is the online count both sides last agreed on. Whatever
- * the online count moved since then happened online (an order, a cancellation,
- * an edit), so it is applied to the POS count. What is left different is the
- * shop's own change, and is sent up.
- *
- * `mwaketeStockPending` {from, count} is saved before a count is sent and
- * removed once it is confirmed. If the answer was lost, the next online count
- * shows which of the two it started from, so nothing is applied twice.
- *
- * p = the POS record as saved now, m = the listing. Returns { record, push,
- * online }: the record to save, the count to send (or null) and the units the
- * online side moved. No base yet: the POS count wins once, as before. */
-function mergeStock(p, m) {
-  const pos = Number(p.stock) || 0;
-  const online = wholeStock(m.stock);
-  const rec = Object.assign({}, p);
-  delete rec.mwaketeStockPending;
-  const known = Number.isFinite(p.mwaketeStockBase);
-  if (!m.stockTracked) {
-    // Not counted online. The seller chose that after linking: leave it alone.
-    if (known || pos <= 0) return { record: null, push: null, online: 0 };
-    rec.mwaketeStockPending = { from: null, count: wholeStock(pos) };
-    return { record: rec, push: wholeStock(pos), online: 0 };
-  }
-  let base = known ? p.mwaketeStockBase : null;
-  const sent = p.mwaketeStockPending;
-  if (sent && Number.isFinite(sent.count)) {
-    const arrived =
-      sent.from === null ||
-      (sent.count < sent.from ? online <= sent.count : online > sent.from);
-    base = arrived ? sent.count : sent.from;
-  }
-  const moved = base === null ? 0 : online - base;
-  rec.stock = moved ? Math.max(0, pos + moved) : p.stock;
-  rec.mwaketeStockBase = online;
-  if (m.mwaketeVariantId) rec.mwaketeVariantId = m.mwaketeVariantId;
-  const count = wholeStock(rec.stock);
-  const push = count === online ? null : count;
-  if (push !== null) rec.mwaketeStockPending = { from: online, count: push };
-  const changed =
-    push !== null || moved !== 0 || !!sent || p.mwaketeStockBase !== online;
-  return { record: changed ? rec : null, push: push, online: moved };
-}
-
 /* Whether the listing's name, price, category or photo is not what the POS record has. */
 function catalogueDiffers(p, m) {
   return !!(
@@ -317,54 +269,6 @@ function catalogueDiffers(p, m) {
     (m.image &&
       String((isUploadablePhoto(p.image) ? p.mwaketeImage : p.image) || "") !== String(m.image))
   );
-}
-
-/* Milestone E reconciliation (pure, unit-tested). For LINKED products:
- *   - the marketplace is the CATALOGUE authority -> when name/price/category/
- *     image differ, pull them DOWN (posImportRecord, which keeps POS stock and
- *     local fields). This runs for single- AND multi-variety products.
- *   - stock of a SINGLE-variety product is merged both ways (mergeStock). A
- *     multi-variety product's stock can't be set from the POS's one count, so
- *     it is reported in multiVariantStockSkipped and managed online.
- *   - a listing with no variety at all has no price: nothing is copied from it
- *     and it is reported in needsRepublish (Publish repairs it).
- * Unlinked POS products are left to the Publish action.
- * stockPushes / stockPulls say what the merge would do now; the screen runs
- * mergeStock again on the saved record at the moment it writes. */
-function reconcileSync(posProducts, marketplaceItems) {
-  const mpById = new Map();
-  (marketplaceItems || []).forEach(function (m) {
-    if (m && m.mwaketeProductId) mpById.set(String(m.mwaketeProductId), m);
-  });
-  const plan = {
-    stockPushes: [],
-    stockPulls: [],
-    stockMerges: [],
-    catalogueUpdates: [],
-    multiVariantStockSkipped: [],
-    needsRepublish: [],
-  };
-  (posProducts || []).forEach(function (p) {
-    if (!p || !p.mwaketeProductId) return; // unlinked -> Publish handles it
-    const m = mpById.get(String(p.mwaketeProductId));
-    if (!m) return; // on the POS but no longer on the marketplace
-    if (!m.variantCount) {
-      plan.needsRepublish.push(p.name || String(p.mwaketeProductId));
-      return;
-    }
-    if (m.variantCount > 1) {
-      plan.multiVariantStockSkipped.push(p.name || String(p.mwaketeProductId));
-    } else if (m.mwaketeVariantId) {
-      const s = mergeStock(p, m);
-      if (s.record) plan.stockMerges.push({ id: p.id, listing: m });
-      if (s.push !== null)
-        plan.stockPushes.push({ variantId: m.mwaketeVariantId, stock: s.push, name: p.name || "" });
-      if (s.online)
-        plan.stockPulls.push({ id: p.id, change: s.online, name: p.name || "" });
-    }
-    if (catalogueDiffers(p, m)) plan.catalogueUpdates.push(posImportRecord(m, p));
-  });
-  return plan;
 }
 
 /* What Publish should do with one POS product, given its listing (or none):
@@ -383,8 +287,6 @@ const MwaketeIntegration = {
   MWAKETE_API_URL: MWAKETE_API_URL,
   posImportRecord: posImportRecord,
   isUploadablePhoto: isUploadablePhoto,
-  reconcileSync: reconcileSync,
-  mergeStock: mergeStock,
   catalogueDiffers: catalogueDiffers,
   publishStep: publishStep,
   marketplaceCategory: marketplaceCategory,
@@ -512,24 +414,6 @@ const MwaketeIntegration = {
   async uploadProductPhoto(ownerToken, productId, dataUrl, opts) {
     if (!dataUrl) return null;
     return callMwakete("uploadProductPhoto", { token: ownerToken, productId: productId, image: dataUrl }, opts);
-  },
-
-  /* Send the merged stock count UP to one marketplace variant (funnel Milestone E).
-   * The marketplace's adjustStock sets an absolute count under reason "count";
-   * requestId makes a network retry idempotent. Stock-only - it never touches
-   * the marketplace's catalogue (name/price). */
-  async setVariantStock(ownerToken, variantId, newCount, opts) {
-    return callMwakete(
-      "adjustStock",
-      {
-        token: ownerToken,
-        variantId: variantId,
-        reason: "count",
-        newCount: Number(newCount) || 0,
-        requestId: "possync-" + variantId + "-" + Date.now(),
-      },
-      opts,
-    );
   },
 };
 
