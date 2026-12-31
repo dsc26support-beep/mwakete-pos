@@ -157,7 +157,10 @@ const MwaketeUI = (() => {
     // The marketplace API is known now (funnel Milestones A/B), so there is no
     // "what the team must supply" list any more.
     if ($("mwNeeds")) $("mwNeeds").innerHTML = "";
+    changed();
   }
+  // For the buttons under the product list (js/mwakete-actions.js).
+  const changed = () => document.dispatchEvent(new Event("mwakete:changed"));
 
   // Step 3/4: turn a customer session into an owner session, handling the three
   // answers the marketplace can give.
@@ -967,6 +970,7 @@ const MwaketeUI = (() => {
       box.checked = (await POSDB.get("settings", key))?.value !== false;
       box.addEventListener("change", async () => {
         await POSDB.put("settings", { key, value: box.checked });
+        changed();
         if (!box.checked) return;
         if (id === "mwAutoAdd") StockLink.lookAgain();
         tick();
@@ -977,6 +981,7 @@ const MwaketeUI = (() => {
 
   // The connected store session, for StockLink. Held in memory only.
   const ownerToken = () => (ownerSession && ownerSession.ownerToken) || "";
-  return { init, render, ownerToken, wantsNew, publishNew, soon: autoSync };
+  const busy = () => syncing;
+  return { init, render, ownerToken, wantsNew, publishNew, busy, soon: autoSync };
 })();
 if (typeof window !== "undefined") window.MwaketeUI = MwaketeUI;

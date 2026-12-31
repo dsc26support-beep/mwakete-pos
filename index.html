@@ -176,6 +176,13 @@
           <button id="bulkApply" class="button secondary" type="button">Apply to selected</button>
         </div>
         <div id="productTable" class="table-wrap"></div>
+        <!-- Only on a till connected to the store account, and only what does not happen by itself (js/mwakete-actions.js). -->
+        <div id="mwActions" class="mw-actions hidden" role="group" aria-label="Your store on mwakete.com" data-settings>
+          <button class="button secondary" type="button" data-mw-action="seed">Import my Mwakete products</button>
+          <button class="button secondary" type="button" data-mw-action="import">Import my online catalogue</button>
+          <button class="button secondary" type="button" data-mw-action="publish">Publish my products to Mwakete</button>
+          <button class="button secondary" type="button" data-mw-action="sync">Sync now with Mwakete</button>
+        </div>
         <details id="csvPanel" class="csv-box" data-owner-only>
           <summary>Import or export products (CSV file)</summary>
           <p class="hint">Use a file saved from Excel or Google Sheets as <strong>CSV</strong>. The first row must be headings such as <code>name, price, stock, barcode</code>. Nothing is saved until you press <strong>Import</strong>, and existing stock counts are kept unless you choose otherwise.</p>
@@ -792,6 +799,16 @@
       </form>
     </div>
   </div>
+  <div id="mwActionPanel" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mwActionTitle" aria-describedby="mwActionText">
+    <div class="modal-card has-x">
+      <button id="mwActionClose" class="modal-x" type="button" aria-label="Close">&times;</button>
+      <h3 id="mwActionTitle"></h3>
+      <p id="mwActionText"></p>
+      <p id="mwActionSaid" class="mw-said" role="status"></p>
+      <button id="mwActionStart" class="button primary" type="button">Start</button>
+      <div id="mwActionConfirm" class="mw-confirm hidden"><button id="mwActionYes" class="button primary" type="button">Import these products</button><button id="mwActionNo" class="button secondary" type="button">Cancel</button></div>
+    </div>
+  </div>
   <div id="onboardPanel" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="onboardTitle">
     <div class="modal-card">
       <h3 id="onboardTitle">Set up your shop</h3>
@@ -1016,6 +1033,7 @@
   <script src="./js/tier-ui.js"></script>
   <script src="./js/customer-picker-ui.js"></script>
   <script src="./js/retail-ui.js"></script>
+  <script src="./js/mwakete-actions.js"></script>
   <script src="./js/guides.js"></script>
   <script src="./js/support-mail.js"></script>
   <script src="./js/help.js"></script>

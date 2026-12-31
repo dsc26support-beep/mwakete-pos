@@ -235,6 +235,17 @@
 #pairForm>.button{grid-column:1}
 /* Connected but not linked: "Keep this till linked" below does it in one tap, so the code form steps aside. */
 .mw-connected #brandLinkBox:has(#pairBox:not(.hidden)){display:none}
+/* The same actions under the last product, each with a popup that has its x in a circle at the top right. */
+.mw-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.mw-actions.hidden,.mw-actions [hidden]{display:none}
+.modal-card.has-x{position:relative}
+.has-x h3{margin:0 44px 8px 0}
+.modal-x{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:40px;height:40px;padding:0;border:1.5px solid var(--line);border-radius:50%;background:#fff;color:var(--ink);font:400 24px/1 'DM Sans',sans-serif;cursor:pointer}
+.modal-x:hover{background:var(--bg)}
+#mwActionPanel .mw-said{margin:12px 0}
+#mwActionStart{width:100%}
+@media(max-width:520px){.mw-actions .button{width:100%}}
+@media print{.mw-actions{display:none}}
 #mwReason.mw-problem{padding:10px 12px;border-radius:10px;background:#fdecec;color:#8a1c1c;font-weight:600}
 #syncDetail{overflow-wrap:anywhere}
 
