@@ -12,7 +12,7 @@
 | The app shows an old version | A banner offers "Reload now" when a new version is ready. Or close all tabs of the app and open it again. |
 | Camera scan button missing | The browser has no barcode detector (works on Chrome for Android). Use a barcode scanner or type the code. |
 | "Storage not guaranteed" | Press "Ask the browser to keep my data" in Setup, install the app to the home screen, and make regular backups. |
-| Counts look wrong across devices | Stock is counted per device on purpose. Do a stock count on each device. |
+| Counts look wrong across devices | Tills share a count only when each is linked to your mwakete.com store with Share stock on: link them in Business setup, Mwakete store. A till with online products that does not share says so on Quick sale. Then do one stock take. Without a mwakete.com store each device counts for itself: count on each. |
 | Support | Backup and Support panel -> Copy support details (no sales or names are included). |
 
 ## Rollback of risky changes

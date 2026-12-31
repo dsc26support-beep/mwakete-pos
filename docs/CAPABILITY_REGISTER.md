@@ -189,7 +189,7 @@ This file is updated whenever a capability changes. Last full audit: 2026-11-25 
 | POS-143 | Sync recovery | Verified | sync history of the last 20 runs with reasons, automatic retry with backoff, refused records kept and retried (e2e/syncinfo; tests/syncbackoff.test.js) |
 | POS-144 | Sync error reporting | Verified | |
 | POS-145 | Protect unsynced transactions | Verified | |
-| POS-146 | Offline inventory handling | Partial | per-device stock; no central comparison |
+| POS-146 | Offline inventory handling | Verified for linked tills | sales without internet are sent later and count once; the online count is the true one (tests/integration). Tills that are not linked count for themselves |
 
 ## K. Security and staff management
 | ID | Capability | Status | Evidence / gap |
@@ -234,7 +234,7 @@ This file is updated whenever a capability changes. Last full audit: 2026-11-25 
 | Local storage persistence | Verified | asks the browser for persistent storage; status shown in Setup (best effort; browsers may refuse) |
 | Device registration / identification | Verified | device code + name, shown in Setup, stamped on every sale as `deviceId` (e2e/security) |
 | Device management / removal | Partial | staff access is removed by deactivating the account; no cloud list of devices and no remote wipe (needs a server) |
-| Multiple devices per business, cross-device sync | Partial | cashiers and managers sync through the cloud account; stock is per device |
+| Multiple devices per business, cross-device sync | Partial | cashiers and managers sync through the cloud account; stock is shared only by tills linked to mwakete.com |
 | Network status monitoring | Verified | online/offline badge, sync backlog count (e2e/pwa) |
 | Application update handling | Verified | update banner; the page never reloads by itself (e2e/pwa) |
 | Data migration | Verified | IndexedDB upgrade tests (tiers, wholesale, invoices e2e) |
@@ -247,9 +247,9 @@ This file is updated whenever a capability changes. Last full audit: 2026-11-25 
 | Capability | Status | Evidence / gap |
 |---|---|---|
 | Independent POS operation without Mwakete | Verified | everything runs without it |
-| Status, authorization, disconnect screens | Verified | Setup -> Mwakete Marketplace link: "Not connected", reason, needs list (tests/mwakete.test.js) |
-| Connection, store linking, sync of products / inventory / transactions, error reporting against a live API | N/A-ext | the Mwakete API contract was not supplied; no API is invented. docs/MWAKETE_INTEGRATION.md lists what is needed |
-| Marketplace data kept apart from independent-business data | Verified (by design) | the adapter makes no network call and stores nothing (tested) |
+| Status, authorization, disconnect screens | Verified | Business setup, Mwakete store: link, connect, unlink, reasons (tests/mwakete.test.js, e2e/brandsync, e2e/autosync) |
+| Connection, store linking, sync of products / inventory / transactions, error reporting against a live API | Verified in tests | the real app with the real backend code (docs/INTEGRATION_TEST.md). Live: a till sale lowered the online stock (30 Dec 2026); online orders were not tried live |
+| Marketplace data kept apart from independent-business data | Verified (by design) | only stock changes, online products, name and logo cross over; sales and customers do not, except by the one-way push the owner sets up |
 
 ## Cross-cutting requirements (PDF sections 7–21)
 Tracked in `docs/CAPABILITY_REGISTER.md` updates below as they are verified: transaction and movement record fields (section 8), delivery states (10), customer privacy (11), report permission controls (13), security audit trail (14), onboarding (16), production acceptance criteria (20), documentation set (22).

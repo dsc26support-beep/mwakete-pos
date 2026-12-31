@@ -11,7 +11,7 @@ A static, no-build web app (installable PWA). Everything runs in the browser; Fi
 | Sync | Sends confirmed-safe batches to Firebase; marks a record `synced` only after Firestore confirms. | `js/sync.js`, `js/integrations/firebase.js` |
 | Cloud | Firebase Auth (email + password, verified email) and Firestore (Standard, australia-southeast1). | `firestore.rules`, `firebase.json` |
 | Offline shell | Service worker caches every script, style and icon. | `service-worker.js` |
-| Optional links | Mwakete Marketplace adapter, deliberately NOT connected. | `js/integrations/mwakete.js` |
+| Optional link to mwakete.com | Shared stock, products, name and logo. Off until the shop links a till or connects. | `js/stock-link.js`, `js/brand-sync*.js`, `js/integrations/mwakete*.js` |
 
 ## Editions
 Counter (micro), Retail, Wholesale. `js/tiers.js` lists the features of each; elements with `data-feature="x"` are shown only when the edition has `x`. Switching edition never deletes data.
@@ -21,6 +21,8 @@ Counter (micro), Retail, Wholesale. `js/tiers.js` lists the features of each; el
 - A recorded digital payment (EFTPOS, banking, M-PAiSA) is never marked verified.
 - Sales, refunds, registers and stock moves are append-only; corrections are new records.
 - Cost price and product pictures stay on the device. Cashiers can read the catalogue, so margins must not be in it.
+- One true stock count. For a shop linked to mwakete.com it is the online one; tills send changes and keep a copy (`MWAKETE_INTEGRATION.md`, "The stock rule"). Without a link each till counts for itself.
+- A screen never writes a whole old product over a saved one (`POSDB.saveProduct`, `POSDB.addStock`).
 - No secrets in the front end. The Firebase web config is public by design; access is enforced by rules.
 
 ## Adding a feature (the pattern)
