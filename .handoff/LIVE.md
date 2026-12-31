@@ -6,7 +6,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 ## next-steps  <!-- resume here -->
 0. DONE: POS 69, v74 live = staff roles. Owner told: open each till once; compare prices on manager/inventory tills (stuck changes may now go up, newest wins); lock PIN on shared counters. If a manager's product change is refused: published firestore.rules are old, give the publish steps.
    Fixed: manager/inventory product changes never sent (sync.js pushed for owner only, rules allowed it); auditor could change stock (linked till would send it online); shop settings open to all; everyone told "cashier".
-1. Online orders on the till: DONE, all 4 parts live (marketplace 295, 296; POS 62, v69). Owner told: open each till once, then switch it on per till in POS & Integrations (off by default). Not yet seen with a real order.
+1. Online orders on the till: DONE, all 4 parts live (marketplace 295, 296; POS 62, v69). Owner told: open each till once, then switch it on per till in POS & Integrations (off by default). Test orders: Claude runs them itself (owner, 31 Dec), 94/94 on v75; never ask the owner for one.
 2. DONE: POS 63, v70 live. Till remembers its cloud account (ProductAccount, js/sync.js); stores pilot locked (docs/STORES_PILOT_TEST_PLAN.md, option 1).
    Owner told: open each till once for v70, do not switch accounts before that, sync first (unsent sales go to the signed-in account), backup before a switch.
 3. DONE: POS 64, v71 live = step 1 of docs/STORE_SWITCH_PLAN.md, owner's choice A1: Quick sale says when mwakete.com refuses the till (StockLinkCore.refusal: removed, key, stopped, closed, clock, paused). Steps 2-4 (the switch) wait for the first real seller; B, C open. Why wait: both live stores are the owner's test stores. When built: posStockSyncOwner ignores POS_HUB today and must ask the switch too. Clock and sign-in messages: unit tests only.
@@ -14,16 +14,16 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
    Connect to Mwakete: WORKS (owner, 31 Dec). Cause: FIREBASE_API_KEY on mwakete.com was the POS web key, limited to the web address, so Google refused the server. Now a second key (Identity Toolkit API only). Test: connect.integration.js 13/13. Keep both keys: the app uses the first one. Known trap, not fixed: a Mwakete account whose email was never confirmed is told a code was emailed, but none is sent (decoy reply in actionLoginCustomer, on purpose, so nobody can test which emails exist). POS 65 merged; marketplace notes corrected (298 merged). FirebaseAuth.gs header comment still wrong: with the next backend change.
 5. DONE: old PRs cleared, none open. POS 40, 66 (publishing actions; live deploy worked with them), 67 merged; 2, 33, 34, 38, 53, marketplace 277 closed. v72 fixed: product list went blank after a sync (CatalogueUI.render() without a list emptied it; my tests had not looked at that page). Only in closed PR 2, not in the app: administrator role, prices for one customer, a warning before saving a Google Sheets address.
 6. DONE: POS 68, v73 live = screen check of a linked till, all five fixed: lock under open windows (same z-index, later in the page), quotes/stock/purchasing kept their own old product list, refresh() at the end of a sync overwrote unsaved setup fields, stock take lost the cursor, Stock page too wide. tests/e2e/screens.e2e.js guards them. Not checked: real phone. Why such faults were missed: earlier tests checked the numbers, not what each screen shows; a new screen that keeps its own product list must be drawn in drawPage() (js/app.js), a form filled by refresh() must use FormFill.set.
-   Waiting on the owner (told): open each till once, one stock take on v73 (before it, a second Apply could put back sold stock), a real test order in DSC26 (Pick & Pay on first), say so before a real seller links a till (then build the store switch).
+   Waiting on the owner (told): open each till once, say so before a real seller links a till (then build the store switch).
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 ## state
 - live: POS v75 (checked on the site); marketplace backend orders1-2026-12-31
 - merged: POS 40, 52, 54-70; marketplace 288, 293, 294, 295, 296, 297, 298. Closed: POS 51 (52 replaced it)
 - live: firestore.rules of main (0ee0061), published by the owner 31 Dec (confirmed on a till). Stores pilot stays LOCKED in the app.
-- open PRs: none in either repo
+- open PRs: none. One docs row (test results) on the branch, goes along with the next PR
 ## decisions (why)
 - Owner: Claude runs all tests; no live test by owner when they pass (memory, CLAUDE.md, docs/INTEGRATION_TEST.md).
-- Test stores: DSC26, Mote Nakau Fishing. Pick & Pay off in both, second shows no products: owner told, their choice.
+- Test stores: DSC26, Mote Nakau Fishing. Pick & Pay off in both, second shows products again (31 Dec): owner told, their choice.
 - mwakete.com owns the stock count; tills send changes only.
 - Step 1 (56): screens saved whole old products and wiped sales from the count. Now POSDB.saveProduct / addStock, stock as a difference.
 - Step 2 (57), owner's choice: online count wins when none was agreed (no mwaketeStockBase, e.g. after one-way hub push); till lists what was replaced. Unlink + link again keeps the base, so both sides add up. Publish stores the sent count as base, or a sale meanwhile is lost.
