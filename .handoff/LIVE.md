@@ -1,7 +1,7 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31, after PR 71 merged
+generated: 2026-12-31, store switch PRs opened
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 ## next-steps  <!-- resume here -->
 0. DONE: POS 69, v74 live = staff roles. Owner told: open each till once; compare prices on manager/inventory tills (stuck changes may now go up, newest wins); lock PIN on shared counters. If a manager's product change is refused: published firestore.rules are old, give the publish steps.
@@ -20,7 +20,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - live: POS v76 (checked on the site); marketplace backend orders1-2026-12-31
 - merged: POS 40, 52, 54-71; marketplace 288, 293, 294, 295, 296, 297, 298. Closed: POS 51 (52 replaced it)
 - live: firestore.rules of main (0ee0061), published by the owner 31 Dec (confirmed on a till). Stores pilot stays LOCKED in the app.
-- open PRs: none in either repo
+- open PRs: marketplace "POS & Integrations on or off for one store" (backend storeswitch1-2026-12-31, admin page) FIRST: merge, deploy (check, deploy), getVersion; then POS v77 (till text). Owner said build it: B1 on, C only Mwakete. posStockSyncOwner now obeys POS_HUB too (on at the live site, checked)
 ## decisions (why)
 - Owner: Claude runs all tests; no live test by owner when they pass (memory, CLAUDE.md, docs/INTEGRATION_TEST.md).
 - Test stores: DSC26, Mote Nakau Fishing. Pick & Pay off in both, second shows products again (31 Dec): owner told, their choice.
