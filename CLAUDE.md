@@ -18,6 +18,7 @@
 8. Add tests for every feature and report actual results. Never claim tests were run if they were not.
 9. Preserve existing accounts, customers, orders, products and inventory.
 10. Update README and SECURITY.md when behaviour changes.
+11. One true stock count: for a shop linked to mwakete.com it is the online one, and every till, the cloud account and the stores pilot hold copies. Tills send changes, never a count (`docs/MWAKETE_INTEGRATION.md`, "The stock rule"). Changing this rule is the owner's decision.
 
 ## Connection test (POS and mwakete.com)
 `docs/INTEGRATION_TEST.md` is the standing test for stock, tills and online orders. Run parts 1 and 2 yourself when asked for "the connection test", when such a problem is reported (before guessing at a cause), and when the files it lists change. When they pass, that is enough: do not ask the owner for a live test or wait for one (owner, 30 December 2026). Say in one line what was not tested live. Part 3 is optional, in the test stores only. Add each run to its Results table.

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-31 (guides: one true stock count)
+- `docs/MWAKETE_INTEGRATION.md` is written new: who owns what, the stock rule, the ways to connect and the calls. It still said that the POS is not connected to mwakete.com. Other guides that said the same, or that stock is always per device, are corrected. No change in the app.
+
 ## 2026-12-31 (a till that does not share stock says so)
 - Quick sale shows a message on a till that has products from mwakete.com and does not share its stock: "Sales here do not lower your online stock." With a button to the place where it is linked, and one to hide the message on this till. It comes back if the till was shared again and stops.
 - A till that was connected with "Connect to Mwakete" and cannot connect again by itself (a store with two-step sign-in, after a restart) says that its sales wait until you connect again.

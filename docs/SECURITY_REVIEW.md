@@ -1,5 +1,7 @@
 # Security review (2026-11-25)
 
+It describes the app of that day. The link to mwakete.com came later (December 2026) and is not covered here: see `SECURITY.md`.
+
 Done by the development team using the Firebase rules red-team checklist plus a code and configuration pass. **This is not an independent review.** An outside review is still a production blocker.
 
 ## Result in one line

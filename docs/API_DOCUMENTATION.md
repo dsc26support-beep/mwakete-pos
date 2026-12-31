@@ -21,4 +21,4 @@ Each core exports plain functions; screens call them. The main ones:
 See DATA_MODEL.md and the header of `firestore.rules`.
 
 ## Mwakete Marketplace
-Not connected. See MWAKETE_INTEGRATION.md.
+Optional. The actions the app calls, and the stock rule, are in MWAKETE_INTEGRATION.md.

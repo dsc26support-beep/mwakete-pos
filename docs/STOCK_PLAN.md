@@ -1,6 +1,6 @@
 # Plan: mwakete.com owns the stock count (P1)
 
-Status: **steps 1 to 3 are live (v65 to v67). Step 4 is built (v68). Step 5 waits for the owner.** Written 31 December 2026 (Kiribati), from the code of both repos.
+Status: **done. Steps 1 to 4 are live (v65 to v68). Step 5 is the rule in `MWAKETE_INTEGRATION.md`, "The stock rule".** One thing is left for later: test the central stores pilot next to a linked till before it is switched on. Written 31 December 2026 (Kiribati), from the code of both repos.
 Goal: for a shop linked to mwakete.com there is one true count, online. Each till keeps a copy, so it can sell without internet.
 
 ## How it is today

@@ -5,14 +5,14 @@ generated: 2026-12-31 ~00:25 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
-1. PR 59 (draft, v68) = step 4 of docs/STOCK_PLAN.md. Owner asked: merge when green? Not answered. Merge only on their word, at the checked SHA, then see v68 on the live service-worker.js.
-2. Step 5: write the stock rule in docs/ARCHITECTURE.md + DATA_MODEL.md; central stores pilot (off) must hold a copy only for a linked shop. Ask before starting.
-3. After the plan: D3 per-store POS_HUB, item 4 (buyer contact on held orders), item 5 (faster sync), D6 (outbox off). Confirm each with owner first.
+1. Step 5 (last of docs/STOCK_PLAN.md): guides only, draft PR from this branch. Merge on the owner's word. Rule lives in docs/MWAKETE_INTEGRATION.md + CLAUDE.md item 11.
+2. Before the central stores pilot is switched on for a linked shop: test both at once (its stock number must stay a copy). No such test yet.
+3. Next, one at a time, ask first: D3 per-store POS_HUB, item 4 (buyer contact on held orders), item 5 (faster sync), D6 (outbox off). Confirm each with owner first.
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 
 ## state
-- live: POS v67; marketplace backend aud1-2026-12-30 (script version 119)
-- merged: POS 52, 54-58; marketplace 288, 293, 294. Closed: POS 51 (52 replaced it)
+- live: POS v68 (checked on the site); marketplace backend aud1-2026-12-30 (script version 119)
+- merged: POS 52, 54-59; marketplace 288, 293, 294. Closed: POS 51 (52 replaced it)
 - not live: firestore.rules changes (owner publishes by hand; stores pilot OFF, no rush)
 - open, not from this session: POS 53 (Edit button size), 33, 34, 38, 40
 
@@ -33,6 +33,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 ## gotchas
 - Never POSDB.put("products") over a saved record (tests/product-save.test.js guards it).
 - Products made on another till have no mwakete mark here, so step 4 cannot see them.
+- In-app guide js/guides.js (near "Stock counts are kept per device") is not true for linked tills: fix with the next app release.
 - Connection test needs simple-kiri-shop beside this repo, up to date with its main. Not in CI. a11y: npm install in tests/a11y first.
 - Marketplace tests have /home/user/simple-kiri-shop written in; its test-compare-appscript.js fails on main too.
 - Every .gs change needs a new APP_VERSION. Deploy: Actions "Deploy Apps Script", check then deploy. invalid_grant = owner renews CLASPRC_JSON (about 16 h); never in chat.
@@ -40,6 +41,6 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Bash hook: max 10 separators, 500 chars: use script files. Each release: bump cache in service-worker.js + tests/mwakete-push.frontend.test.js.
 
 ## open-questions
-- Merge 59? Start step 5? Skip the hub?
+- Merge step 5? Start D3? Skip the hub?
 - Connect to Mwakete was failing; owner paused it to 2 Jan 2027
 - Is `teremo` in the published firestore.rules? Not confirmed

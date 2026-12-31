@@ -110,7 +110,7 @@ Automated accessibility checks catch only part of what matters. A person using a
 
 More: `docs/ARCHITECTURE.md`, `OFFLINE_SYNC.md`, `DATA_MODEL.md`, `TESTING.md`, `TROUBLESHOOTING.md`, `DEPLOYMENT.md`, `FIREBASE_SETUP.md`, `API_DOCUMENTATION.md`, `MWAKETE_INTEGRATION.md`, `CHANGELOG.md` and the line-by-line `CAPABILITY_REGISTER.md`.
 
-Stock is counted **per device**, not shared between tills (see `SECURITY.md`). Credit notes, shifts, stock changes, suppliers, purchase orders and quotes sync only through a cloud account.
+Stock is counted **per device**, unless the tills are linked to a mwakete.com store: then the online count is the true one and every till shares it (`docs/MWAKETE_INTEGRATION.md`). Credit notes, shifts, stock changes, suppliers, purchase orders and quotes sync only through a cloud account.
 
 ## Important status
 This is a **complete, tested application for a supervised pilot**, not yet a product to rely on without supervision. Do **not** use it for live business transactions until the items in `SECURITY.md` → "Production blockers" are done: an independent security review, a tax-law review of the invoice wording, and a trial on the real phones, barcode scanners and printers in a pilot shop. What it still does **not** do: verify digital payments (a recorded card/mobile payment is only a record), check on the server that a sale's total equals its lines (this needs Cloud Functions on Firebase's paid plan, which this project deliberately does not use), share stock between devices, connect to the Mwakete Marketplace (the API contract is not available), or drive barcode cameras and thermal printers.
@@ -209,6 +209,8 @@ It is **OFF by default and fully reversible**, and it does **not** touch the exi
 - **Stock:** a sale is written in a Firestore **transaction** that also decrements each line's
   stock; a re-sent sale is confirmed without decrementing again (idempotent); stock clamps at 0.
   IndexedDB stays the offline queue — a record is marked synced only when Firestore confirms it.
+  For a shop linked to mwakete.com this number must be a copy only: see "The stock rule" in
+  `docs/MWAKETE_INTEGRATION.md`. Test that before switching the pilot on for such a shop.
 - **Enable the owner's-shop pilot** (do not enable it for a real vendor yet):
   1. As the project admin, create an owner invite in Firestore:
      `invites/<CODE> = {kind:"owner", storeId:"<ownerStoreId>", role:"owner", active:true, createdAt:<nowMs>}`.
