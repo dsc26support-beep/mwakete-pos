@@ -1,6 +1,6 @@
 # Plan: online orders on the till, with buyer contact
 
-Status: **waiting for the owner's decisions. Nothing here is built.** Written 31 December 2026, from the code of both repos.
+Status: **the owner chose A1 and B1 on 31 December 2026: first name, and phone after a tap; off until the owner switches it on for a till.** Step 1 (Privacy Policy) is written, simple-kiri-shop PR 295. Steps 2 to 4 are not built. Written 31 December 2026, from the code of both repos.
 Goal: staff at the counter see which online orders are waiting, can prepare them, and can reach the buyer.
 
 ## How it is today
@@ -27,7 +27,7 @@ Goal: staff at the counter see which online orders are waiting, can prepare them
 - **View only.** Payment, handover and cancelling stay on mwakete.com, so the till cannot change an order by mistake.
 - **Light on slow connections.** The list is asked for when somebody opens it, or when the held number changes, not with every stock check.
 
-## Decisions for the owner
+## Decisions of the owner: A1 and B1
 **A. What may staff see?**
 1. **First name, and phone after a tap (suggested).** Enough to call out a name at the counter and to ring.
 2. Order number and items only. No personal data on the till, and no change of the Privacy Policy for buyers. Staff ask the owner for the phone number.
@@ -37,7 +37,7 @@ Goal: staff at the counter see which online orders are waiting, can prepare them
 1. **The owner, for each till, off by default (suggested).**
 2. On for every linked till. Easier, but tills that are linked today would start to show buyers' details without anybody choosing that.
 
-## Steps, if approved
+## Steps
 One pull request each. The owner merges each and runs one backend deploy.
 1. **Privacy Policy** (mwakete.com): correct the old sentence, and add the new use. The owner approves the wording. It goes live before step 3.
 2. **Backend** (`simple-kiri-shop`): a new action `posOpenOrders` for till keys, only for a till with the switch on; the switch on the store's page; a limit on how often it may be asked; an audit entry when the switch changes. Tests: another store's orders never come, the switch off gives nothing, a removed till gives nothing, and no field outside the table above is ever sent. A new version stamp.

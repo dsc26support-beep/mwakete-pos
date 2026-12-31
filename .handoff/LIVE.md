@@ -5,7 +5,7 @@ generated: 2026-12-31 ~00:25 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
-1. docs/ONLINE_ORDERS_PLAN.md (draft PR from this branch) = item 4, buyer contact. Owner to answer A (what staff see; suggested: first name, phone after a tap) and B (who switches on; suggested: owner per till, off by default). Build nothing before that. Stock plan is done (rule: docs/MWAKETE_INTEGRATION.md, CLAUDE.md item 11).
+1. docs/ONLINE_ORDERS_PLAN.md (draft PR from this branch) = item 4, buyer contact. Owner chose A1 (first name, phone after a tap) and B1 (owner per till, off by default). Part 1 = Privacy Policy wording, simple-kiri-shop PR 295 (draft): owner approves the wording, must be live before part 3. Next: part 2 backend posOpenOrders + switch (new APP_VERSION), part 3 till, part 4 guides. Stock plan is done (rule: docs/MWAKETE_INTEGRATION.md, CLAUDE.md item 11).
 2. Before the central stores pilot is switched on for a linked shop: test both at once (its stock number must stay a copy). No such test yet.
 3. After that, ask first: D3 per-store POS_HUB, item 5 (faster sync), D6 (outbox off). Confirm each with owner first.
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
@@ -41,7 +41,6 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Bash hook: max 10 separators, 500 chars: use script files. Each release: bump cache in service-worker.js + tests/mwakete-push.frontend.test.js.
 
 ## open-questions
-- Orders plan: decisions A and B? Skip the hub?
-- mwakete.com Privacy Policy is out of date: says a linked POS shares only name and logo; stock and products are shared too. Fix with the owner's wording, whether or not orders are built.
+- Privacy wording approved? Skip the hub?
 - Connect to Mwakete was failing; owner paused it to 2 Jan 2027
 - Is `teremo` in the published firestore.rules? Not confirmed
