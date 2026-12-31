@@ -1,7 +1,7 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31 ~02:30 UTC
+generated: 2026-12-31 ~02:45 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
@@ -10,6 +10,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
    Owner told: open each till once for v70, do not switch accounts before that, sync first (unsent sales go to the signed-in account), backup before a switch.
 3. DONE: POS 64, v71 live = step 1 of docs/STORE_SWITCH_PLAN.md, owner's choice A1: Quick sale says when mwakete.com refuses the till (StockLinkCore.refusal: removed, key, stopped, closed, clock, paused). Steps 2-4 (the switch) wait for the first real seller; B, C open. Why wait: both live stores are the owner's test stores. When built: posStockSyncOwner ignores POS_HUB today and must ask the switch too. Clock and sign-in messages: unit tests only.
    Item 5 = docs/FASTER_STOCK_PLAN.md (draft PR): already 2-4 s till to online, 4-18 s back. Suggested: leave it. Limit is 30 requests at once for the one Apps Script account, shared with shoppers; each check reads 4 whole sheets, so asking more often only makes it worse. Option 2 (change mark per store) when 10+ tills. Later, ask first: D6 (outbox off).
+   Connect to Mwakete: WORKS (owner, 31 Dec). Cause: FIREBASE_API_KEY on mwakete.com was the POS web key, limited to the web address, so Google refused the server. Now a second key (Identity Toolkit API only). Test: connect.integration.js 13/13. All in POS PR 65 (draft), merge on the owner's word.
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 
 ## state
@@ -32,7 +33,6 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 
 ## verified
 - 64: unit 627/627, connection 93/93, browser 37/37, a11y
-- 63: unit 626/626, browser 37/37, connection 81/81, rules 78/78, a11y. Not: two real accounts
 - unverified: live online order, real emails, phone, printer, real 2FA reconnect, firebase-cloud.e2e.js
 
 ## gotchas
@@ -46,5 +46,5 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 
 ## open-questions
 - Faster stock: option 1 (leave)? Skip the hub?
-- Connect to Mwakete (owner lifted the pause 31 Dec): cause very likely FIREBASE_API_KEY on mwakete.com = the POS web key, limited to the web address, so a server gets 403 (tested). What key is stored there cannot be seen from here. Rest of the way works (connect.integration.js 13/13). Owner to make a second key (steps given in chat, docs/TROUBLESHOOTING.md). Offered: backend says when Google refuses its key (then checkable from outside); fix FirebaseAuth.gs header + docs/pos-marketplace-funnel.md, which tell to use the web key.
+- Fix the marketplace docs that tell to use the POS web key (docs/pos-marketplace-funnel.md; FirebaseAuth.gs header with the next backend change)? Offered.
 - Is `teremo` in the published firestore.rules? Not confirmed
