@@ -1,20 +1,20 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31 ~01:30 UTC
+generated: 2026-12-31 ~01:25 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
 1. Online orders on the till: DONE, all 4 parts live (marketplace 295, 296; POS 62, v69). Owner told: open each till once, then switch it on per till in POS & Integrations (off by default). Not yet seen with a real order.
 2. DONE: POS 63, v70 live. Till remembers its cloud account (ProductAccount, js/sync.js); stores pilot locked (docs/STORES_PILOT_TEST_PLAN.md, option 1).
-   Waiting for the owner's yes: privacy.html, POS section, "does not read your shopper account, orders or messages" is not true since orders show on tills (missed in 295). Proposed: "It does not read your shopper account or messages on Mwakete. A shop's till can show your open order with that shop, as described below." Then draft PR in simple-kiri-shop, bump sw.js, extend tests/test-privacy-pos-link.js.
+   Privacy sentence about orders on a till: DONE (marketplace 297).
    Owner told: open each till once for v70, do not switch accounts before that, sync first (unsent sales go to the signed-in account), backup before a switch.
 3. After that, ask first: D3 per-store POS_HUB, item 5 (faster sync), D6 (outbox off). Confirm each with owner first.
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 
 ## state
 - live: POS v70 (checked on the site); marketplace backend orders1-2026-12-31
-- merged: POS 52, 54-63; marketplace 288, 293, 294, 295, 296. Closed: POS 51 (52 replaced it)
+- merged: POS 52, 54-63; marketplace 288, 293, 294, 295, 296, 297. Closed: POS 51 (52 replaced it)
 - not live: firestore.rules changes (owner publishes by hand; stores pilot LOCKED, no rush)
 - open, not from this session: POS 53 (Edit button size), 33, 34, 38, 40
 
@@ -45,6 +45,6 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Bash hook: max 10 separators, 500 chars: use script files. Each release: bump cache in service-worker.js + tests/mwakete-push.frontend.test.js.
 
 ## open-questions
-- Privacy sentence? Skip the hub?
+- Which of next-steps 3 first, if any? Skip the hub?
 - Connect to Mwakete was failing; owner paused it to 2 Jan 2027
 - Is `teremo` in the published firestore.rules? Not confirmed
