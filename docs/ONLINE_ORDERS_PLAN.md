@@ -1,6 +1,6 @@
 # Plan: online orders on the till, with buyer contact
 
-Status: **the owner chose A1 and B1 on 31 December 2026: first name, and phone after a tap; off until the owner switches it on for a till.** Step 1 (Privacy Policy) is merged, simple-kiri-shop PR 295. Step 2 (backend and switch) is merged and live (simple-kiri-shop PR 296, `orders1-2026-12-31`). Steps 3 and 4 are not built. Written 31 December 2026, from the code of both repos.
+Status: **the owner chose A1 and B1 on 31 December 2026: first name, and phone after a tap; off until the owner switches it on for a till.** Step 1 (Privacy Policy) is merged, simple-kiri-shop PR 295. Step 2 (backend and switch) is merged and live (simple-kiri-shop PR 296, `orders1-2026-12-31`). Steps 3 (till) and 4 (guides) are built together, app v69, PR 62. Written 31 December 2026, from the code of both repos.
 Goal: staff at the counter see which online orders are waiting, can prepare them, and can reach the buyer.
 
 ## How it is today
@@ -22,10 +22,10 @@ Goal: staff at the counter see which online orders are waiting, can prepare them
 | Buyer's **phone**, after a tap on "Show phone", with a call button | The buyer's note, payment references |
 
 - **Off by default.** The owner switches it on for each till, on mwakete.com under POS & Integrations. Switching it off or removing the till stops it at once.
-- **Nothing is stored on the till.** The list is kept in memory: gone when the app is closed, and not in backups, the cloud account or the activity log. The price of that: without internet there is no list.
+- **Nothing is stored on the till.** The list is kept in memory: gone when the list is closed or the till locks, and not in backups, the cloud account or the activity log. The price of that: without internet there is no list.
 - **Only orders that are still open.** A completed or cancelled order disappears.
 - **View only.** Payment, handover and cancelling stay on mwakete.com, so the till cannot change an order by mistake.
-- **Light on slow connections.** The list is asked for when somebody opens it, or when the held number changes, not with every stock check.
+- **Light on slow connections.** The till asks when somebody opens the list, when the held number changes, and otherwise every 5 minutes, not with every stock check.
 
 ## Decisions of the owner: A1 and B1
 **A. What may staff see?**

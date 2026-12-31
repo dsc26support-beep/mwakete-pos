@@ -598,6 +598,7 @@ const StockLink = (() => {
   async function render() {
     await renderReplaced();
     await renderAlone();
+    if (window.OnlineOrders) OnlineOrders.look().catch(() => {}); // the held number may have changed
     const box = $("stockLinkOn");
     if (!box) return;
     const on = !!(await val("stockLink"));

@@ -1,11 +1,11 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31 ~00:50 UTC
+generated: 2026-12-31 ~01:00 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
-1. docs/ONLINE_ORDERS_PLAN.md (merged, POS 61) = item 4, buyer contact. Owner chose A1 (first name, phone after a tap) and B1 (owner per till, off by default). Part 1 Privacy Policy: merged (marketplace 295). Part 2 backend: LIVE since 31 Dec (marketplace 296): posOpenOrders (till key, payload '{"type":"orders"}', codes orders_off / not_enabled / rate_limited / stale_timestamp), setPosTillOrders, switch in POS & Integrations. Next, on the owner's word: part 3 till (memory only, hidden while locked, ask on open or when held changes; bump cache to v69), part 4 guides. Stock plan is done (rule: docs/MWAKETE_INTEGRATION.md, CLAUDE.md item 11).
+1. Online orders on the till (docs/ONLINE_ORDERS_PLAN.md): parts 1, 2 LIVE (marketplace 295, 296). Parts 3 + 4 (till v69, guides) = POS PR 62, draft: merge on the owner's word, then check v69 on the site and tell the owner where the switch is (POS & Integrations, per till, off).
 2. Before the central stores pilot is switched on for a linked shop: test both at once (its stock number must stay a copy). No such test yet.
 3. After that, ask first: D3 per-store POS_HUB, item 5 (faster sync), D6 (outbox off). Confirm each with owner first.
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
@@ -25,10 +25,10 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Step 3 (58): older whole-count sync removed; the live backend knows posStockSync since 26 Dec. mwaketeStockPending is still settled for old tills.
 - Step 4 (59): message on Quick sale (StockLinkCore.alone). "off" = not linked/connected; "paused" = was connected, 2FA store cannot reconnect alone; only after 60 s online, so no flash. Silent with hub push on. Hide is per till, cleared when shared again.
 - Owner told: update each till, then one stock take; wrong old counts are not repaired.
-- Orders on tills (296): switch is a Script Property, not in the till's row, because a till rewrites its row at check-in and could put an old "on" back. Code-linked tills only; Connection ID + Secret gets nothing. Goods already sent/handed over are left out. Field list = Privacy Policy: change neither alone.
+- Orders on tills (296): switch is a Script Property, not in the till's row, because a till rewrites its row at check-in and could put an old "on" back. Code-linked tills only; Connection ID + Secret gets nothing. Goods already sent/handed over are left out. Field list = Privacy Policy: change neither alone. Till (js/online-orders.js) keeps only the count while the list is closed; names fetched on open, wiped on close/lock/unlink/3 min idle, so nothing personal lies on a counter device.
 
 ## verified
-- live after deploy: getVersion orders1-2026-12-31; unsigned / made-up till / no session all refused. Live check run 52872895589 (marketplace) was still running: read its result.
+- 62: unit 613/613, connection 81/81, browser 36/36, a11y scan. Marketplace live check after deploy 66/66
 - marketplace 296: open orders 30/30, hub page 22/22, suites 92/93 (compare-appscript fails on main too), POS connection 56/56 against it
 - 59: unit 607/607, connection 56/56, browser 36/36, a11y scan. Rules 78/78 (PR 52)
 - unverified: live online order, real emails, phone, printer, real 2FA reconnect, firebase-cloud.e2e.js
@@ -36,7 +36,6 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 ## gotchas
 - Never POSDB.put("products") over a saved record (tests/product-save.test.js guards it).
 - Products made on another till have no mwakete mark here, so step 4 cannot see them.
-- In-app guide js/guides.js (near "Stock counts are kept per device") is not true for linked tills: fix with the next app release.
 - Connection test needs simple-kiri-shop beside this repo, up to date with its main. Not in CI. a11y: npm install in tests/a11y first.
 - Marketplace tests have /home/user/simple-kiri-shop written in; its test-compare-appscript.js fails on main too.
 - Every .gs change needs a new APP_VERSION. Deploy: Actions "Deploy Apps Script", check then deploy. invalid_grant = owner renews CLASPRC_JSON (about 16 h); never in chat.
@@ -44,6 +43,6 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Bash hook: max 10 separators, 500 chars: use script files. Each release: bump cache in service-worker.js + tests/mwakete-push.frontend.test.js.
 
 ## open-questions
-- Build part 3 (till)? Skip the hub?
+- Merge POS 62? Skip the hub?
 - Connect to Mwakete was failing; owner paused it to 2 Jan 2027
 - Is `teremo` in the published firestore.rules? Not confirmed
