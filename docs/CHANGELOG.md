@@ -1,5 +1,9 @@
 # Changelog
 
+## 31 December 2026: an update runs the new files (app v79)
+- A till that updated within an hour of its last visit could store the files of the release before under the new version, and kept running the old code until the next release. Now an update always fetches every file from the site, and the site asks browsers to check (`Cache-Control: no-cache`; unchanged files are not downloaded again by the page).
+- This release also puts right the tills that are in that state. New browser suite `tests/e2e/update.e2e.js`.
+
 ## 31 December 2026: photos go online with Publish (app v78)
 - Photos added on the till reach the listing on mwakete.com. Before, they were sent under a name mwakete.com does not read ("No image data received").
 - The till keeps a sharper copy (1000 pixels) of a new photo until it is online. Photos from before go up small; choose them again for a sharp one.

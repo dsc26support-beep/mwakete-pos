@@ -1,4 +1,4 @@
-const CACHE = "mwakete-pos-shell-v78";
+const CACHE = "mwakete-pos-shell-v79";
 const FILES = [
   "./",
   "./index.html",
@@ -91,7 +91,11 @@ self.addEventListener("install", (e) =>
   e.waitUntil(
     caches
       .open(CACHE)
-      .then((c) => c.addAll(FILES))
+      // "reload": from the site, never from what the browser kept. Files of the release before would be stored here
+      // under the new version, and stay until the next one (tests/e2e/update.e2e.js).
+      .then((c) =>
+        c.addAll(FILES.map((f) => new Request(f, { cache: "reload" }))),
+      )
       .then(() => self.skipWaiting()),
   ),
 );
