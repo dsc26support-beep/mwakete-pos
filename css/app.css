@@ -215,6 +215,26 @@
 #supportPanel .row-actions{flex-wrap:wrap}
 #supportPanel a.button,.mail-choices a.button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 #diagText{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
+/* Mwakete store: the account, then one line for each action: what it does, its button, and below both what came of it. */
+.mw-account,.mw-list>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:14px 0}
+.mw-account{padding:0 0 14px}
+.mw-list{list-style:none;margin:0;padding:0}
+.mw-list>li{border-top:1px solid var(--line)}
+.mw-text p{margin:2px 0 0;font-size:13.5px;line-height:1.45}
+.mw-on>strong::before{content:"";display:inline-block;width:9px;height:9px;margin-right:8px;border-radius:50%;background:var(--green)}
+.mw-list .button{min-width:112px}
+.mw-said{grid-column:1/-1;margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:13.5px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line}
+.mw-said:empty{display:none}
+.mw-confirm{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.mw-more{border-top:1px solid var(--line);padding-top:12px;font-size:14px}
+.mw-more summary{color:var(--blue-ink);cursor:pointer;min-height:32px}
+.mw-list>li.hidden,.mw-confirm.hidden{display:none}
+@media(max-width:520px){.mw-account,.mw-list>li{grid-template-columns:minmax(0,1fr)}.mw-account .button,.mw-list .button{width:100%;margin-top:8px}}
+/* The code form: the explanation over the whole width, the button on the left under the fields. */
+#pairForm>.hint,#pairForm>.form-error{grid-column:1/-1}
+#pairForm>.button{grid-column:1}
+/* Connected but not linked: "Keep this till linked" below does it in one tap, so the code form steps aside. */
+.mw-connected #brandLinkBox:has(#pairBox:not(.hidden)){display:none}
 #mwReason.mw-problem{padding:10px 12px;border-radius:10px;background:#fdecec;color:#8a1c1c;font-weight:600}
 #syncDetail{overflow-wrap:anywhere}
 

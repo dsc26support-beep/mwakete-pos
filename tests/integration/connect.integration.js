@@ -429,7 +429,7 @@ const code = (tab) => {
     });
     let said = await publish();
     ok(/2 published/.test(said) && /2 photo\(s\) added/.test(said), "two products and their photos are online [" + said.slice(0, 60) + "]");
-    ok(/1 not published\. Not published: Mens Sandals: set its category/.test(said), "the one without a category is named, with the reason");
+    ok(/1 not published\.\s+Not published: Mens Sandals: set its category/.test(said), "the one without a category is named, with the reason");
     eq(photosOf("Sunday Shoes").length, 1, "the listing has the photo");
     const sizeOf = async (name) => width(sentPhotos.filter((x) => x.productId === listed(name).ProductId).pop().imageBase64);
     eq(await sizeOf("Sunday Shoes"), 1000, "sharp: 1000 pixels wide, not the 96 of the till");
@@ -481,6 +481,135 @@ const code = (tab) => {
     );
     ok(/1 already online/.test(said), "and they are not counted as online");
     for (const n of ["Beach Hat", "Old Sandals", "Sunday Shoes"]) state(n, "active");
+
+    console.log("The section stays tidy");
+    await openPanel();
+    for (const w of [1200, 360]) {
+      await page.setViewportSize({ width: w, height: 800 });
+      await page.waitForTimeout(150);
+      const look = await page.evaluate(() => {
+        const panel = document.getElementById("mwaketePanel");
+        const box = (id) => document.getElementById(id).getBoundingClientRect();
+        const buttons = [...panel.querySelectorAll("button")].filter((b) => b.checkVisibility());
+        const rows = [...panel.querySelectorAll(".mw-list > li")].filter((l) => l.checkVisibility()).map((l) => l.getBoundingClientRect());
+        return {
+          names: buttons.map((b) => b.textContent.trim()),
+          tight: rows.slice(1).some((r, i) => r.top < rows[i].bottom),
+          below: box("mwPublishStatus").top >= box("mwPublish").bottom,
+          wide: box("mwPublishStatus").width / box("mwPublishRow").width,
+          over: panel.scrollWidth > panel.clientWidth,
+        };
+      });
+      ok(new Set(look.names).size === look.names.length && !look.names.includes("Connect to Mwakete"), w + " px: every button once, no Connect while connected [" + look.names.join(", ") + "]");
+      ok(!look.tight && look.below && look.wide > 0.98 && !look.over, w + " px: the message has its own line under the button");
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
+
+    console.log("Archived on the till: mwakete.com too?");
+    page.removeAllListeners("dialog");
+    let dialogs = [];
+    let yes = true;
+    page.on("dialog", (d) => {
+      dialogs.push(d.type() + ": " + d.message());
+      if (/on mwakete\.com too\?/.test(d.message()) && !yes) d.dismiss();
+      else d.accept();
+    });
+    const online = (name) => listed(name).Status;
+    const shoppers = (name) =>
+      JSON.parse(box.doGet({ parameter: { action: "listProducts", storeSlug: "test" } }).s).products.some((p) => p.name === name);
+    const idOf = (name) => page.evaluate(async (n) => (await POSDB.all("products")).find((x) => x.name === n).id, name);
+    const settle = async (f) => {
+      for (let i = 0; i < 40 && !(await f()); i++) await page.waitForTimeout(100);
+    };
+    const setArchived = async (name, on) => {
+      dialogs = [];
+      await click('.tab[data-view="products"]');
+      const id = await idOf(name);
+      // An archived product is not in the usual list.
+      await page.evaluate(async ([i, o]) => {
+        const s = document.getElementById("prodFilterAvail");
+        s.value = o ? "" : "archived";
+        s.dispatchEvent(new Event("input", { bubbles: true }));
+        document.querySelector('[data-edit="' + i + '"]').click();
+        document.getElementById("productEditForm").elements.archived.checked = o;
+        document.getElementById("productEditForm").requestSubmit();
+      }, [id, on]);
+      await page.waitForFunction(() => document.getElementById("productEditPanel").classList.contains("hidden"));
+      await page.waitForTimeout(500);
+    };
+    const row = JSON.stringify(box.__sheets.Variants.objects().find((v) => v.ProductId === listed("Beach Hat").ProductId));
+
+    yes = false;
+    await setArchived("Beach Hat", true);
+    ok(dialogs.length === 1 && /Stop selling Beach Hat on mwakete\.com too\?/.test(dialogs[0]), "it asks, by name");
+    ok(online("Beach Hat") === "active" && shoppers("Beach Hat"), "Cancel: shoppers still see it");
+    await setArchived("Beach Hat", false);
+    eq(dialogs, [], "back on the till, and on sale online: nothing to say");
+
+    yes = true;
+    await setArchived("Beach Hat", true);
+    await settle(() => online("Beach Hat") === "archived");
+    ok(online("Beach Hat") === "archived" && !shoppers("Beach Hat"), "OK: archived online, shoppers no longer see it");
+    eq(JSON.stringify(box.__sheets.Variants.objects().find((v) => v.ProductId === listed("Beach Hat").ProductId)), row, "its price and stock online are untouched");
+    ok(online("Old Sandals") === "active" && online("Sunday Shoes") === "active", "and nothing else is archived");
+    await setArchived("Beach Hat", false);
+    await settle(() => dialogs.length);
+    ok(/Beach Hat is still archived on mwakete\.com.*Unarchive/.test(dialogs[0] || ""), "back on the till: it says that online it is still archived");
+
+    dialogs = [];
+    await setArchived("Mens Sandals", true);
+    eq(dialogs, [], "a product that is not online: no question");
+
+    // Two at once.
+    dialogs = [];
+    await page.evaluate(async () => {
+      const s = document.getElementById("prodFilterAvail");
+      s.value = "";
+      s.dispatchEvent(new Event("input", { bubbles: true }));
+      for (const p of await POSDB.all("products"))
+        if (["Old Sandals", "Sunday Shoes"].includes(p.name)) document.querySelector('[data-sel="' + p.id + '"]').click();
+      document.getElementById("bulkType").value = "archive";
+      document.getElementById("bulkApply").click();
+    });
+    await settle(() => online("Old Sandals") === "archived" && online("Sunday Shoes") === "archived");
+    ok(online("Old Sandals") === "archived" && online("Sunday Shoes") === "archived", "several at once: one question, both archived");
+    eq(dialogs.filter((a) => /these 2 products/.test(a)).length, 1, "with their number");
+
+    // Another kind of the same listing is still sold on this till.
+    dialogs = [];
+    state("Sunday Shoes", "active");
+    await page.evaluate(async (pid) => {
+      await POSDB.put("products", { id: "kind_s", name: "Shoes S", price: 5, stock: 1, mwaketeProductId: pid, mwaketeVariantId: "v_s" });
+      await POSDB.put("products", { id: "kind_l", name: "Shoes L", price: 5, stock: 1, mwaketeProductId: pid, mwaketeVariantId: "v_l" });
+      const all = await POSDB.all("products");
+      const s = all.find((p) => p.id === "kind_s");
+      await OnlineArchive.changed([s], [{ ...s, archived: true }]);
+      await POSDB.remove("products", "kind_s");
+      await POSDB.remove("products", "kind_l");
+    }, listed("Sunday Shoes").ProductId);
+    ok(!dialogs.length && online("Sunday Shoes") === "active", "another kind still sold here: the listing stays, no question");
+
+    // Removed for good.
+    dialogs = [];
+    state("Old Sandals", "active");
+    await setArchived("Old Sandals", false);
+    dialogs = [];
+    await page.evaluate((i) => {
+      const s = document.getElementById("prodFilterAvail");
+      s.value = "";
+      s.dispatchEvent(new Event("input", { bubbles: true }));
+      document.querySelector('[data-delete="' + i + '"]').click();
+    }, await idOf("Old Sandals"));
+    await settle(() => online("Old Sandals") === "archived");
+    ok(online("Old Sandals") === "archived" && dialogs.some((a) => /Stop selling Old Sandals/.test(a)), "removed from the till: it asks too");
+
+    // The till is not connected.
+    await click('.tab[data-view="setup"]').catch(() => {});
+    await click("#mwDisconnect");
+    await page.waitForTimeout(300);
+    state("Beach Hat", "active");
+    await setArchived("Beach Hat", true);
+    ok(/^alert: Beach Hat may still be for sale on mwakete\.com.*not connected/.test(dialogs[0] || "") && online("Beach Hat") === "active", "not connected: it says that shoppers can still order [" + (dialogs[0] || "") + "]");
 
     console.log("After a restart");
     await page.reload();

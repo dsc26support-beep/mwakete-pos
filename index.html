@@ -575,24 +575,46 @@
         <label class="check"><input id="mwAutoPublish" type="checkbox" checked> Put products I add on this till on my online store, where customers can see and order them</label>
         <p class="hint">The second one needs Connect to Mwakete below, a price and a category. Products you added earlier go online only when you press Publish.</p>
         <p id="mwAutoState" class="muted" role="status"></p>
-        <h3>Import or publish products</h3>
-        <p>Status: <strong id="mwStatus">Not connected</strong></p>
-        <p class="hint">Uses your cloud account to open your store on mwakete.com, so you can copy products in or out.</p>
+        <h3>Your store account</h3>
+        <div class="mw-account">
+          <div class="mw-text"><strong id="mwStatus">Not connected</strong><p id="mwReason" class="muted" role="status"></p></div>
+          <button id="mwConnect" class="button primary" type="button" disabled>Connect to Mwakete</button>
+          <button id="mwDisconnect" class="button secondary hidden" type="button" disabled>Disconnect</button>
+        </div>
         <ul id="mwNeeds" class="hint"></ul>
-        <div class="row-actions"><button id="mwConnect" class="button primary" type="button" disabled>Connect to Mwakete</button><button id="mwDisconnect" class="button secondary" type="button" disabled>Disconnect</button></div>
-        <p id="mwReason" class="muted" role="status"></p>
         <div id="mwTwoFA" class="row-actions hidden"><input id="mwCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Email code" aria-label="One-time code from your email"><button id="mwVerify" class="button primary" type="button">Verify code</button></div>
         <div id="mwNoCode" class="hint hidden">
           <p><strong>No code after a few minutes?</strong> Look in your spam folder first.</p>
           <p id="mwNoCodeAccount">Nothing there? The email of your Mwakete account may not be confirmed yet. Open <a class="page-link" href="https://mwakete.com/customer-login.html?tab=signup" target="_blank" rel="noopener">Create account on mwakete.com</a>, use the same email, choose a password and type the code you get there. This confirms your email. Your store is kept. Then tap Connect to Mwakete here again.</p>
           <p id="mwNoCodeStore">Nothing there? Tap Connect to Mwakete again for a new code.</p>
         </div>
-        <div id="mwSeedRow" class="row-actions hidden"><button id="mwSeed" class="button primary" type="button">Import my Mwakete products</button><span id="mwSeedStatus" class="muted" aria-live="polite"></span></div>
-        <div id="mwSeedConfirmRow" class="row-actions hidden"><button id="mwSeedConfirm" class="button primary" type="button">Import these products</button><button id="mwSeedCancel" class="button secondary" type="button">Cancel</button></div>
-        <div id="mwImportRow" class="row-actions hidden"><button id="mwImport" class="button secondary" type="button">Import my online catalogue</button><span id="mwImportStatus" class="muted" aria-live="polite"></span></div>
-        <div id="mwPublishRow" class="row-actions hidden"><button id="mwPublish" class="button secondary" type="button">Publish my products to Mwakete</button><span id="mwPublishStatus" class="muted" aria-live="polite"></span></div>
-        <div id="mwLinkRow" class="row-actions hidden"><button id="mwLinkTill" class="button primary" type="button">Keep this till linked</button><span class="muted">Shares stock on this till even after you sign out. No code or secret needed.</span></div>
-        <div id="mwSyncRow" class="row-actions hidden"><button id="mwSync" class="button primary" type="button">Sync now with Mwakete</button><span id="mwSyncStatus" class="muted" aria-live="polite"></span></div>
+        <ul class="mw-list">
+          <li id="mwPublishRow" class="hidden">
+            <div class="mw-text"><strong>Publish my products to Mwakete</strong><p class="muted">Puts the products and photos of this till on your online store.</p></div>
+            <button id="mwPublish" class="button secondary" type="button">Publish</button>
+            <p id="mwPublishStatus" class="mw-said" role="status"></p>
+          </li>
+          <li id="mwSeedRow" class="hidden">
+            <div class="mw-text"><strong>Import my Mwakete products</strong><p class="muted">Adds products from your online store to this till. You see the list first.</p></div>
+            <button id="mwSeed" class="button secondary" type="button">Import</button>
+            <p id="mwSeedStatus" class="mw-said" role="status"></p>
+            <div id="mwSeedConfirmRow" class="mw-confirm hidden"><button id="mwSeedConfirm" class="button primary" type="button">Import these products</button><button id="mwSeedCancel" class="button secondary" type="button">Cancel</button></div>
+          </li>
+          <li id="mwSyncRow" class="hidden">
+            <div class="mw-text"><strong>Check for changes</strong><p class="muted">This also happens by itself while the POS is open and online.</p></div>
+            <button id="mwSync" class="button secondary" type="button">Check now</button>
+            <p id="mwSyncStatus" class="mw-said" role="status"></p>
+          </li>
+          <li id="mwLinkRow" class="hidden">
+            <div class="mw-text"><strong>Keep this till linked</strong><p class="muted">Shares stock on this till even after you sign out. No code or secret needed.</p></div>
+            <button id="mwLinkTill" class="button secondary" type="button">Link this till</button>
+          </li>
+        </ul>
+        <details id="mwImportRow" class="mw-more hidden"><summary>An online product is missing here?</summary>
+          <p class="muted">Reads your whole online store again, also products without a barcode and ones you removed from this till.</p>
+          <button id="mwImport" class="button secondary" type="button">Get every online product</button>
+          <p id="mwImportStatus" class="mw-said" role="status"></p>
+        </details>
       </details>
       <details class="panel setup-sec" id="printerPanel">
         <summary><h2>Receipt printer</h2><span class="setup-status"></span></summary>
@@ -968,6 +990,7 @@
   <script src="./js/price-sheet-ui.js"></script>
   <script src="./js/invoices-ui.js"></script>
   <script src="./js/checkout-ui.js"></script>
+  <script src="./js/online-archive.js"></script>
   <script src="./js/catalogue-ui.js"></script>
   <script src="./js/txn-ui.js"></script>
   <script src="./js/delivery-ui.js"></script>
