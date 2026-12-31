@@ -1,5 +1,5 @@
 /* Wholesale invoices and credit accounts: till hooks and the Accounts screen. Logic lives in invoices.js (InvoiceCore).
- * For Counter and Retail every hook is a no-op. The ledger is NOT production-ready until authenticated sign-in exists.
+ * For Counter and Retail every hook is a no-op. The Google Sheets ledger is NOT production-ready: it has no verified sign-in. A cloud account has one.
  */
 const InvoiceUI = (() => {
   const I = InvoiceCore,
@@ -31,10 +31,20 @@ const InvoiceUI = (() => {
     if (typeof renderCart === "function") renderCart();
   }
 
+  /* Where these records go. The warning is only true for a till that sends them to the owner's own Google Sheet. */
+  async function renderWay() {
+    const cloud =
+      typeof FirebaseBackend !== "undefined" && FirebaseBackend.isSignedIn();
+    const url = (await POSDB.get("settings", "apiUrl"))?.value;
+    const sheet = !cloud && !!url && !GoogleBackend.isMarketplace(url);
+    $("ledgerWarn").classList.toggle("hidden", !sheet);
+    $("ledgerLocal").classList.toggle("hidden", cloud || sheet);
+  }
   async function render() {
     tier = await T.getTier(POSDB);
     syncPaymentOption();
     if (!on()) return;
+    await renderWay();
     const [customers, sales, payments, bal, refunds] = await Promise.all([
       POSDB.all("customers"),
       POSDB.all("sales"),
@@ -156,9 +166,11 @@ const InvoiceUI = (() => {
             I.money(o.limit) +
             "), over by " +
             I.money(o.by) +
-            ".\n\nThis uses the last confirmed balance" +
-            (known ? "" : " (never confirmed)") +
-            " plus items pending on this device, so it may be out of date.\n\nCreate the invoice anyway?",
+            ".\n\nThis uses " +
+            (known
+              ? "the last balance saved online, plus what is only on this till"
+              : "only what this till knows: nothing is saved online yet") +
+            ", so it may be out of date.\n\nCreate the invoice anyway?",
         )
       )
         return false;
@@ -217,7 +229,7 @@ const InvoiceUI = (() => {
       form.reset();
       await render();
       toast(
-        "Payment saved on this device. It is not confirmed until you sync.",
+        "Payment saved on this till. It goes online with the next sync.",
       );
     });
     document.addEventListener("click", async (e) => {
@@ -244,6 +256,6 @@ const InvoiceUI = (() => {
     });
     await render();
   }
-  return { init, render, decorateSale, textFor };
+  return { renderWay, init, render, decorateSale, textFor };
 })();
 window.InvoiceUI = InvoiceUI;

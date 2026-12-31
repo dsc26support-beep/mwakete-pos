@@ -374,15 +374,16 @@
     <section id="view-accounts" class="view hidden">
       <div class="panel">
         <div class="section-heading"><div><p class="eyebrow">WHOLESALE</p><h2>Accounts and invoices</h2></div></div>
-        <div class="notice warn"><strong>Credit ledger: not production-ready</strong><p>Your Apps Script has no verified sign-in yet. Do not use the ledger with real customer or payment data until authenticated Google sign-in is available. The ledger stays off until you set <code>LEDGER_ENABLED=true</code> in your Apps Script project properties.</p></div>
-        <div id="rejectedBox" class="notice hidden"><strong><span id="rejectedCount">0</span> record(s) rejected by your ledger</strong><p>They are kept on this device and are not synchronised. The reason is shown on each record. Fix the cause (for example, turn the ledger on), then retry.</p><button class="button secondary" type="button" data-retry-rejected>Retry rejected records</button></div>
+        <div id="ledgerWarn" class="notice warn hidden"><strong>Your Google Sheet is not safe for customer accounts</strong><p>This till sends its records to your own Google Sheet, which has no safe sign-in. Do not use it for real customers or payments. Sign in to a <strong>cloud account</strong> in Business setup instead. (The Google Sheet refuses invoices and payments until <code>LEDGER_ENABLED=true</code> is set in Apps Script.)</p></div>
+        <p id="ledgerLocal" class="hint hidden"><strong>These accounts are saved on this till only.</strong> Sign in to a cloud account in Business setup to save them online too.</p>
+        <div id="rejectedBox" class="notice hidden"><strong><span id="rejectedCount">0</span> record(s) refused online</strong><p>They are kept on this till only. The reason is shown on each record. Fix the cause (for example, turn the ledger on), then retry.</p><button class="button secondary" type="button" data-retry-rejected>Retry rejected records</button></div>
         <h3>Customer balances</h3>
-        <p class="hint">Balance = invoices on account minus payments received. <strong>Confirmed</strong> is the last balance your ledger returned; <strong>pending</strong> is what this device has recorded since. Both can be out of date while offline.</p>
+        <p class="hint">Balance = invoices on account minus payments received. <strong>Saved online</strong> is the last balance this till got from the internet. <strong>Only on this till</strong> is what it has recorded since. While offline, another till may know more.</p>
         <div id="accountList"></div>
       </div>
       <div class="panel">
         <p class="eyebrow">PAYMENTS</p><h2>Record a payment received</h2>
-        <p class="hint">Cash received against a trade customer's account. It reduces their balance. Not confirmed until you sync.</p>
+        <p class="hint">Cash received against a trade customer's account. It reduces their balance, and is saved online with the next sync.</p>
         <form id="paymentForm" class="settings-form">
           <label>Customer<select name="paymentCustomer" id="paymentCustomer" required><option value="">Choose customer…</option></select></label>
           <label>Amount received<input name="amount" type="number" min="0.01" step="0.01" required placeholder="0.00"></label>

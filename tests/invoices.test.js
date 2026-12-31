@@ -408,7 +408,7 @@ test("invoice text shows the tax invoice fields and the unconfirmed status", () 
   assert.match(t, /VAT 12\.5%\s+22\.50/);
   assert.match(t, /TOTAL AUD\s+422\.50/);
   assert.match(t, /ON ACCOUNT - 30 days/);
-  assert.match(t, /Pending: not yet confirmed/);
+  assert.match(t, /Status: Not saved online yet/);
   assert.ok(
     t
       .split("\n")
@@ -428,7 +428,7 @@ test("invoice text: paid cash, paid another way, rejected with reason", () => {
   };
   const a = I.buildInvoiceText(paid, {});
   assert.match(a, /Paid: Cash/);
-  assert.match(a, /Confirmed by your ledger/);
+  assert.match(a, /Status: Saved online/);
   const o = I.buildInvoiceText({ ...paid, paymentMethod: "other" }, {});
   assert.match(o, /Paid: Other/);
   const t = I.buildInvoiceText(
@@ -447,7 +447,7 @@ test("invoice text: paid cash, paid another way, rejected with reason", () => {
     { ...sale, syncStatus: "rejected", syncError: "Total does not match" },
     {},
   );
-  assert.match(r, /REJECTED/);
+  assert.match(r, /REFUSED online, kept on this till only/);
   assert.match(r, /Reason: Total does not match/);
 });
 test("HTML builders escape all text", () => {
@@ -475,7 +475,7 @@ test("HTML builders escape all text", () => {
   );
 });
 test("accountRow says when the confirmed balance is from, or that it was never confirmed", () => {
-  assert.match(I.accountRow({ name: "A" }, 0, 0, 100), /never confirmed/);
+  assert.match(I.accountRow({ name: "A" }, 0, 0, 100), /Nothing saved online yet/);
   assert.match(
     I.accountRow(
       { name: "A" },
@@ -484,7 +484,7 @@ test("accountRow says when the confirmed balance is from, or that it was never c
       100,
       new Date(2026, 10, 22, 9, 30).getTime(),
     ),
-    /as of 2026-11-22 09:30/,
+    /Saved online 10\.00 \(2026-11-22 09:30\)/,
   );
 });
 test("accountRow shows OVER LIMIT only when over", () => {
