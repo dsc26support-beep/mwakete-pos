@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-31 (a till that does not share stock says so)
+- Quick sale shows a message on a till that has products from mwakete.com and does not share its stock: "Sales here do not lower your online stock." With a button to the place where it is linked, and one to hide the message on this till. It comes back if the till was shared again and stops.
+- A till that was connected with "Connect to Mwakete" and cannot connect again by itself (a store with two-step sign-in, after a restart) says that its sales wait until you connect again.
+- Business setup shows it too, beside "Mwakete store". Shops without products from mwakete.com see nothing. No sale is blocked and no stock changes.
+
 ## 2026-12-31 (the older stock sync is gone)
 - The app no longer contains the older way to share stock, which sent whole counts and could overwrite a newer online count. It was only used while mwakete.com did not know the present way, which it does since 26 December 2026. Nothing changes on the screens.
 - A till that was still waiting to send a count the older way settles it correctly after the update.

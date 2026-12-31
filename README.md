@@ -77,7 +77,7 @@ Run everything with these (each prints its own pass/fail count):
 | Browser suites (19: tiers, wholesale, invoices, refunds, register, stock, trade, CSV, resilience, backup, checkout, catalogue, transactions, delivery, analytics, security, scan, PWA, onboarding) | `NODE_PATH=$(npm root -g) npm run test:e2e` | Playwright + Chromium |
 | Firestore rules, emulator (78: `businesses/**`, staff roles, and the Phase A `stores/**` model) | `cd tests/rules && npm install && npm test` | Java 25+ for `firebase-tools@latest`; on an older JDK pin an older CLI, e.g. `npx firebase-tools@13.35.1 emulators:exec --only firestore --project demo-mwakete-pos "node --test *.test.js"` (verified on Java 21) |
 | Cloud flows, owner + cashier, emulators | `NODE_PATH=$(npm root -g) npx -y firebase-tools@latest emulators:exec --only auth,firestore --project mwakete-pos "node tests/e2e/firebase-cloud.e2e.js"` | Playwright, Java 11+ |
-| Connection to mwakete.com (50 checks) and a read-only check of the live stores | `npm run test:connection`, `npm run check:stores` | Playwright and a copy of `simple-kiri-shop`; see `docs/INTEGRATION_TEST.md` |
+| Connection to mwakete.com (56 checks) and a read-only check of the live stores | `npm run test:connection`, `npm run check:stores` | Playwright and a copy of `simple-kiri-shop`; see `docs/INTEGRATION_TEST.md` |
 | Accessibility scan (axe, WCAG 2.1 A/AA, every screen and business type, plus keyboard checks on dialogs) | `cd tests/a11y && npm install && NODE_PATH=$(npm root -g) node a11y.e2e.js` | Playwright |
 
 Automated accessibility checks catch only part of what matters. A person using a screen reader, large text and the keyboard alone should still try each screen before a shop depends on it.

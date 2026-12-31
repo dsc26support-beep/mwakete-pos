@@ -118,6 +118,21 @@ const StockLinkCore = (() => {
     );
   }
 
+  /* Should this till say that its sales do not reach the online stock? Only a till with products from mwakete.com.
+   *   "off"     it is neither linked nor connected
+   *   "paused"  it was connected and is not any more (a store with two-step sign-in cannot reconnect by itself)
+   *   ""        nothing to say */
+  function alone({ products, sharing, pushing, wanted, online, waited }) {
+    if (sharing || pushing) return "";
+    const theirs = (products || []).some(
+      (p) =>
+        p && !p.archived && (p.mwaketeProductId || /^mw_/.test(String(p.id))),
+    );
+    if (!theirs) return "";
+    if (!wanted) return "off";
+    return online && waited > 60000 ? "paused" : "";
+  }
+
   /* Which POS product stands for which online variety.
    * Returns { pairs: [[posId, listing]], creates: [listing], archives: [posId] }.
    * all = also create products this till does not have yet. */
@@ -209,6 +224,7 @@ const StockLinkCore = (() => {
     settle,
     replaced,
     unsettled,
+    alone,
     match,
     newOnes,
     plain,
@@ -315,6 +331,34 @@ const StockLink = (() => {
       list.slice(0, 20).map(replacedText).join(". ") +
       (list.length > 20 ? ". And " + (list.length - 20) + " more" : "") +
       ".";
+  }
+
+  const ALONE = {
+    off: "This till does not share stock with mwakete.com. Sales here do not lower your online stock.",
+    paused:
+      "This till is no longer connected to mwakete.com. Sales here lower your online stock only after you connect again.",
+  };
+  const since = Date.now();
+  /* "off", "paused" or "": see StockLinkCore.alone. */
+  const isAlone = async () =>
+    StockLinkCore.alone({
+      products: typeof products === "undefined" ? [] : products, // the list of app.js
+      sharing: !!(await source()),
+      pushing: !!((await val("mwaketeHubPush")) && (await val("apiUrl"))),
+      wanted: ls("mwaketeAutoConnect") === "1", // set by mwakete-ui.js
+      online: navigator.onLine !== false,
+      waited: Date.now() - since,
+    });
+  async function renderAlone() {
+    const box = $("stockAlone");
+    if (!box) return;
+    const why = await isAlone();
+    // Shared again: the next time it stops, it is said again.
+    if ((await source()) && (await val("stockAloneHidden")))
+      await POSDB.remove("settings", "stockAloneHidden");
+    const show = !!why && !(await val("stockAloneHidden"));
+    if (show) $("stockAloneText").textContent = ALONE[why];
+    box.classList.toggle("hidden", !show);
   }
 
   /* How this till proves who it is: the saved link, else the store account it is connected to. */
@@ -553,6 +597,7 @@ const StockLink = (() => {
 
   async function render() {
     await renderReplaced();
+    await renderAlone();
     const box = $("stockLinkOn");
     if (!box) return;
     const on = !!(await val("stockLink"));
@@ -629,6 +674,11 @@ const StockLink = (() => {
       $("stockLinkOn").addEventListener("change", onToggle);
       $("stockLinkImport").addEventListener("click", onImport);
     }
+    if ($("stockAloneHide"))
+      $("stockAloneHide").addEventListener("click", async () => {
+        await POSDB.put("settings", { key: "stockAloneHidden", value: true });
+        await renderAlone();
+      });
     if ($("stockReplacedOk"))
       $("stockReplacedOk").addEventListener("click", async () => {
         await POSDB.remove("settings", "mwaketeStockReplaced");
@@ -658,6 +708,7 @@ const StockLink = (() => {
     clashText,
     cloudFirst,
     lookAgain,
+    isAlone,
   };
 })();
 if (typeof window !== "undefined") window.StockLink = StockLink;

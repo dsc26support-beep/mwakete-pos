@@ -97,6 +97,20 @@ test("more sold than there was: both stop at zero, and a restock counts from the
   assert.deepEqual([a.p.stock, s.stock], [6, 6]);
 });
 
+test("a till that does not share stock is told, and nobody else", () => {
+  const mw = [{ id: "mw_p1" }];
+  const say = (o) => C.alone({ products: mw, online: true, waited: 1e6, ...o });
+  assert.equal(say({}), "off");
+  assert.equal(say({ products: [{ id: "a", mwaketeProductId: "p1" }] }), "off");
+  assert.equal(say({ products: [{ id: "a" }] }), "", "no products from online");
+  assert.equal(say({ products: [{ id: "mw_p1", archived: true }] }), "");
+  assert.equal(say({ sharing: true }), "");
+  assert.equal(say({ pushing: true }), "", "it sends its sales the other way");
+  assert.equal(say({ wanted: true }), "paused", "it was connected before");
+  assert.equal(say({ wanted: true, waited: 5000 }), "", "still connecting");
+  assert.equal(say({ wanted: true, online: false }), "", "only no internet");
+});
+
 test("the app never sends a whole stock count to the store", () => {
   const dir = path.join(__dirname, "../js");
   for (const f of fs.readdirSync(dir, { recursive: true }))

@@ -281,9 +281,29 @@ const status = (id) =>
       eq(online(), want, what);
     };
 
+    // The message on Quick sale about a till that does not share stock.
+    const alone = async () =>
+      (await page.locator("#stockAlone").getAttribute("class")).includes(
+        "hidden",
+      )
+        ? ""
+        : page.locator("#stockAloneText").innerText();
+    const saysAlone = async (want, what) => {
+      let got;
+      await page.evaluate(() => window.dispatchEvent(new Event("online")));
+      for (let i = 0; i < 30; i++) {
+        got = want.test(await alone());
+        if (got) break;
+        await page.waitForTimeout(200);
+      }
+      ok(got, what);
+    };
+    const NOT_SHARED = /does not share stock with mwakete\.com/;
+
     console.log("Link the till with a code");
     await page.goto("http://localhost:" + server.address().port + "/");
     await page.waitForTimeout(600);
+    eq(await alone(), "", "a till without online products: no message");
     const made = seller("createPosTillCode");
     ok(made.ok, "the seller gets a code");
     await page.click('.tab[data-view="setup"]');
@@ -294,6 +314,7 @@ const status = (id) =>
     ok(!post({ action: "pairPosTill", code: made.code }).ok, "it works once");
     await sale();
     await shows("10 in stock", "the online product and its stock arrive");
+    eq(await alone(), "", "linked: no message");
 
     console.log("A: a sale on the till");
     await sell(2);
@@ -523,6 +544,12 @@ const status = (id) =>
     await sellOne();
     await page.waitForTimeout(1500);
     eq(online(), [7, 0], "not linked: online does not hear of the sale");
+    await saysAlone(NOT_SHARED, "and Quick sale says so");
+    await click("#stockAloneHide");
+    await saysAlone(/^$/, "the message can be hidden");
+    await page.reload();
+    await page.waitForTimeout(1500);
+    await saysAlone(/^$/, "and stays hidden after a restart");
     const o5 = order();
     seller("updateOrderStatus", { orderId: o5.orderId, status: "Fulfilled" });
     await type('#pairForm [name="code"]', seller("createPosTillCode").code);
@@ -533,6 +560,11 @@ const status = (id) =>
     ok(
       (await told.getAttribute("class")).includes("hidden"),
       "nothing was replaced, so nothing is said",
+    );
+    await click("#stockLinkOn");
+    await saysAlone(
+      NOT_SHARED,
+      "linked, then Share stock switched off: it is said again",
     );
 
     eq(errors, [], "no errors on the page");
