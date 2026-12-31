@@ -5,14 +5,14 @@ generated: 2026-12-31 ~00:25 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
-1. docs/ONLINE_ORDERS_PLAN.md (merged, POS 61) = item 4, buyer contact. Owner chose A1 (first name, phone after a tap) and B1 (owner per till, off by default). Part 1 Privacy Policy: merged (marketplace 295). Part 2 backend: marketplace PR 296 (draft): posOpenOrders (till key, payload '{"type":"orders"}', codes orders_off / not_enabled / rate_limited / stale_timestamp), setPosTillOrders, switch in POS & Integrations. Needs: owner merges, deploy, getVersion = orders1-2026-12-31. Then part 3 till (memory only, hidden while locked, ask on open or when held changes; bump cache to v69), part 4 guides. Stock plan is done (rule: docs/MWAKETE_INTEGRATION.md, CLAUDE.md item 11).
+1. docs/ONLINE_ORDERS_PLAN.md (merged, POS 61) = item 4, buyer contact. Owner chose A1 (first name, phone after a tap) and B1 (owner per till, off by default). Part 1 Privacy Policy: merged (marketplace 295). Part 2 backend: LIVE since 31 Dec (marketplace 296): posOpenOrders (till key, payload '{"type":"orders"}', codes orders_off / not_enabled / rate_limited / stale_timestamp), setPosTillOrders, switch in POS & Integrations. Next, on the owner's word: part 3 till (memory only, hidden while locked, ask on open or when held changes; bump cache to v69), part 4 guides. Stock plan is done (rule: docs/MWAKETE_INTEGRATION.md, CLAUDE.md item 11).
 2. Before the central stores pilot is switched on for a linked shop: test both at once (its stock number must stay a copy). No such test yet.
 3. After that, ask first: D3 per-store POS_HUB, item 5 (faster sync), D6 (outbox off). Confirm each with owner first.
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 
 ## state
-- live: POS v68 (checked on the site); marketplace backend aud1-2026-12-30 (script version 119)
-- merged: POS 52, 54-61; marketplace 288, 293, 294, 295. Closed: POS 51 (52 replaced it)
+- live: POS v68 (checked on the site); marketplace backend orders1-2026-12-31
+- merged: POS 52, 54-61; marketplace 288, 293, 294, 295, 296. Closed: POS 51 (52 replaced it)
 - not live: firestore.rules changes (owner publishes by hand; stores pilot OFF, no rush)
 - open, not from this session: POS 53 (Edit button size), 33, 34, 38, 40
 
@@ -42,6 +42,6 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Bash hook: max 10 separators, 500 chars: use script files. Each release: bump cache in service-worker.js + tests/mwakete-push.frontend.test.js.
 
 ## open-questions
-- Merge marketplace 296 and deploy? Skip the hub?
+- Build part 3 (till)? Skip the hub?
 - Connect to Mwakete was failing; owner paused it to 2 Jan 2027
 - Is `teremo` in the published firestore.rules? Not confirmed

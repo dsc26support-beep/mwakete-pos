@@ -1,6 +1,6 @@
 # Plan: online orders on the till, with buyer contact
 
-Status: **the owner chose A1 and B1 on 31 December 2026: first name, and phone after a tap; off until the owner switches it on for a till.** Step 1 (Privacy Policy) is merged, simple-kiri-shop PR 295. Step 2 (backend and switch) is built, simple-kiri-shop PR 296, not merged or deployed yet. Steps 3 and 4 are not built. Written 31 December 2026, from the code of both repos.
+Status: **the owner chose A1 and B1 on 31 December 2026: first name, and phone after a tap; off until the owner switches it on for a till.** Step 1 (Privacy Policy) is merged, simple-kiri-shop PR 295. Step 2 (backend and switch) is merged and live (simple-kiri-shop PR 296, `orders1-2026-12-31`). Steps 3 and 4 are not built. Written 31 December 2026, from the code of both repos.
 Goal: staff at the counter see which online orders are waiting, can prepare them, and can reach the buyer.
 
 ## How it is today
