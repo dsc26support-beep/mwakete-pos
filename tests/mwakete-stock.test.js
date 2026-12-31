@@ -1,6 +1,5 @@
-/* Stock shared between the POS and the online store (mergeStock), and what
- * Publish may do. A small fake store applies the same rules as the real one:
- * absolute counts, orders lowering stock, an update without varieties removing them. */
+/* What Publish may do, what an online listing changes on a POS product, and the hub push next to the account sync.
+ * Shared stock itself: tests/stock-link.test.js. */
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -17,148 +16,13 @@ const listing = (stockQty, over) =>
     ...over,
   });
 
-/* One device and one store, driven the way mwakete-ui.js runSync does it. */
-function world(start) {
-  const w = { online: start, pos: M.posImportRecord(listing(start), null) };
-  // answer: "ok" | "lost" (applied, reply lost) | "dropped" (never arrived)
-  w.sync = (answer = "ok") => {
-    const r = M.mergeStock(w.pos, listing(w.online));
-    if (r.record) w.pos = r.record;
-    if (r.push === null) return;
-    if (answer !== "dropped") w.online = r.push;
-    if (answer === "ok") {
-      w.pos = { ...w.pos, mwaketeStockBase: r.push };
-      delete w.pos.mwaketeStockPending;
-    }
-  };
-  w.shopSells = (n) =>
-    (w.pos = { ...w.pos, stock: Math.max(0, w.pos.stock - n) });
-  w.onlineSells = (n) => (w.online = Math.max(0, w.online - n));
-  w.both = () => [w.pos.stock, w.online];
-  return w;
-}
-
-test("an online order lowers the POS count and is not undone", () => {
-  const w = world(10);
-  w.onlineSells(3);
-  w.sync();
-  assert.deepEqual(w.both(), [7, 7]);
-  w.sync();
-  assert.deepEqual(w.both(), [7, 7], "and only once");
-});
-
-test("a shop sale lowers the online count", () => {
-  const w = world(10);
-  w.shopSells(2);
-  w.sync();
-  assert.deepEqual(w.both(), [8, 8]);
-});
-
-test("sales on both sides between two syncs both count", () => {
-  const w = world(10);
-  w.shopSells(2);
-  w.onlineSells(3);
-  w.sync();
-  assert.deepEqual(w.both(), [5, 5]);
-});
-
-test("a cancelled online order or an online restock raises the POS count", () => {
-  const w = world(10);
-  w.online += 4;
-  w.sync();
-  assert.deepEqual(w.both(), [14, 14]);
-});
-
-for (const answer of ["lost", "dropped"]) {
-  test(`a count whose reply is ${answer} is never applied twice`, () => {
-    const w = world(10);
-    w.shopSells(2);
-    w.sync(answer);
-    w.sync();
-    assert.deepEqual(w.both(), [8, 8]);
-  });
-  test(`a restock whose reply is ${answer}`, () => {
-    const w = world(10);
-    w.pos = { ...w.pos, stock: 30 };
-    w.sync(answer);
-    w.sync();
-    assert.deepEqual(w.both(), [30, 30]);
-  });
-  test(`${answer} reply, then another shop sale before the next sync`, () => {
-    const w = world(10);
-    w.shopSells(2);
-    w.sync(answer);
-    w.shopSells(1);
-    w.sync();
-    assert.deepEqual(w.both(), [7, 7]);
-  });
-}
-
-test("more sold than there was: both stop at zero", () => {
-  const w = world(5);
-  w.shopSells(4);
-  w.onlineSells(3);
-  w.sync();
-  assert.deepEqual(w.both(), [0, 0]);
-});
-
-test("two tills on one store add up instead of overwriting each other", () => {
-  const a = world(10);
-  const b = world(10);
-  a.shopSells(2);
-  a.sync();
-  b.online = a.online;
-  b.shopSells(1);
-  b.sync();
-  a.online = b.online;
-  a.sync();
-  assert.deepEqual([a.pos.stock, b.pos.stock, b.online], [7, 7, 7]);
-});
-
-test("a product linked before this version: the POS count wins once, then merges", () => {
-  const w = world(10);
-  delete w.pos.mwaketeStockBase;
-  w.pos.stock = 6;
-  w.sync();
-  assert.deepEqual(w.both(), [6, 6]);
-  w.onlineSells(1);
-  w.sync();
-  assert.deepEqual(w.both(), [5, 5]);
-});
-
-test("a listing the seller switched to unlimited never empties the POS", () => {
-  const w = world(10);
-  const r = M.mergeStock(w.pos, listing(""));
-  assert.equal(r.record, null);
-  assert.equal(r.push, null);
-});
-
-test("part units in the POS are sent as whole units, without a push every sync", () => {
-  const w = world(10);
-  w.pos.stock = 7.5;
-  w.sync();
-  assert.deepEqual(w.both(), [7.5, 7]);
-  assert.equal(M.mergeStock(w.pos, listing(7)).record, null);
-});
-
-test("a listing without a price is reported, and never sets the POS price to 0", () => {
-  const pos = M.posImportRecord(listing(10), null);
-  const plan = M.reconcileSync([pos], [listing(0, { variants: [] })]);
-  assert.deepEqual(plan.needsRepublish, ["Soap"]);
-  assert.equal(plan.catalogueUpdates.length, 0);
-  assert.equal(plan.stockMerges.length, 0);
-});
-
 test("the shop's own category wording and photo are not rewritten every sync", () => {
   const pos = {
     ...M.posImportRecord(listing(10), null),
     category: "Household",
     image: "data:image/png;base64,A",
   };
-  assert.equal(
-    M.reconcileSync([pos], [listing(10)]).catalogueUpdates.length,
-    0,
-  );
+  assert.equal(M.catalogueDiffers(pos, listing(10)), false);
 });
 
 test("publishStep: only creates or repairs, never touches a healthy listing", () => {
@@ -298,10 +162,10 @@ test("a photo on the device is kept until the seller changes it online", () => {
   const own = "data:image/png;base64,A";
   const pic = (url) => listing(10, { imageUrl: url });
   let pos = { ...M.posImportRecord(listing(10), null), image: own };
-  pos = M.reconcileSync([pos], [pic("https://res.cloudinary.com/a.jpg")]).catalogueUpdates[0];
+  pos = M.posImportRecord(pic("https://res.cloudinary.com/a.jpg"), pos);
   assert.equal(pos.image, own);
-  assert.equal(M.reconcileSync([pos], [pic("https://res.cloudinary.com/a.jpg")]).catalogueUpdates.length, 0);
-  pos = M.reconcileSync([pos], [pic("https://res.cloudinary.com/b.jpg")]).catalogueUpdates[0];
+  assert.equal(M.catalogueDiffers(pos, pic("https://res.cloudinary.com/a.jpg")), false);
+  pos = M.posImportRecord(pic("https://res.cloudinary.com/b.jpg"), pos);
   assert.equal(pos.image, "https://res.cloudinary.com/b.jpg");
 });
 

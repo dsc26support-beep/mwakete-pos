@@ -2,6 +2,8 @@
  * sales on several tills and online, with answers lost on the way. */
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const C = require("../js/stock-link.js");
 const M = require("../js/integrations/mwakete.js");
 const P = require("../js/printer.js");
@@ -71,6 +73,39 @@ test("a sale made while waiting for the answer is kept and sent next", () => {
   assert.equal(s.stock, 9);
   a.round();
   assert.deepEqual([a.p.stock, s.stock], [7, 7]);
+});
+
+test("an online restock or a cancelled order raises the till's count", () => {
+  const s = store(10);
+  const a = till(s);
+  a.sell(1);
+  s.stock += 4;
+  a.round();
+  assert.deepEqual([a.p.stock, s.stock], [13, 13]);
+});
+
+test("more sold than there was: both stop at zero, and a restock counts from there", () => {
+  const s = store(5);
+  const a = till(s);
+  a.sell(4);
+  s.stock -= 3;
+  a.round();
+  a.round();
+  assert.deepEqual([a.p.stock, s.stock], [0, 0]);
+  s.stock += 6;
+  a.round();
+  assert.deepEqual([a.p.stock, s.stock], [6, 6]);
+});
+
+test("the app never sends a whole stock count to the store", () => {
+  const dir = path.join(__dirname, "../js");
+  for (const f of fs.readdirSync(dir, { recursive: true }))
+    if (f.endsWith(".js"))
+      assert.doesNotMatch(
+        fs.readFileSync(path.join(dir, f), "utf8"),
+        /["'`]adjustStock["'`]/,
+        f,
+      );
 });
 
 test("random days: every till ends on the true count, whatever gets lost", () => {

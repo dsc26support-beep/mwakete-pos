@@ -66,7 +66,7 @@ const StockLinkCore = (() => {
       mwaketeProductId: m.mwaketeProductId,
       mwaketeVariantId: m.mwaketeVariantId,
     };
-    const pending = p.mwaketeStockPending; // left by the earlier absolute-count sync (MwaketeIntegration.mergeStock)
+    const pending = p.mwaketeStockPending; // left by an app before v67, which sent whole counts
     delete next.mwaketeSend;
     delete next.mwaketeStockPending;
     delete next.mwaketeStockAdopt; // from an earlier version
@@ -221,7 +221,6 @@ const StockLink = (() => {
   const SOON_MS = 600; // after a sale or stock change here
   const TIMEOUT_MS = 25000;
   const FLAG = "mwaketeStockLink"; // this device shares stock through the link (read by mwakete-push.js)
-  const NEW = "mwaketeStockShared"; // the store supports this; never go back to the old sync
   const $ = (id) => document.getElementById(id);
   const val = async (k) => (await POSDB.get("settings", k))?.value;
   const ls = (k, v) => {
@@ -374,13 +373,10 @@ const StockLink = (() => {
     }
     if (!res || res.ok !== true) {
       const old = /^Unknown action/.test((res && res.error) || "");
-      throw Object.assign(
-        new Error(
-          old
-            ? "mwakete.com needs its update before stock can be shared this way."
-            : BrandSyncCore.errorText(res, !!(src.link && src.link.key)),
-        ),
-        { unsupported: old },
+      throw new Error(
+        old
+          ? "mwakete.com needs its update before stock can be shared this way."
+          : BrandSyncCore.errorText(res, !!(src.link && src.link.key)),
       );
     }
     return res;
@@ -408,7 +404,6 @@ const StockLink = (() => {
         });
     }
     const res = await ask(src, changes);
-    ls(NEW, "1");
     const fresh = !res.unchanged;
     if (fresh) cache = { key: src.key, rev: res.rev, items: res.items || [] };
     const out = { added: 0, changed: 0, missing: [] };
@@ -663,7 +658,6 @@ const StockLink = (() => {
     clashText,
     cloudFirst,
     lookAgain,
-    everSupported: () => ls(NEW) === "1",
   };
 })();
 if (typeof window !== "undefined") window.StockLink = StockLink;

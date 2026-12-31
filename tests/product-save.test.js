@@ -48,7 +48,7 @@ test("no screen writes a whole product over a saved one", () => {
     "csv-ui.js": 1,
     "stock-link.js": 1,
     "sync.js": 1,
-    "integrations/mwakete-ui.js": 2,
+    "integrations/mwakete-ui.js": 1,
   };
   const found = {};
   for (const f of fs.readdirSync(dir, { recursive: true })) {

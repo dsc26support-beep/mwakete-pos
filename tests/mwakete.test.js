@@ -194,53 +194,15 @@ test("marketplaceToPosProduct: multi-variant sums stock and carries no single va
   assert.equal(p.variantCount, 2);
 });
 
-test("reconcileSync: pushes POS stock up and pulls marketplace catalogue down (linked single-variant)", () => {
-  const pos = [
-    { id: "mw_p1", mwaketeProductId: "p1", mwaketeVariantId: "v1", mwaketeVariantCount: 1, name: "Rice", price: 5, stock: 2, category: "Food", image: "https://img/r.jpg" },
-    { id: "local1", name: "Local only" }, // unlinked -> ignored
-  ];
-  const mp = [
-    M.marketplaceToPosProduct({ productId: "p1", name: "Rice 2kg", category: "Food", imageUrl: "https://img/r.jpg", variants: [{ variantId: "v1", price: 6, stockQty: 9 }] }),
-  ];
-  const plan = M.reconcileSync(pos, mp);
-  assert.equal(plan.stockPushes.length, 1); // POS stock 2 != marketplace 9 -> push up
-  assert.equal(plan.stockPushes[0].variantId, "v1");
-  assert.equal(plan.stockPushes[0].stock, 2);
-  assert.equal(plan.catalogueUpdates.length, 1); // name/price changed online -> pull down
-  assert.equal(plan.catalogueUpdates[0].name, "Rice 2kg");
-  assert.equal(plan.catalogueUpdates[0].price, 6);
-  assert.equal(plan.catalogueUpdates[0].stock, 2); // POS stock preserved on the pulled record
-  assert.equal(plan.multiVariantStockSkipped.length, 0);
-});
-
-test("reconcileSync: nothing to do when both sides already match", () => {
-  const mp = [M.marketplaceToPosProduct({ productId: "p1", name: "Rice", category: "Food", imageUrl: "https://img/r.jpg", variants: [{ variantId: "v1", price: 5, stockQty: 2 }] })];
-  const pos = [{ id: "mw_p1", mwaketeProductId: "p1", mwaketeVariantId: "v1", mwaketeVariantCount: 1, name: "Rice", price: 5, stock: 2, category: "Food", image: "https://img/r.jpg" }];
-  const plan = M.reconcileSync(pos, mp);
-  assert.equal(plan.stockPushes.length, 0);
-  assert.equal(plan.catalogueUpdates.length, 0);
-});
-
-test("reconcileSync: multi-variety products sync catalogue down but never push stock (E-3)", () => {
-  const mp = [M.marketplaceToPosProduct({ productId: "p2", name: "Shirt (new)", variants: [{ variantId: "a", price: 20, stockQty: 3 }, { variantId: "b", price: 22, stockQty: 4 }] })];
-  const pos = [{ id: "mw_p2", mwaketeProductId: "p2", mwaketeVariantCount: 2, name: "Shirt", price: 20, stock: 99 }];
-  const plan = M.reconcileSync(pos, mp);
-  assert.equal(plan.stockPushes.length, 0); // one POS count can't be split across varieties
-  assert.equal(plan.multiVariantStockSkipped.length, 1);
-  assert.equal(plan.catalogueUpdates.length, 1); // but the renamed listing IS pulled down
-  assert.equal(plan.catalogueUpdates[0].name, "Shirt (new)");
-});
-
-test("setVariantStock: posts adjustStock with an absolute count under reason count", async () => {
-  const h = harness({ adjustStock: { ok: true } });
-  await M.setVariantStock("ot1", "v1", 5, opts(h));
-  const b = h.calls[0].body;
-  assert.equal(b.action, "adjustStock");
-  assert.equal(b.token, "ot1");
-  assert.equal(b.variantId, "v1");
-  assert.equal(b.reason, "count");
-  assert.equal(b.newCount, 5);
-  assert.ok(b.requestId); // idempotency key present
+test("an online change of name or price comes down, and the POS stock stays", () => {
+  const pos = { id: "mw_p1", mwaketeProductId: "p1", mwaketeVariantId: "v1", name: "Rice", price: 5, stock: 2, category: "Food", image: "https://img/r.jpg", costPrice: 3 };
+  const online = (over, v) =>
+    M.marketplaceToPosProduct({ productId: "p1", name: "Rice", category: "Food", imageUrl: "https://img/r.jpg", variants: [{ variantId: "v1", price: 5, stockQty: 9, ...v }], ...over });
+  assert.equal(M.catalogueDiffers(pos, online()), false); // stock alone is no catalogue change
+  const m = online({ name: "Rice 2kg" }, { price: 6 });
+  assert.equal(M.catalogueDiffers(pos, m), true);
+  const next = M.posImportRecord(m, pos);
+  assert.deepEqual([next.name, next.price, next.stock, next.costPrice], ["Rice 2kg", 6, 2, 3]);
 });
 
 test("createProduct: maps POS fields, threads the owner token, returns the new id", async () => {

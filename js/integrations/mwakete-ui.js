@@ -277,58 +277,12 @@ const MwaketeUI = (() => {
     };
     note("Fetching your online catalogue…");
     try {
-      try {
-        const r = await StockLink.round({ all: true });
-        if (r) {
-          note(
-            r.added +
-              " added, " +
-              r.changed +
-              " updated. Open Products to see them.",
-          );
-          toast("Catalogue imported: " + r.added + " added.");
-          return;
-        }
-      } catch (e) {
-        if (!e.unsupported || StockLink.everSupported()) throw e;
-      }
-      const items = await MwaketeIntegration.listOwnerProducts(
-        ownerSession.ownerToken,
+      const r = await StockLink.round({ all: true });
+      if (!r) throw new Error("Connect to Mwakete again, then import.");
+      note(
+        r.added + " added, " + r.changed + " updated. Open Products to see them.",
       );
-      const existing = await POSDB.all("products");
-      const byMw = new Map();
-      existing.forEach((p) => {
-        if (p && p.mwaketeProductId) byMw.set(String(p.mwaketeProductId), p);
-      });
-      let added = 0;
-      let updated = 0;
-      for (const it of items) {
-        if (!it.mwaketeProductId) continue; // every listing has one; skip anything odd
-        const prev = byMw.get(String(it.mwaketeProductId)) || null;
-        const rec = MwaketeIntegration.posImportRecord(it, prev);
-        if (prev) await POSDB.saveProduct(prev, rec);
-        else await POSDB.put("products", rec);
-        prev ? updated++ : added++;
-      }
-      if (typeof refreshProducts === "function") await refreshProducts();
-      const summary =
-        items.length === 0
-          ? "Your online store has no products to import yet."
-          : added +
-            " added, " +
-            updated +
-            " updated. Open Products to see them.";
-      note(summary);
-      toast(
-        "Catalogue imported: " + added + " added, " + updated + " updated.",
-      );
-      if (window.CatalogueUI && typeof CatalogueUI.render === "function") {
-        try {
-          CatalogueUI.render();
-        } catch (e) {
-          /* the Products screen re-renders itself when next opened */
-        }
-      }
+      toast("Catalogue imported: " + r.added + " added.");
     } catch (e) {
       note(
         (e && e.message) ||
@@ -556,10 +510,8 @@ const MwaketeUI = (() => {
       );
   }
 
-  // Milestone E-1: a manual reconcile. Pull marketplace catalogue changes DOWN
-  // first (so POS name/price match online), then merge stock both ways: what
-  // sold online comes off the POS count, what sold in the shop comes off the
-  // online count (mergeStock). Multi-variant products are reported, not touched.
+  // Milestone E-1: names, prices and photos come from mwakete.com, and stock is
+  // shared as changes (js/stock-link.js).
   // One reconcile pass. `silent` (automatic runs) updates only the status line;
   // a loud run (the button) also toasts and disables the button. The `syncing`
   // guard means overlapping triggers never double-run.
@@ -574,119 +526,22 @@ const MwaketeUI = (() => {
     if (!silent) $("mwSync").disabled = true;
     note(silent ? "Checking Mwakete\u2026" : "Syncing with Mwakete\u2026");
     try {
-      try {
-        const r = await StockLink.round();
-        if (r) {
-          note(
-            "In step with Mwakete. " +
-              r.changed +
-              " product(s) updated here." +
-              (r.missing.length
-                ? " " +
-                  r.missing.length +
-                  " not for sale online, or online without a price (press Publish to repair): " +
-                  r.missing.slice(0, 3).join(", ") +
-                  "."
-                : "") +
-              StockLink.clashText(),
-          );
-          if (!silent) toast("Synced with Mwakete.");
-          return;
-        }
-      } catch (e) {
-        // The older way below only until the store has been updated once.
-        if (!e.unsupported || StockLink.everSupported()) throw e;
-      }
-      const marketplaceItems = await MwaketeIntegration.listOwnerProducts(
-        ownerSession.ownerToken,
+      const r = await StockLink.round();
+      if (!r) throw new Error("Connect to Mwakete again to sync.");
+      note(
+        "In step with Mwakete. " +
+          r.changed +
+          " product(s) updated here." +
+          (r.missing.length
+            ? " " +
+              r.missing.length +
+              " not for sale online, or online without a price (press Publish to repair): " +
+              r.missing.slice(0, 3).join(", ") +
+              "."
+            : "") +
+          StockLink.clashText(),
       );
-      const posProducts = await POSDB.all("products");
-      const plan = MwaketeIntegration.reconcileSync(
-        posProducts,
-        marketplaceItems,
-      );
-
-      // 1) Catalogue DOWN first.
-      const listings = new Map(
-        marketplaceItems.map((m) => [String(m.mwaketeProductId), m]),
-      );
-      for (const rec of plan.catalogueUpdates) {
-        // Onto the record as saved now, so a sale made meanwhile keeps its stock change.
-        await POSDB.update("products", rec.id, (cur) =>
-          MwaketeIntegration.posImportRecord(
-            listings.get(String(rec.mwaketeProductId)),
-            cur,
-          ),
-        );
-      }
-      // 2) Stock, one product at a time: online sales onto the POS count, then
-      // the shop's own change up. The count is saved as pending before it is
-      // sent, so a lost answer is never applied twice (mergeStock).
-      let pulled = 0;
-      let pushed = 0;
-      let failed = 0;
-      for (const { id, listing } of plan.stockMerges) {
-        if (!ownerSession) break; // disconnected meanwhile
-        let merged = null;
-        await POSDB.update("products", id, (cur) => {
-          merged = MwaketeIntegration.mergeStock(cur, listing);
-          return merged.record;
-        });
-        if (!merged) continue; // removed meanwhile
-        if (merged.online) pulled++;
-        if (merged.push === null) continue;
-        try {
-          await MwaketeIntegration.setVariantStock(
-            ownerSession.ownerToken,
-            listing.mwaketeVariantId,
-            merged.push,
-          );
-          await POSDB.update("products", id, (cur) => {
-            const next = { ...cur, mwaketeStockBase: merged.push };
-            delete next.mwaketeStockPending;
-            return next;
-          });
-          pushed++;
-        } catch (e) {
-          failed++; // stays pending; the next sync works out whether it arrived
-        }
-      }
-
-      const parts = [
-        plan.catalogueUpdates.length + " updated from online",
-        pulled + " stock changed by online orders or edits",
-        pushed + " stock pushed up",
-      ];
-      if (failed) parts.push(failed + " failed");
-      if (plan.needsRepublish.length)
-        parts.push(
-          plan.needsRepublish.length +
-            " online without a price (press Publish to repair): " +
-            plan.needsRepublish.slice(0, 3).join(", "),
-        );
-      if (plan.multiVariantStockSkipped.length)
-        parts.push(
-          plan.multiVariantStockSkipped.length +
-            " multi-variety (stock managed online)",
-        );
-      note(parts.join(", ") + ".");
       if (!silent) toast("Synced with Mwakete.");
-      if (
-        (plan.catalogueUpdates.length || pulled) &&
-        typeof refreshProducts === "function"
-      )
-        await refreshProducts();
-      if (
-        (plan.catalogueUpdates.length || pulled) &&
-        window.CatalogueUI &&
-        typeof CatalogueUI.render === "function"
-      ) {
-        try {
-          CatalogueUI.render();
-        } catch (e) {
-          /* the Products screen re-renders itself when next opened */
-        }
-      }
     } catch (e) {
       note(
         (e && e.message) || "Could not sync with Mwakete. Please try again.",

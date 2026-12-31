@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31 (the older stock sync is gone)
+- The app no longer contains the older way to share stock, which sent whole counts and could overwrite a newer online count. It was only used while mwakete.com did not know the present way, which it does since 26 December 2026. Nothing changes on the screens.
+- A till that was still waiting to send a count the older way settles it correctly after the update.
+
 ## 2026-12-31 (linking a till: the online stock count wins)
 - When a till is linked and no count was agreed with mwakete.com before, the online count is used. Before, some tills kept their own number and changed the online one, for example after "Send in-store sales".
 - Business setup, Mwakete store then lists the products whose number was replaced ("Socks: 12 here, 7 online"), until it is read. The Activity log has it too.
