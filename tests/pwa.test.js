@@ -115,6 +115,25 @@ test("install pop-up: shown only when installing is possible and not done yet", 
   assert.equal(P.installPopup({}), null);
 });
 
+test("Business setup: a button until it is installed, and steps per browser", () => {
+  const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+  const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+  const first = (ua, touchPoints) => P.installSteps({ ua, touchPoints })[0];
+  assert.equal(P.installPanel({ ua: chrome }).button, true);
+  assert.equal(P.installPanel({ canPrompt: true }, true).button, true, "removed since: the browser offers it again");
+  for (const [env, before] of [[{ standalone: true }, false], [{ ua: chrome }, true]]) {
+    const p = P.installPanel(env, before);
+    assert.equal(p.button, false);
+    assert.match(p.text, /is installed/);
+  }
+  assert.match(first(chrome), /In Chrome/);
+  assert.match(first(chrome + " Edg/143.0.0.0"), /In Edge/);
+  assert.match(first(mac), /In Safari/);
+  assert.match(first("Mozilla/5.0 (Windows NT 10.0; rv:140.0) Gecko/20100101 Firefox/140.0"), /Firefox cannot/);
+  assert.match(first(mac, 5), /Share/, "an iPad");
+  assert.match(first(""), /Copy install link/);
+});
+
 test("App Install tab: one tap, steps, or nothing", () => {
   const and = "Mozilla/5.0 (Linux; Android 14)";
   const ipad = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)";

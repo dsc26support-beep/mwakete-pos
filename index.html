@@ -704,7 +704,8 @@
       <details class="panel setup-sec" id="installPanel">
         <summary><h2>Install the app</h2><span class="setup-status"></span></summary>
         <p id="installText" class="muted"></p>
-        <button id="installBtn" class="button primary hidden" type="button">Install the app</button>
+        <div class="row-actions"><button id="installBtn" class="button primary hidden" type="button">Install the app</button><button id="installCopy" class="button secondary" type="button">Copy install link</button></div>
+        <p class="hint">Send the link to another computer, phone or till: <span class="install-link">https://mwakete-pos.web.app</span></p>
         <p class="hint">Version <span id="installVersion"></span>. Updates download in the background; you are asked before the screen reloads, so a sale in progress is never interrupted.</p>
       </details>
       <details class="panel setup-sec" id="advancedPanel" data-settings>
@@ -842,6 +843,7 @@
     <div class="modal-card">
       <h2 id="installPopupTitle">Install Mwakete POS?</h2>
       <p id="installPopupText"></p>
+      <ol id="installPopupSteps" class="install-steps hidden"></ol>
       <div class="modal-actions"><button class="button secondary" type="button" id="installPopupLater">Not now</button><button class="button primary" type="button" id="installPopupGo">Install</button></div>
     </div>
   </div>

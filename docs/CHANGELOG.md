@@ -1,5 +1,9 @@
 # Changelog
 
+## 31 December 2026: Install button in Business setup (app v83)
+- On a computer, Install the app always has its button: the browser's own Install window, or the steps for Chrome, Edge, Safari or Firefox. Installed: it says so, without a button.
+- Copy install link. The version line now shows the app number too.
+
 ## 31 December 2026: mwakete.com buttons under the last product (app v82)
 - Products page, only on a till connected to the store account: import (two), publish, sync. Each opens a popup that says what it does, with Start and an x in a circle.
 - Shown only while the work does not happen by itself: Add new products from my online store hides the two imports, Put products I add on my online store hides Publish, both hide Sync.
