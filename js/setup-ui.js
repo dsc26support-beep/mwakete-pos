@@ -99,6 +99,8 @@ const SetupUI = (() => {
     document.querySelector('.tab[data-view="setup"]')?.click();
     const d = $(id);
     if (!d) return;
+    if (d.classList.contains("role-hidden"))
+      return toast("Only the owner or a manager can change that.");
     d.open = true;
     d.scrollIntoView({ block: "start" });
   }

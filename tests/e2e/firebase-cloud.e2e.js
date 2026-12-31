@@ -442,17 +442,17 @@ const stamp = Date.now();
   );
   assert.match(
     rep,
-    /sales 12\.75/,
-    "12.75 = 3.00 + 6.75 (invoice with tax) + 3.00",
+    /sales 12\.00/,
+    "12.00 = 3.00 + 6.00 (invoice, VAT is 0% unless the shop sets it) + 3.00",
   );
   assert.match(rep, /credit notes −6\.00 \(2\)/, "both credit notes");
-  assert.match(rep, /net 6\.75/);
+  assert.match(rep, /net 6\.00/);
   assert.match(
     rep,
     /Tina Cashier 1 3\.00/,
     "the cashier appears by name with their one sale",
   );
-  assert.match(rep, /Owner 2 9\.75/, "and the owner with two");
+  assert.match(rep, /Owner 2 9\.00/, "and the owner with two");
   assert.equal(
     await cash.evaluate(() =>
       document
@@ -466,6 +466,47 @@ const stamp = Date.now();
   const salesBeforeDeactivation = (
     (await rest("businesses/" + ownerUid + "/sales")).documents || []
   ).length;
+
+  /* ----- the cashier becomes a manager: their product changes reach the cloud and the owner's till ----- */
+  await tab(owner, "setup");
+  await owner.selectOption("#staffList [data-staff-role]", "manager");
+  await owner.waitForTimeout(1500);
+  await cash.reload();
+  await cash.waitForFunction(() => StaffRights.role() === "manager", null, {
+    timeout: 30000,
+  });
+  await tab(cash, "products");
+  await cash.click("[data-edit]");
+  await cash.fill('#productEditForm [name="price"]', "4.50");
+  await cash.click('#productEditForm button[type="submit"]');
+  const cloudPrice = async () => {
+    const f = (await rest("businesses/" + ownerUid + "/products")).documents[0]
+      .fields.price;
+    return Number(f.doubleValue ?? f.integerValue);
+  };
+  for (let i = 0; i < 20 && (await cloudPrice()) !== 4.5; i++) {
+    await cash.evaluate(() => POSSynchroniser.run().catch(() => {}));
+    await cash.waitForTimeout(500);
+  }
+  assert.equal(await cloudPrice(), 4.5, "the manager's price is in the cloud");
+  await owner.waitForFunction(
+    async () => {
+      await POSSynchroniser.run().catch(() => {});
+      return (await POSDB.all("products"))[0].price === 4.5;
+    },
+    null,
+    { timeout: 30000, polling: 1000 },
+  );
+  await owner.evaluate(() =>
+    POSDB.all("products").then((l) =>
+      POSDB.update("products", l[0].id, (p) => ({
+        ...p,
+        price: 3,
+        updatedAt: Date.now(),
+      })),
+    ),
+  );
+  console.log("ok: a manager's price reaches the cloud and the owner's till");
 
   /* ----- owner removes the cashier's access ----- */
   await tab(owner, "setup");

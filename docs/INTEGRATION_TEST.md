@@ -88,3 +88,4 @@ Report which parts were run and their real output. Part 1 passing does not prove
 | 31 Dec 2026, Connect to Mwakete | Connect 13 of 13 (new). Rest of part 1 not run again: no app change | Four harmless requests: project name right, both settings filled in | Owner put a key for servers on mwakete.com: it connects |
 | 31 Dec 2026, product list after an update (v72) | 94 of 94. Also Connect 13/13, unit 628/628, browser suites 37/37, accessibility scan | Not run: nothing changed on mwakete.com | Not needed (owner) |
 | 31 Dec 2026, screen check (v73) | 94 of 94. Also unit 630/630, browser suites 38/38 (new: screens, 24 checks), accessibility scan | Not run: nothing changed on mwakete.com | Not needed (owner) |
+| 31 Dec 2026, staff roles (v74) | 94 of 94. Also unit 633/633, browser suites 39/39 (new: staff, 18 checks), accessibility scan, real sign-in and rules in the emulators (`firebase-cloud.e2e.js`) | Not run: nothing changed on mwakete.com | Not needed (owner) |

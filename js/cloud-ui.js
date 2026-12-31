@@ -32,24 +32,36 @@ const CloudUI = (() => {
   // Which business this device works for is remembered per account, so signing in as someone else never inherits it.
   async function restoreBusiness() {
     const s = (await POSDB.get("settings", "cloudBusiness"))?.value;
-    FB().setBusiness(s && s.uid === FB().uid() ? s.businessId : null);
+    const mine = !!s && s.uid === FB().uid();
+    FB().setBusiness(mine ? s.businessId : null, mine ? s.role : undefined);
     // Re-check with the cloud (when online) that this person is still active staff, and pick up a changed role.
     const v = await FB().verifyStaff();
     if (v.removed) {
       await POSDB.remove("settings", "cloudBusiness");
       if (typeof toast === "function")
         toast("The business owner has removed your access to that business.");
-    }
+    } else if (v.checked && mine && s.role !== v.role)
+      await rememberBusiness(s.businessId);
   }
   async function rememberBusiness(id) {
     if (id)
       await POSDB.put("settings", {
         key: "cloudBusiness",
-        value: { uid: FB().uid(), businessId: id },
+        value: { uid: FB().uid(), businessId: id, role: FB().staffRole() },
       });
     else await POSDB.remove("settings", "cloudBusiness");
     FB().setBusiness(id);
+    lastRole = id ? FB().staffRole() : "";
   }
+  /* Who works here. Until Firebase has said so (it needs the internet), a staff till keeps the role it had last time:
+   * starting it without internet must not open everything. */
+  let lastRole = "";
+  const workingAs = () =>
+    FB().isSignedIn()
+      ? FB().staffRole()
+      : account === "known"
+        ? "owner"
+        : lastRole || "owner";
 
   const ROLE_LABEL = {
     cashier: "Cashier",
@@ -59,9 +71,7 @@ const CloudUI = (() => {
   };
   // Can this signed-in person make sales? (The cloud rules enforce it too; this stops a pointless attempt.)
   function canSell() {
-    const f = FB();
-    if (!f.isSignedIn() || f.role() === "owner") return true;
-    return ["cashier", "manager"].includes(f.staffRole());
+    return StaffRights.may(workingAs(), "sell");
   }
   async function renderStaff() {
     const box = $("staffList");
@@ -156,8 +166,14 @@ const CloudUI = (() => {
     }
     // Cashiers cannot edit the catalogue (the cloud rules enforce it; this just hides the form).
     // Managers and inventory staff may manage products; cashiers and auditors may not.
-    const sr = signedIn ? f.staffRole() : "owner";
-    const limited = cashier && !["manager", "inventory"].includes(sr);
+    const sr = workingAs();
+    const limited = !StaffRights.may(sr, "catalogue");
+    StaffRights.use(sr);
+    const about = StaffRights.ABOUT[sr];
+    if (about) {
+      $("cloudRoleTitle").textContent = about.title;
+      $("cloudRoleText").textContent = about.text;
+    }
     const pf = $("productForm");
     if (pf) pf.classList.toggle("hidden", limited);
     // Screens that are the owner's business (purchasing) are hidden from limited roles; the rules refuse them anyway.
@@ -424,6 +440,9 @@ const CloudUI = (() => {
           $("cloudStatus").textContent =
             "Cloud sign-in needs an internet connection. The app works offline without it.";
         });
+    const last = (await POSDB.get("settings", "cloudBusiness"))?.value;
+    // A staff till from before v74 has no role noted yet: the least of the selling roles until the cloud has answered.
+    lastRole = last ? last.role || "cashier" : "";
     render();
     start();
     window.addEventListener("online", () => start());

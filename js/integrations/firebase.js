@@ -727,8 +727,10 @@ const FirebaseBackend = (() => {
       return user.getIdToken();
     },
     /* ----- roles ----- */
-    setBusiness(id) {
+    /* knownRole: the role this person had here last time, until verifyStaff has asked again. */
+    setBusiness(id, knownRole) {
       businessId = id || null;
+      if (ROLES.includes(knownRole)) staffRole = knownRole;
     },
     // Cashier device: confirm the owner added this account as active staff, then use their business.
     async joinBusiness(code) {
