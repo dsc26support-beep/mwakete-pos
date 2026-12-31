@@ -8,6 +8,9 @@
  *     stores/{storeId}/sales/{id}         items[], total, paymentMethod, createdAt, cashierUid
  *     invites/{code}                      the onboarding capability the Mwakete admin issues
  *
+ * LOCKED since v70 (owner, 31 December 2026): it cannot be switched on. It counts stock wrongly, can undo a price
+ * change and can split sales over two places. What has to be fixed and tested first: docs/STORES_PILOT_TEST_PLAN.md.
+ *
  * DEFAULT OFF and reversible. It does nothing at all unless the per-device settings flag
  * `firestoreBackend` is true AND an active store is set (`firestoreStore`). Flip the flag off to
  * roll straight back to the existing FirebaseBackend / GoogleBackend path — nothing else changes.
@@ -23,6 +26,13 @@ const FirestoreBackend = (() => {
   const SDK_VERSION = "11.10.0";
   const CDN = "https://www.gstatic.com/firebasejs/" + SDK_VERSION + "/";
   const WRITE_TIMEOUT_MS = 20000;
+  const LOCKED = true; // see the top of this file; unlocking is the owner's decision
+  const mustBeUnlocked = () => {
+    if (LOCKED)
+      throw new Error(
+        "The central stores pilot is locked: it would count stock wrongly. See docs/STORES_PILOT_TEST_PLAN.md.",
+      );
+  };
 
   let sdk = null,
     auth = null,
@@ -230,6 +240,7 @@ const FirestoreBackend = (() => {
   };
 
   async function flagOn() {
+    if (LOCKED) return false;
     try {
       return (await POSDB.get("settings", "firestoreBackend"))?.value === true;
     } catch (_) {
@@ -287,6 +298,7 @@ const FirestoreBackend = (() => {
      * Writes are idempotent: a re-run after a dropped connection is safe. On success the chosen
      * store is persisted so this device syncs to it. Returns {storeId, role}. */
     async claimInvite(code, opts = {}) {
+      mustBeUnlocked();
       await load();
       need();
       const u = currentUser();
@@ -362,6 +374,7 @@ const FirestoreBackend = (() => {
     /* Turn the Phase A backend ON for this device, pointing at `sid` (the pilot store). Persisted.
      * This is the only switch; omit/disable to stay on the existing backend. */
     async enablePilot(sid) {
+      mustBeUnlocked();
       if (!validStoreId(sid)) throw new Error("Enter a valid store id.");
       await POSDB.put("settings", { key: "firestoreStore", value: sid });
       await POSDB.put("settings", { key: "firestoreBackend", value: true });

@@ -1,18 +1,19 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31 ~01:00 UTC
+generated: 2026-12-31 ~01:20 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
-1. Online orders on the till (docs/ONLINE_ORDERS_PLAN.md): parts 1, 2 LIVE (marketplace 295, 296). Parts 3 + 4 (till v69, guides) = POS PR 62, draft: merge on the owner's word, then check v69 on the site and tell the owner where the switch is (POS & Integrations, per till, off).
-2. Before the central stores pilot is switched on for a linked shop: test both at once (its stock number must stay a copy). No such test yet.
+1. Online orders on the till: DONE, all 4 parts live (marketplace 295, 296; POS 62, v69). Owner told: open each till once, then switch it on per till in POS & Integrations (off by default). Not yet seen with a real order.
+2. POS PR 63 (draft, v70) = option 1 of docs/STORES_PILOT_TEST_PLAN.md, owner's choice: till remembers its cloud account (ProductAccount in js/sync.js), so signing in to another one no longer deletes products; pilot locked (LOCKED in firestore.js). Merge on the owner's word, check v70 on the site. Until live: owner warned not to switch accounts.
+   Also: live privacy.html (POS section) still says the POS does not read your orders on Mwakete: not true since online orders on tills. Missed in 295; new sentence proposed in chat, owner has not answered.
 3. After that, ask first: D3 per-store POS_HUB, item 5 (faster sync), D6 (outbox off). Confirm each with owner first.
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 
 ## state
-- live: POS v68 (checked on the site); marketplace backend orders1-2026-12-31
-- merged: POS 52, 54-61; marketplace 288, 293, 294, 295, 296. Closed: POS 51 (52 replaced it)
+- live: POS v69 (checked on the site); marketplace backend orders1-2026-12-31
+- merged: POS 52, 54-62; marketplace 288, 293, 294, 295, 296. Closed: POS 51 (52 replaced it)
 - not live: firestore.rules changes (owner publishes by hand; stores pilot OFF, no rush)
 - open, not from this session: POS 53 (Edit button size), 33, 34, 38, 40
 
@@ -26,8 +27,10 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Step 4 (59): message on Quick sale (StockLinkCore.alone). "off" = not linked/connected; "paused" = was connected, 2FA store cannot reconnect alone; only after 60 s online, so no flash. Silent with hub push on. Hide is per till, cleared when shared again.
 - Owner told: update each till, then one stock take; wrong old counts are not repaired.
 - Orders on tills (296): switch is a Script Property, not in the till's row, because a till rewrites its row at check-in and could put an old "on" back. Code-linked tills only; Connection ID + Secret gets nothing. Goods already sent/handed over are left out. Field list = Privacy Policy: change neither alone. Till (js/online-orders.js) keeps only the count while the list is closed; names fetched on open, wiped on close/lock/unlink/3 min idle, so nothing personal lies on a counter device.
+- v70: older tills have no account noted; own account recognised when at least half of the synced products are in it (else held, never deleted). Unsent sales still go to the signed-in account (unchanged, said in Help).
 
 ## verified
+- 63: unit 626/626, browser 37/37, connection 81/81, rules 78/78, a11y. Not: two real accounts
 - 62: unit 613/613, connection 81/81, browser 36/36, a11y scan. Marketplace live check after deploy 66/66
 - marketplace 296: open orders 30/30, hub page 22/22, suites 92/93 (compare-appscript fails on main too), POS connection 56/56 against it
 - 59: unit 607/607, connection 56/56, browser 36/36, a11y scan. Rules 78/78 (PR 52)
@@ -43,6 +46,6 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Bash hook: max 10 separators, 500 chars: use script files. Each release: bump cache in service-worker.js + tests/mwakete-push.frontend.test.js.
 
 ## open-questions
-- Merge POS 62? Skip the hub?
+- Merge POS 63? Privacy sentence? Skip the hub?
 - Connect to Mwakete was failing; owner paused it to 2 Jan 2027
 - Is `teremo` in the published firestore.rules? Not confirmed

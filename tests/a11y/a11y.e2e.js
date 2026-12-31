@@ -303,6 +303,17 @@ const server = http.createServer((req, res) => {
     document.getElementById("setupCard").classList.add("hidden");
     document.getElementById("updateBar").classList.add("hidden");
   });
+  // Products of another cloud account: the choice in Cloud account.
+  await page.evaluate(() => {
+    document.querySelector('.tab[data-view="setup"]').click();
+    document.getElementById("cloudHeldText").textContent =
+      "2 product(s) on this till are from another cloud account.";
+    document.getElementById("cloudHeld").classList.remove("hidden");
+  });
+  await scan("Business setup with products of another cloud account");
+  await page.evaluate(() =>
+    document.getElementById("cloudHeld").classList.add("hidden"),
+  );
   // Online orders: the line on Quick sale, and the list with one phone shown.
   await ctx.route("https://script.google.com/**", (route) => {
     const mine = /posOpenOrders/.test(route.request().postData() || "");

@@ -480,6 +480,7 @@ const GuidesCore = (() => {
         "No email? Look in spam or junk, then tap Send Email in the sync message at the top, or Send the email again. Only the newest email works. If the page says the link was already used, tap I have verified: it may have worked.",
         "Your sales, refunds, payments, shifts, stock changes and products are now copied to your private account whenever you are online.",
         "Regular customers, price list names, cost prices and pictures are not included. Trade customers you invoice are, without their phone or email. Download a backup file for the rest.",
+        "Signing in to another account? Your products stay on the till. Under Cloud account you choose: Add them to this account, or Remove them from this till. To undo a wrong sign-in, sign out and sign in to the first account. Sales that were not sent yet go to the account you are signed in to.",
         "Forgot the password? Type your email and tap Forgot password.",
       ],
     },
