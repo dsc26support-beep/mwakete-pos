@@ -1,7 +1,7 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31 ~05:20 UTC
+generated: 2026-12-31 ~05:25 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
@@ -12,8 +12,8 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
    Item 5 = docs/FASTER_STOCK_PLAN.md (merged as a plan, not built): already 2-4 s till to online, 4-18 s back. Suggested: leave it. Limit is 30 requests at once for the one Apps Script account, shared with shoppers; each check reads 4 whole sheets, so asking more often only makes it worse. Option 2 (change mark per store) when 10+ tills. Later, ask first: D6 (outbox off).
    Connect to Mwakete: WORKS (owner, 31 Dec). Cause: FIREBASE_API_KEY on mwakete.com was the POS web key, limited to the web address, so Google refused the server. Now a second key (Identity Toolkit API only). Test: connect.integration.js 13/13. Keep both keys: the app uses the first one. Known trap, not fixed: a Mwakete account whose email was never confirmed is told a code was emailed, but none is sent (decoy reply in actionLoginCustomer, on purpose, so nobody can test which emails exist). POS 65 merged; marketplace notes corrected (298 merged). FirebaseAuth.gs header comment still wrong: with the next backend change.
 5. DONE: old PRs cleared, none open. POS 40, 66 (publishing actions; live deploy worked with them), 67 merged; 2, 33, 34, 38, 53, marketplace 277 closed. v72 fixed: product list went blank after a sync (CatalogueUI.render() without a list emptied it; my tests had not looked at that page). Only in closed PR 2, not in the app: administrator role, prices for one customer, a warning before saving a Google Sheets address.
-6. DONE: POS 68, v73 live = screen check of a linked till, all five fixed: lock under open windows (same z-index, later in the page), quotes/stock/purchasing kept their own old product list, refresh() at the end of a sync overwrote unsaved setup fields, stock take lost the cursor, Stock page too wide. tests/e2e/screens.e2e.js guards them. Not checked: cashier/manager views, real phone.
-   Waiting on the owner (told): open each till once, one stock take, a real test order in DSC26 (Pick & Pay on first), say so before a real seller links a till (then build the store switch).
+6. DONE: POS 68, v73 live = screen check of a linked till, all five fixed: lock under open windows (same z-index, later in the page), quotes/stock/purchasing kept their own old product list, refresh() at the end of a sync overwrote unsaved setup fields, stock take lost the cursor, Stock page too wide. tests/e2e/screens.e2e.js guards them. Not checked: cashier/manager views (offered: "Check the staff views", before staff are added), real phone. Why such faults were missed: earlier tests checked the numbers, not what each screen shows; a new screen that keeps its own product list must be drawn in drawPage() (js/app.js), a form filled by refresh() must use FormFill.set.
+   Waiting on the owner (told): open each till once, one stock take on v73 (before it, a second Apply could put back sold stock), a real test order in DSC26 (Pick & Pay on first), say so before a real seller links a till (then build the store switch).
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 
 ## state
