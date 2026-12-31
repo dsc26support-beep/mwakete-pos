@@ -200,6 +200,65 @@ const Photos = (() => {
     setTimeout(paint, 0);
   }
 
+  /* ---------- the sharp copy of a photo added on this till ----------
+   * A product keeps a photo of 96 pixels, so the till stays fast. That is too small for the online store, so a larger one
+   * waits here until Publish has sent it. A database of its own; not in backups or the cloud. Without it (private mode,
+   * full disk) the small photo is sent. of: the small photo it belongs to, so an older one is never sent. */
+  const SHARP_NAME = "mwakete-pos-photos-sharp";
+  const SHARP_MAX = 150; // the oldest make way: most shops never publish
+  let sharpDb = null;
+  function openSharp() {
+    if (!sharpDb)
+      sharpDb = new Promise((resolve) => {
+        try {
+          const r = indexedDB.open(SHARP_NAME, 1);
+          r.onupgradeneeded = () =>
+            r.result.createObjectStore("sharp", { keyPath: "id" });
+          r.onsuccess = () => resolve(r.result);
+          r.onerror = r.onblocked = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    return sharpDb;
+  }
+  async function sharp(mode, fn) {
+    const d = await openSharp();
+    if (!d) return null;
+    return new Promise((resolve) => {
+      try {
+        const t = d.transaction("sharp", mode);
+        const r = fn(t.objectStore("sharp"));
+        t.oncomplete = () => resolve(r ? r.result : null);
+        t.onerror = t.onabort = () => resolve(null);
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  }
+  async function keepSharp(id, of, data) {
+    if (!id || !of || !data) return;
+    await sharp("readwrite", (s) => s.put({ id, of, data, at: Date.now() }));
+    const count = await sharp("readonly", (s) => s.count());
+    if (!(count > SHARP_MAX)) return;
+    const ages = [];
+    await sharp("readonly", (s) => {
+      s.openCursor().onsuccess = (e) => {
+        const c = e.target.result;
+        if (!c) return;
+        ages.push([c.value.at, c.key]);
+        c.continue();
+      };
+    });
+    const old = ages.sort((a, b) => a[0] - b[0]).slice(0, count - SHARP_MAX);
+    await sharp("readwrite", (s) => old.forEach((x) => s.delete(x[1])));
+  }
+  async function sharpOf(p) {
+    const r = await sharp("readonly", (s) => s.get(p.id));
+    return r && r.of === p.image ? r.data : "";
+  }
+  const dropSharp = (id) => sharp("readwrite", (s) => s.delete(id));
+
   /* Returns true when the screens have to be drawn again. */
   function use(on) {
     const changed = enabled !== on;
@@ -225,6 +284,6 @@ const Photos = (() => {
       true,
     );
   }
-  return { init, html, use };
+  return { init, html, use, keepSharp, sharpOf, dropSharp };
 })();
 if (typeof module !== "undefined") module.exports = PhotosCore;

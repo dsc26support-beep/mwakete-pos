@@ -306,6 +306,37 @@ const MwaketeUI = (() => {
       MwaketeIntegration.posToMarketplaceProduct(p).variants[0].stockQty,
     ) || 0;
 
+  /* Puts the till's photo of a product on its listing, when that has none. Returns "sharp", "small" or "" (nothing to do).
+   * A small one (added before the till kept sharp copies) is noted, so that a better one can take its place later; a photo
+   * the seller chose online is never touched. */
+  async function sendPhoto(p, id, listing) {
+    if (!MwaketeIntegration.isUploadablePhoto(p.image)) return "";
+    const sharp = await Photos.sharpOf(p);
+    const sent = p.mwaketePhoto || {};
+    const better = !!(sharp && sent.small && listing && sent.url === listing.image);
+    if (listing && listing.image && !better) return "";
+    const r = await MwaketeIntegration.uploadProductPhoto(
+      ownerSession.ownerToken,
+      id,
+      sharp || p.image,
+      {
+        replaceId: better ? sent.id : "",
+        requestId: ("posphoto-" + (sharp ? "l-" : "s-") + p.id).slice(0, 64),
+      },
+    );
+    const now = ((r && r.images) || []).find((i) => i.id === r.imageId);
+    await POSDB.update("products", p.id, (cur) => ({
+      ...cur,
+      mwaketePhoto: {
+        id: (now && now.id) || "",
+        url: (now && now.url) || "",
+        small: !sharp,
+      },
+    }));
+    if (sharp) await Photos.dropSharp(p.id);
+    return sharp ? "sharp" : "small";
+  }
+
   // Milestone D: list the vendor's POS products on the marketplace. Only
   // products that are not online yet are created; one already online is managed
   // there and left alone (publishStep). A photo goes up only if the listing has
@@ -333,6 +364,8 @@ const MwaketeUI = (() => {
       let online = 0;
       let gone = 0;
       const failed = [];
+      const noPhoto = [];
+      const small = [];
       for (const p of toPublish) {
         const listing = listings.get(String(p.mwaketeProductId || ""));
         const step = MwaketeIntegration.publishStep(p, listing);
@@ -380,16 +413,15 @@ const MwaketeUI = (() => {
             });
             published++;
           }
-          if (
-            !(listing && listing.image) &&
-            MwaketeIntegration.isUploadablePhoto(p.image)
-          ) {
-            await MwaketeIntegration.uploadProductPhoto(
-              ownerSession.ownerToken,
-              id,
-              p.image,
+          // The product is online by now: a photo that fails is said as what it is.
+          try {
+            const sent = await sendPhoto(p, id, listing);
+            if (sent) photos++;
+            if (sent === "small") small.push(p.name);
+          } catch (e) {
+            noPhoto.push(
+              p.name + ": " + ((e && e.message) || "it could not be sent"),
             );
-            photos++;
           }
         } catch (e) {
           failed.push(
@@ -402,17 +434,27 @@ const MwaketeUI = (() => {
       if (online) parts.push(online + " already online");
       if (gone) parts.push(gone + " removed online, not listed again");
       if (failed.length) parts.push(failed.length + " not published");
+      if (noPhoto.length) parts.push(noPhoto.length + " photo(s) not added");
+      const some = (list, between) =>
+        list.slice(0, 8).join(between) +
+        (list.length > 8 ? between + "and " + (list.length - 8) + " more" : "");
       note(
         toPublish.length === 0
           ? "You have no products to publish yet. Add some in Products first."
           : parts.join(", ") +
               "." +
               (failed.length
-                ? " " +
-                  failed.slice(0, 3).join(" | ") +
-                  (failed.length > 3
-                    ? " | and " + (failed.length - 3) + " more"
-                    : "")
+                ? " Not published: " + some(failed, " | ") + "."
+                : "") +
+              (noPhoto.length
+                ? " Online, but without the photo: " +
+                  some(noPhoto, " | ") +
+                  ". Press Publish again to try once more."
+                : "") +
+              (small.length
+                ? " These photos are small and can look unsharp online: " +
+                  some(small, ", ") +
+                  ". For a sharp one, choose the photo again (Products, Edit) and press Publish."
                 : ""),
       );
       toast("Published " + published + " product(s) to Mwakete.");
@@ -490,12 +532,7 @@ const MwaketeUI = (() => {
           };
         });
         done.push(p.name);
-        if (MwaketeIntegration.isUploadablePhoto(p.image))
-          await MwaketeIntegration.uploadProductPhoto(
-            ownerSession.ownerToken,
-            mw,
-            p.image,
-          ).catch(() => look.push(p.name + ": the photo was not added"));
+        await sendPhoto(p, mw, null).catch(() => look.push(p.name + ": the photo was not added"));
       }
       autoNote(
         look.length ? "Not put online yet: " + look.join("; ") + "." : "",

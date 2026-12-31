@@ -412,8 +412,13 @@ const MwaketeIntegration = {
   /* Upload one product's photo to the marketplace image store (Milestone D).
    * dataUrl is the POS's on-device base64 photo (product.image). */
   async uploadProductPhoto(ownerToken, productId, dataUrl, opts) {
-    if (!dataUrl) return null;
-    return callMwakete("uploadProductPhoto", { token: ownerToken, productId: productId, image: dataUrl }, opts);
+    const m = /^data:(image\/[a-z]+);base64,(.+)$/.exec(String(dataUrl || ""));
+    if (!m) return null;
+    // The names are the marketplace's (actionUploadProductPhoto in Images.gs): the photo without the "data:" start.
+    const body = { token: ownerToken, productId: productId, imageBase64: m[2], mimeType: m[1] };
+    if (opts && opts.replaceId) body.replaceId = opts.replaceId; // in place of this photo
+    if (opts && opts.requestId) body.requestId = opts.requestId; // a retry after a lost answer adds no second copy
+    return callMwakete("uploadProductPhoto", body, opts);
   },
 };
 

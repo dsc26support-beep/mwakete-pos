@@ -1,5 +1,10 @@
 # Changelog
 
+## 31 December 2026: photos go online with Publish (app v78)
+- Photos added on the till reach the listing on mwakete.com. Before, they were sent under a name mwakete.com does not read ("No image data received").
+- The till keeps a sharper copy (1000 pixels) of a new photo until it is online. Photos from before go up small; choose them again for a sharp one.
+- The message tells a product that is not published from one that is online without its photo.
+
 ## 31 December 2026: POS & Integrations switched off for one store (app v77)
 - When Mwakete switches off one store on mwakete.com, its tills say so on Quick sale and in Business setup, and whom to ask. Older tills say that it is switched off on mwakete.com. Sales go on and are counted once when it is on again.
 

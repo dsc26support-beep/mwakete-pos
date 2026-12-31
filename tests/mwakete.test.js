@@ -223,11 +223,13 @@ test("createProduct: an existing mwaketeProductId updates in place (idempotent r
   assert.equal(h.calls[0].body.productId, "p1");
 });
 
-test("uploadProductPhoto: sends the data-url image; skips (no call) when empty", async () => {
+test("uploadProductPhoto: sends the photo under the names mwakete.com reads; skips (no call) when empty", async () => {
   const h = harness({ uploadProductPhoto: { ok: true } });
   await M.uploadProductPhoto("ot1", "np1", "data:image/jpeg;base64,xxx", opts(h));
   assert.equal(h.calls[0].body.productId, "np1");
-  assert.match(h.calls[0].body.image, /^data:image/);
+  assert.equal(h.calls[0].body.imageBase64, "xxx"); // without "data:image/jpeg;base64,"
+  assert.equal(h.calls[0].body.mimeType, "image/jpeg");
+  assert.equal(h.calls[0].body.image, undefined);
   assert.equal(await M.uploadProductPhoto("ot1", "np1", "", opts(h)), null);
   assert.equal(h.calls.length, 1); // no second call for an empty photo
 });

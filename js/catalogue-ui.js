@@ -136,7 +136,9 @@ const CatalogueUI = (() => {
   }
 
   /* ---------- picture ---------- */
-  function readThumb(file) {
+  const SHARP_SIDE = 1000; // for the online store
+  /* { url: the small photo for this till, sharp: the larger one for the online store }, or null. */
+  function readPhoto(file) {
     return new Promise((resolve) => {
       const fr = new FileReader();
       fr.onerror = () => resolve(null);
@@ -156,7 +158,16 @@ const CatalogueUI = (() => {
               q -= 0.15;
               url = c.toDataURL("image/jpeg", q);
             }
-            resolve(K.validImage(url) ? url : null);
+            if (!K.validImage(url)) return resolve(null);
+            const b = K.thumbSize(img.width, img.height, SHARP_SIDE);
+            const big = document.createElement("canvas");
+            big.width = b.w;
+            big.height = b.h;
+            const x = big.getContext("2d");
+            x.fillStyle = "#fff"; // behind a see-through picture
+            x.fillRect(0, 0, b.w, b.h);
+            x.drawImage(img, 0, 0, b.w, b.h);
+            resolve({ url, sharp: big.toDataURL("image/jpeg", 0.8) });
           } catch {
             resolve(null);
           }
@@ -201,12 +212,13 @@ const CatalogueUI = (() => {
     if (!costOk(r.product)) return null;
     const file = f.imageFile.files && f.imageFile.files[0];
     if (file) {
-      const url = await readThumb(file);
-      if (!url) {
+      const photo = await readPhoto(file);
+      if (!photo) {
         toast("That picture could not be used. Try a smaller photo.");
         return null;
       }
-      r.product.image = url;
+      r.product.image = photo.url;
+      await Photos.keepSharp(r.product.id, photo.url, photo.sharp);
     }
     return r.product;
   }
@@ -286,15 +298,17 @@ const CatalogueUI = (() => {
       ? WholesaleCore.lowestUnitPrice(next)
       : next.price;
     if (!costOk({ ...next, price: lowest })) return;
+    let photo = null;
     if (f.clearImage.checked) delete next.image;
     else if (f.imageFile.files && f.imageFile.files[0]) {
-      const url = await readThumb(f.imageFile.files[0]);
-      if (!url)
+      photo = await readPhoto(f.imageFile.files[0]);
+      if (!photo)
         return toast("That picture could not be used. Try a smaller photo.");
-      next.image = url;
+      next.image = photo.url;
     }
     if (!(await POSDB.saveProduct(editing, next)))
       return toast("This product was removed. Nothing was saved.");
+    if (photo) await Photos.keepSharp(next.id, photo.url, photo.sharp);
     if (window.Audit)
       Audit.log(
         "product-edit",

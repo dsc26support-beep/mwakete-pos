@@ -226,11 +226,18 @@ const code = (tab) => {
     await require("../helpers/open-setup")(page);
     const errors = [];
     const asked = [];
+    const sentPhotos = [];
+    let photoFails = false;
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("dialog", (d) => d.accept());
     await ctx.route("https://script.google.com/**", (route) => {
       const body = JSON.parse(route.request().postData() || "{}");
       asked.push(body.action);
+      if (body.action === "uploadProductPhoto") {
+        if (photoFails)
+          return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ ok: false, error: "Try later" }) });
+        sentPhotos.push(body);
+      }
       return route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -355,6 +362,107 @@ const code = (tab) => {
       ["Socks", 10],
       "the online products and their stock arrive",
     );
+
+    console.log("Publish: photos go along");
+    // A picture of 1600 x 1200, as from a phone.
+    const picture = (colour) =>
+      page.evaluate((c) => {
+        const x = document.createElement("canvas");
+        x.width = 1600;
+        x.height = 1200;
+        const g = x.getContext("2d");
+        g.fillStyle = c;
+        g.fillRect(0, 0, 1600, 1200);
+        g.fillStyle = "#fff";
+        g.fillRect(500, 300, 600, 600);
+        return x.toDataURL("image/jpeg", 0.9).split(",")[1];
+      }, colour);
+    const file = async (colour) => ({ name: "shoe.jpg", mimeType: "image/jpeg", buffer: Buffer.from(await picture(colour), "base64") });
+    const addProduct = async (name, category, photo) => {
+      await click('.tab[data-view="products"]');
+      await page.evaluate(
+        ([n, c]) => {
+          const f = document.getElementById("productForm").elements;
+          f.name.value = n;
+          f.price.value = "52.80";
+          f.stock.value = "7";
+          f.category.value = c;
+        },
+        [name, category],
+      );
+      if (photo) await page.setInputFiles('#productForm [name="imageFile"]', photo);
+      await page.evaluate(() => document.getElementById("productForm").requestSubmit());
+      await page.waitForFunction(() => document.getElementById("productForm").elements.name.value === ""); // saved, and the form is empty again
+      await page.waitForTimeout(150);
+    };
+    const publish = async () => {
+      for (let i = 0; i < 60 && (await page.locator("#mwPublish").isDisabled()); i++) await page.waitForTimeout(200);
+      await page.waitForTimeout(400);
+      await click("#mwPublish");
+      let t = "";
+      for (let i = 0; i < 80 && !/\d+ published/.test(t); i++) {
+        await page.waitForTimeout(200);
+        t = await page.locator("#mwPublishStatus").textContent();
+      }
+      return t;
+    };
+    const listed = (name) => box.__sheets.Products.objects().find((p) => p.Name === name);
+    const photosOf = (name) => JSON.parse((listed(name) || {}).ImagesJson || "[]");
+    const width = (b64) =>
+      page.evaluate(
+        (d) =>
+          new Promise((r) => {
+            const i = new Image();
+            i.onload = () => r(i.naturalWidth);
+            i.onerror = () => r(0);
+            i.src = "data:image/jpeg;base64," + d;
+          }),
+        b64,
+      );
+    await addProduct("Sunday Shoes", "Fashion & Beauty", await file("#803020"));
+    await addProduct("Old Sandals", "Fashion & Beauty", await file("#205080"));
+    await addProduct("Mens Sandals", "", await file("#208020"));
+    // As on a till from before v78: only the small photo is there.
+    await page.evaluate(async () => {
+      const p = (await POSDB.all("products")).find((x) => x.name === "Old Sandals");
+      await Photos.dropSharp(p.id);
+    });
+    let said = await publish();
+    ok(/2 published/.test(said) && /2 photo\(s\) added/.test(said), "two products and their photos are online [" + said.slice(0, 60) + "]");
+    ok(/1 not published\. Not published: Mens Sandals: set its category/.test(said), "the one without a category is named, with the reason");
+    eq(photosOf("Sunday Shoes").length, 1, "the listing has the photo");
+    const sizeOf = async (name) => width(sentPhotos.filter((x) => x.productId === listed(name).ProductId).pop().imageBase64);
+    eq(await sizeOf("Sunday Shoes"), 1000, "sharp: 1000 pixels wide, not the 96 of the till");
+    eq(await sizeOf("Old Sandals"), 96, "an older photo goes up as small as it is");
+    ok(/small and can look unsharp online: Old Sandals\./.test(said), "and the till says which one, and what to do");
+    ok(
+      await page.evaluate(async () => (await POSDB.all("products")).filter((p) => /Shoes|Sandals/.test(p.name)).every((p) => p.image.length < 20000)),
+      "on the till the photos stay small",
+    );
+    const times = sentPhotos.length;
+    said = await publish();
+    ok(sentPhotos.length === times && /0 published/.test(said), "again: nothing is sent twice");
+
+    // The photo of the old one is chosen again.
+    await click('.tab[data-view="products"]');
+    await page.evaluate(async () => {
+      const p = (await POSDB.all("products")).find((x) => x.name === "Old Sandals");
+      document.querySelector('[data-edit="' + p.id + '"]').click();
+    });
+    await page.setInputFiles('#productEditForm [name="imageFile"]', await file("#a05080"));
+    await page.evaluate(() => document.getElementById("productEditForm").requestSubmit());
+    await page.waitForFunction(() => document.getElementById("productEditPanel").classList.contains("hidden"));
+    said = await publish();
+    ok(photosOf("Old Sandals").length === 1 && (await sizeOf("Old Sandals")) === 1000, "chosen again: the sharp photo takes the place of the small one");
+
+    // A photo that fails is not a product that fails.
+    await addProduct("Beach Hat", "Fashion & Beauty", await file("#f0c020"));
+    photoFails = true;
+    said = await publish();
+    ok(/1 published, .*1 photo\(s\) not added/.test(said) && /Online, but without the photo: Beach Hat/.test(said), "a photo that fails: the product is online, and it says so [" + said.slice(0, 90) + "]");
+    photoFails = false;
+    said = await publish();
+    eq(photosOf("Beach Hat").length, 1, "Publish again adds it");
 
     console.log("After a restart");
     await page.reload();

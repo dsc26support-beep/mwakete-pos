@@ -149,6 +149,8 @@ The product add/edit form's **Category** box suggests the Mwakete marketplace ca
 Setup > "Connect to Mwakete" signs in to the seller's own store (`js/integrations/mwakete-ui.js`). The catalogue is managed online and copied down. Stock is shared by `js/stock-link.js`: the till sends only what changed ("2 fewer"), each change counts once, and the online count is the true one. A whole count is never sent. While this link is on, the hub push below sends nothing.
 
 ### Product photos on Quick sale
+A photo added on the till is kept at 96 pixels in the product, and at 1000 pixels in the database `mwakete-pos-photos-sharp` until Publish has sent it to mwakete.com (`Photos.keepSharp`, `sendPhoto` in `js/integrations/mwakete-ui.js`).
+
 `js/photos.js` shows each product's photo on its button and on the cart line, or the first letter of its name. A photo that is only an address (from mwakete.com) is downloaded once in a small version and kept in a separate on-device database (`mwakete-pos-photos`), so it shows offline. The copy never enters the product record, the backup or the cloud account. Setting: `productPhotos` (on unless saved as `false`). Tests: `tests/photos.test.js`, `tests/e2e/photos.e2e.js`.
 
 ### One-time "Import my Mwakete products" (catalogue sync-down)
