@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-31 (linking a till: the online stock count wins)
+- When a till is linked and no count was agreed with mwakete.com before, the online count is used. Before, some tills kept their own number and changed the online one, for example after "Send in-store sales".
+- Business setup, Mwakete store then lists the products whose number was replaced ("Socks: 12 here, 7 online"), until it is read. The Activity log has it too.
+- Unlinking a till and linking it again keeps what was sold in between, as before.
+- A sale made while a product is being put online now lowers the online count.
+
 ## 2026-12-31 (no sale is lost from the stock count)
 - Saving a product no longer brings back an old stock count. Before, a sale or an online order that came in while **Edit product**, a bulk change, a CSV import or a stock take was open was wiped from the count, on the till and, for a sale not yet sent, online too. The sale itself was always kept in Sales history.
 - Stock take: what is sold between typing a count and "Apply" comes off the counted number.

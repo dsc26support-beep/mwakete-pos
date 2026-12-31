@@ -135,21 +135,45 @@ test("moving from the earlier sync: a count it was still sending is not applied 
   }
 });
 
-test("first link: a count of its own goes up once; a copy takes the online count", () => {
-  const own = C.settle(
+test("no count agreed with the store yet: the online count is used and nothing is sent up", () => {
+  for (const p of [
     { id: "a", stock: 6, mwaketeProductId: "p1" },
-    one(),
-    new Set(),
+    { id: "a", stock: 16 },
+    { id: "a", stock: 6, mwaketeStockAdopt: true }, // marked by an earlier version
+  ]) {
+    const next = C.settle(p, one(), new Set());
+    assert.equal(next.stock, 10);
+    assert.equal(next.mwaketeStockBase, 10);
+    assert.equal("mwaketeStockAdopt" in next, false);
+    assert.equal(C.prepare(next, id), null);
+  }
+});
+test("linked again with a count agreed before: what both sides did since is added up", () => {
+  const p = { id: "a", mwaketeProductId: "p1", mwaketeStockBase: 12 };
+  const next = C.settle({ ...p, stock: 9 }, one({ stock: 10 }), new Set());
+  assert.equal(next.stock, 7, "3 sold here and 2 online, from 12");
+  assert.equal(C.prepare(next, id).mwaketeSend.delta, -3);
+});
+test("a product without an agreed count is looked at even when nothing changed online", () => {
+  const p = { id: "a", mwaketeProductId: "p1", stock: 3 };
+  const i = [{ productId: "p1", variantId: "v1", stock: 10 }];
+  assert.equal(C.unsettled([p], i), true);
+  assert.equal(C.unsettled([{ ...p, mwaketeStockBase: 3 }], i), false);
+  assert.equal(C.unsettled([p], [{ ...i[0], stock: null }]), false);
+  assert.equal(C.unsettled([{ id: "b", stock: 3 }], i), false);
+});
+test("which replaced counts a person is told about", () => {
+  const told = (p, m) => C.replaced(p, m);
+  const p = { id: "a", name: "Tea", stock: 12, mwaketeProductId: "p1" };
+  assert.deepEqual(told(p, one()), { name: "Tea", here: 12, online: 10 });
+  assert.equal(told({ ...p, stock: 10 }, one()), null, "the same count");
+  assert.equal(told({ ...p, mwaketeStockBase: 12 }, one()), null, "agreed");
+  assert.equal(told(p, one({ stock: null })), null, "not counted online");
+  assert.equal(
+    told({ id: one().recordId, name: "Tea", stock: 12 }, one()),
+    null,
+    "a copy from the cloud account never had a count of its own",
   );
-  assert.equal(own.stock, 6);
-  assert.equal(C.prepare(own, id).mwaketeSend.delta, -4);
-  const copy = C.settle(
-    { id: "a", stock: 6, mwaketeStockAdopt: true },
-    one(),
-    new Set(),
-  );
-  assert.equal(copy.stock, 10);
-  assert.equal(C.prepare(copy, id), null);
 });
 
 test("not counted online: the POS count stays and nothing is sent; counting later uses that count", () => {

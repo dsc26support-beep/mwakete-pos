@@ -300,12 +300,24 @@ const eq = (a, b, m) => {
   await page.waitForTimeout(3200);
   ok(!shop.some((x) => x.name === "Island Soap"), "not online yet");
   down = false;
+  slow = 700;
+  const creates = () => calls.filter((c) => c === "createProduct").length;
+  const createdBefore = creates();
   await online();
-  await until(
-    () => shop.some((x) => x.name === "Island Soap"),
-    "Island Soap online",
-  );
+  await until(() => creates() > createdBefore, "the soap on its way");
+  // Sold while mwakete.com is still answering: it was sent with 7.
+  await page.evaluate(async () => {
+    const p = (await POSDB.all("products")).find(
+      (x) => x.name === "Island Soap",
+    );
+    await POSDB.addStock(p.id, -2);
+  });
+  const soap = () => shop.find((x) => x.name === "Island Soap");
+  await until(soap, "Island Soap online");
+  slow = 0;
   ok(true, "online again: it goes by itself");
+  await until(() => soap().stock === 5, "the 2 sold meanwhile");
+  ok(true, "2 sold while it was being put online: 7 becomes 5 online too");
 
   console.log("A product removed here stays away");
   await page.evaluate(async () => {

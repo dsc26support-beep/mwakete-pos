@@ -57,6 +57,11 @@ const server = http.createServer((req, res) => {
   await page.evaluate(async () => {
     const now = Date.now();
     await TierCore.setTier(POSDB, "wholesale");
+    // The message about replaced stock counts (Business setup, Mwakete store) is scanned too.
+    await POSDB.put("settings", {
+      key: "mwaketeStockReplaced",
+      value: [{ name: "Socks", here: 12, online: 7 }],
+    });
     await POSDB.put("customers", {
       id: "c1",
       name: "Trade Co",

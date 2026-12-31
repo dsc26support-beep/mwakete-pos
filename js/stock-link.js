@@ -8,7 +8,7 @@
  *   mwaketeStockBase   the online count this till last received
  *   mwaketeSend        {id, delta}: a change on its way. Saved before it is sent and sent again with the same
  *                      id until answered; the store counts an id once, so a lost answer is harmless.
- *   mwaketeStockAdopt  take the online count at the next answer (a copy of a product with no count of its own)
+ *                      Without one, the online count wins (owner, 31 December 2026) and the person is told.
  *   mwaketeHeld        units held online for orders that are not fulfilled yet
  * The POS keeps one stock per product, so each variety of an online product is its own POS product.
  *
@@ -69,13 +69,12 @@ const StockLinkCore = (() => {
     const pending = p.mwaketeStockPending; // left by the earlier absolute-count sync (MwaketeIntegration.mergeStock)
     delete next.mwaketeSend;
     delete next.mwaketeStockPending;
-    delete next.mwaketeStockAdopt;
+    delete next.mwaketeStockAdopt; // from an earlier version
     if (m.held) next.mwaketeHeld = m.held;
     else delete next.mwaketeHeld;
     if (!m.stockTracked) {
       // "Not counted" online: nothing to share. If counting is switched on later, that count is used.
       delete next.mwaketeStockBase;
-      next.mwaketeStockAdopt = true;
       return next;
     }
     const here = Number(p.stock) || 0;
@@ -90,10 +89,33 @@ const StockLinkCore = (() => {
     }
     if (has(base))
       next.stock = Math.max(0, m.stock + here - base - (send ? send.delta : 0));
-    else if (p.mwaketeStockAdopt) next.stock = m.stock;
-    // else: linked with a count of its own. It is kept, and the difference goes up next round.
+    else next.stock = m.stock; // no count agreed yet: the store's is the true one
     next.mwaketeStockBase = m.stock;
     return next;
+  }
+
+  /* p = the POS record before the answer. What to tell the person when the store's count takes the place of this till's:
+   * { name, here, online }, or null. A copy from the cloud account (it has the listing's own id) never had its own count. */
+  function replaced(p, m) {
+    const copy = !p.mwaketeProductId && p.id === m.recordId;
+    if (copy || !m.stockTracked || has(p.mwaketeStockBase)) return null;
+    if (p.mwaketeStockPending || whole(p.stock) === m.stock) return null;
+    return { name: String(p.name || ""), here: whole(p.stock), online: m.stock };
+  }
+
+  /* Is there a linked product, counted online, without a count agreed with the store? Then its list is needed again. */
+  function unsettled(products, items) {
+    const counted = new Set(
+      (items || [])
+        .filter((i) => i.stock !== null && i.stock !== undefined)
+        .map((i) => String(i.productId)),
+    );
+    return (products || []).some(
+      (p) =>
+        p.mwaketeProductId &&
+        !has(p.mwaketeStockBase) &&
+        counted.has(String(p.mwaketeProductId)),
+    );
   }
 
   /* Which POS product stands for which online variety.
@@ -180,7 +202,17 @@ const StockLinkCore = (() => {
     return out;
   }
 
-  return { MAX_CHANGES, listings, prepare, settle, match, newOnes, plain };
+  return {
+    MAX_CHANGES,
+    listings,
+    prepare,
+    settle,
+    replaced,
+    unsettled,
+    match,
+    newOnes,
+    plain,
+  };
 })();
 
 const StockLink = (() => {
@@ -250,6 +282,40 @@ const StockLink = (() => {
       key: "mwaketeRemoved",
       value: [...new Set([...cur, String(p.mwaketeVariantId)])].slice(-2000),
     });
+  }
+
+  /* The store's count took the place of this till's: kept until somebody has read it. */
+  async function tell(list) {
+    const cur = (await val("mwaketeStockReplaced")) || [];
+    await POSDB.put("settings", {
+      key: "mwaketeStockReplaced",
+      value: [...cur, ...list].slice(-200),
+    });
+    if (window.Audit)
+      Audit.log(
+        "product-bulk",
+        "Online stock count used for " +
+          list.length +
+          " product(s): " +
+          list.slice(0, 5).map(replacedText).join("; "),
+      );
+    toast(
+      "The online stock count is used for " +
+        list.length +
+        " product(s). See Business setup, Mwakete store.",
+    );
+  }
+  const replacedText = (r) =>
+    r.name + ": " + r.here + " here, " + r.online + " online";
+  async function renderReplaced() {
+    const box = $("stockReplaced");
+    if (!box) return;
+    const list = (await val("mwaketeStockReplaced")) || [];
+    box.classList.toggle("hidden", !list.length);
+    $("stockReplacedList").textContent =
+      list.slice(0, 20).map(replacedText).join(". ") +
+      (list.length > 20 ? ". And " + (list.length - 20) + " more" : "") +
+      ".";
   }
 
   /* How this till proves who it is: the saved link, else the store account it is connected to. */
@@ -348,7 +414,11 @@ const StockLink = (() => {
     const out = { added: 0, changed: 0, missing: [] };
     const auto = !all && (await mayAdd());
     const late = auto && addLater && Date.now() > addLater;
-    if (!fresh && !changes.length && !all && !late) return out;
+    const open = StockLinkCore.unsettled(
+      await POSDB.all("products"),
+      cache.items,
+    );
+    if (!fresh && !changes.length && !all && !late && !open) return out;
     if (late) addLater = 0;
 
     const list = StockLinkCore.listings(cache.items);
@@ -374,25 +444,24 @@ const StockLink = (() => {
     plan.pairs.push(...fits.pairs);
     if (all || auto) clash = fits.clash;
     const I = MwaketeIntegration;
+    const told = [];
     for (const [id, m] of plan.pairs) {
       await POSDB.update("products", id, (cur) => {
-        // Found by its barcode or as a copy: it has no count agreed with the store, so the store's is used.
-        const p = cur.mwaketeProductId
-          ? cur
-          : { ...cur, mwaketeStockAdopt: true };
-        const s = StockLinkCore.settle(p, m, sent);
+        const s = StockLinkCore.settle(cur, m, sent);
         if (!s) return null;
+        const r = StockLinkCore.replaced(cur, m);
+        if (r) told.push(r);
         const next = I.catalogueDiffers(s, m) ? I.posImportRecord(m, s) : s;
         if (JSON.stringify(next) === JSON.stringify(cur)) return null;
         out.changed++;
         return next;
       });
     }
+    if (told.length) await tell(told);
     for (const m of plan.creates) {
       if (await POSDB.get("products", m.recordId)) continue;
       const rec = I.posImportRecord(m, null);
       if (m.held) rec.mwaketeHeld = m.held;
-      if (!m.stockTracked) rec.mwaketeStockAdopt = true;
       await POSDB.put("products", rec);
       out.added++;
     }
@@ -488,6 +557,7 @@ const StockLink = (() => {
   }
 
   async function render() {
+    await renderReplaced();
     const box = $("stockLinkOn");
     if (!box) return;
     const on = !!(await val("stockLink"));
@@ -564,6 +634,11 @@ const StockLink = (() => {
       $("stockLinkOn").addEventListener("change", onToggle);
       $("stockLinkImport").addEventListener("click", onImport);
     }
+    if ($("stockReplacedOk"))
+      $("stockReplacedOk").addEventListener("click", async () => {
+        await POSDB.remove("settings", "mwaketeStockReplaced");
+        await renderReplaced();
+      });
     document.addEventListener("pos:stock", soon);
     for (const e of ["pointerdown", "keydown"])
       document.addEventListener(e, () => (touched = Date.now()), {
