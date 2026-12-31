@@ -1,10 +1,10 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31, new seller journey tested
+generated: 2026-12-31, new seller fixes live
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 ## next-steps  <!-- resume here -->
-0. DONE: store switch live (marketplace 299, backend storeswitch1-2026-12-31, POS 72 v77). Also live today: v74 staff roles, v75 log count, v76 help when no sign-in code. Owner told: open each till once, compare prices on manager/inventory tills. OPEN: new seller journey walked by taps (360 px, real code, test copy); findings only, nothing changed. Asked "Fix all seven, with only Mwakete able to change a store's type?", no yes yet. Mostly marketplace: (1) sign-in with an unknown email says "enter the 6-digit code", but the notice email has only a create-account link, without next= and without the email; ends on My Account, not at opening the store. (2) owner/settings.html: logo required but not marked; error text off screen, Save seems to do nothing. (3) SellerApplications.gs:61,64 welcome mail speaks of a store username and password (none exist). (4) StoreType is never updatable; decides food rule for South Tarawa (canListFood); suggested admin-only change, else retailers get round the rule. (5) dashboard: no "add your first product"; 21-day call-or-deleted first told after opening. (6) till code box says "Business setup > Keep in step"; phone tab is Setup, section Mwakete store (closed). (7) new-order email has no link. Works: product form, linking, sale, order, held count. Logo + Messenger compulsory = owner's choice, left.
+0. DONE: store switch live (marketplace 299, backend storeswitch1-2026-12-31, POS 72 v77). Also live today: v74 staff roles, v75 log count, v76 help when no sign-in code. Owner told: open each till once, compare prices on manager/inventory tills. DONE: new seller journey walked by taps (360 px), seven faults, all fixed and live (marketplace 300, backend sellerpath1-2026-12-31; no till change). Sign-up by email keeps the way back (next + email in the mails); Settings reason next to the field; welcome mail; store type changed only by an admin, under Store checks (owner's decision: else retailers get round the South Tarawa food rule), refused while a wholesaler has other locations; empty dashboard says add a product, 21 days told before opening; till words; link in order mail. Logo + Messenger stay compulsory (owner agreed, 31 Dec). Guard: verify-new-seller.js, test-store-type.js. No next step agreed.
    Fixed: manager/inventory product changes never sent (sync.js pushed for owner only, rules allowed it); auditor could change stock (linked till would send it online); shop settings open to all; everyone told "cashier".
 1. Online orders on the till: DONE, all 4 parts live (marketplace 295, 296; POS 62, v69). Owner told: open each till once, then switch it on per till in POS & Integrations (off by default). Test orders: Claude runs them itself (owner, 31 Dec), 94/94 on v75; never ask the owner for one.
 2. DONE: POS 63, v70 live. Till remembers its cloud account (ProductAccount, js/sync.js); stores pilot locked (docs/STORES_PILOT_TEST_PLAN.md, option 1).
@@ -17,8 +17,8 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
    Waiting on the owner (told): open each till once.
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 ## state
-- live: POS v77 (checked on the site); marketplace backend storeswitch1-2026-12-31 (getVersion checked)
-- merged: POS 40, 52, 54-72; marketplace 288, 293, 294, 295, 296, 297, 298, 299. Closed: POS 51 (52 replaced it)
+- live: POS v77 (checked on the site); marketplace backend sellerpath1-2026-12-31 (getVersion checked)
+- merged: POS 40, 52, 54-72; marketplace 288, 293, 294, 295, 296, 297, 298, 299, 300. Closed: POS 51 (52 replaced it)
 - live: firestore.rules of main (0ee0061), published by the owner 31 Dec (confirmed on a till). Stores pilot stays LOCKED in the app.
 - open PRs: none in either repo
 ## decisions (why)
@@ -40,11 +40,11 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Never POSDB.put("products") over a saved record (tests/product-save.test.js guards it).
 - Connection test needs simple-kiri-shop beside this repo, up to date with its main. Not in CI. a11y: npm install in tests/a11y first.
 - Marketplace tests have /home/user/simple-kiri-shop written in; its test-compare-appscript.js fails on main too.
+- Marketplace page or script changed: bump CACHE in sw.js (verify-footer.js compares with main); admin email never in message text (verify-deletedmsg.js); sign-in page stays the email box only (owner, 9 Nov). verify-*.js need a server on 8099; pos-redirect and product-form-layout fail on main too.
 - Every .gs change needs a new APP_VERSION. Deploy: Actions "Deploy Apps Script", check then deploy. invalid_grant = owner renews CLASPRC_JSON (about 16 h); never in chat.
 - "online" event restarts the till's 0.6 s wait: nudge once. Node fetch needs NODE_USE_ENV_PROXY=1.
 - Bash hook: max 10 separators, 500 chars: use script files. Each release: bump cache in service-worker.js + tests/mwakete-push.frontend.test.js.
 - firebase-cloud.e2e.js here: gstatic is blocked, so serve the SDK files from tests/rules/node_modules/firebase by Playwright route; CLI firebase-tools@13.35.1.
-- New button/form that writes: add it to NEEDS in js/staff-rights.js.
-- PR preview says "no URL was parsed": Firebase's limit of preview channels (429), they expire after 7 days; harmless. Live check of mwakete.com only from Actions (live-check.yml).
+- New button/form that writes: add it to NEEDS in js/staff-rights.js. PR preview says "no URL was parsed": Firebase's limit of preview channels (429), they expire after 7 days; harmless. Live check of mwakete.com only from Actions (live-check.yml).
 ## open-questions
 - Faster stock: option 1 (leave)? Skip the hub? New rules confirmed on a till (owner, 31 Dec): "Everything is synced", "Cloud copy: up to date". Activity log count was only made at start: fixed in POS 70 (v75); newest entry only is checked after each entry, because the log can be long and phones slow
