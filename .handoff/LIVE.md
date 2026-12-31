@@ -5,14 +5,14 @@ generated: 2026-12-31 ~00:25 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
-1. Step 5 (last of docs/STOCK_PLAN.md): guides only, draft PR from this branch. Merge on the owner's word. Rule lives in docs/MWAKETE_INTEGRATION.md + CLAUDE.md item 11.
+1. docs/ONLINE_ORDERS_PLAN.md (draft PR from this branch) = item 4, buyer contact. Owner chose A1 (first name, phone after a tap) and B1 (owner per till, off by default). Part 1 = Privacy Policy wording, simple-kiri-shop PR 295 (draft): owner approves the wording, must be live before part 3. Next: part 2 backend posOpenOrders + switch (new APP_VERSION), part 3 till, part 4 guides. Stock plan is done (rule: docs/MWAKETE_INTEGRATION.md, CLAUDE.md item 11).
 2. Before the central stores pilot is switched on for a linked shop: test both at once (its stock number must stay a copy). No such test yet.
-3. Next, one at a time, ask first: D3 per-store POS_HUB, item 4 (buyer contact on held orders), item 5 (faster sync), D6 (outbox off). Confirm each with owner first.
+3. After that, ask first: D3 per-store POS_HUB, item 5 (faster sync), D6 (outbox off). Confirm each with owner first.
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 
 ## state
 - live: POS v68 (checked on the site); marketplace backend aud1-2026-12-30 (script version 119)
-- merged: POS 52, 54-59; marketplace 288, 293, 294. Closed: POS 51 (52 replaced it)
+- merged: POS 52, 54-60; marketplace 288, 293, 294. Closed: POS 51 (52 replaced it)
 - not live: firestore.rules changes (owner publishes by hand; stores pilot OFF, no rush)
 - open, not from this session: POS 53 (Edit button size), 33, 34, 38, 40
 
@@ -41,6 +41,6 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Bash hook: max 10 separators, 500 chars: use script files. Each release: bump cache in service-worker.js + tests/mwakete-push.frontend.test.js.
 
 ## open-questions
-- Merge step 5? Start D3? Skip the hub?
+- Privacy wording approved? Skip the hub?
 - Connect to Mwakete was failing; owner paused it to 2 Jan 2027
 - Is `teremo` in the published firestore.rules? Not confirmed
