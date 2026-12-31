@@ -79,7 +79,7 @@ const GuidesCore = (() => {
       steps: [
         "Open Business setup and tap Business type.",
         "Counter is the simple POS: a short product list and fast sales. It is the default.",
-        "Retail adds barcode scanning, low-stock alerts, discounts, receipts, refunds, customers, reports, the cash register and stock changes.",
+        "Retail adds barcode scanning, low-stock alerts, discounts, receipts, refunds, customers, reports, the Cash Box and stock changes.",
         "Wholesale adds everything in Retail plus price lists, pack sizes (cartons), trade customers, invoices, quotes and purchase orders.",
         "Every Wholesale sale becomes a tax invoice (VAT is 0% until you set your rate), paid at the till or on account.",
         "You can switch any time. Your products, sales, customers and price lists are kept. Switching to a smaller type only hides screens.",
@@ -318,15 +318,15 @@ const GuidesCore = (() => {
       id: "g-register",
       category: "sales",
       title: "Open and close the cash register",
-      subtitle: "Retail and Wholesale: check the drawer each day",
+      subtitle: "Retail and Wholesale: check the Cash Box each day",
       description:
-        "Register, cash drawer, float, shift, count cash, short, over, end of day.",
+        "Cash Box, cash register, cash drawer, float, shift, count cash, short, over, end of day.",
       steps: [
-        "At the start, open Register, count the cash in the drawer and enter it as the opening float. Tap Open register.",
+        "At the start, open Cash Box, count the cash in it and enter it as the opening float. Tap Open Cash Box.",
         "Sell as normal. Only the cash part of a split payment is counted.",
-        "At the end, count the cash and type it in. The app shows if you are short or over. Not in the drawer lists your EFTPOS, bank, M-PAiSA and Teremo totals, to check separately.",
-        "Add a note if something is different, then tap Close register.",
-        "Past shifts lists earlier days. The figures are for this device only. You can still sell when the register is closed.",
+        "At the end, count the cash and type it in. The app shows if you are short or over. Not in the Cash Box lists your EFTPOS, bank, M-PAiSA and Teremo totals, to check separately.",
+        "Add a note if something is different, then tap Close Cash Box.",
+        "Past shifts lists earlier days. The figures are for this device only. You can still sell when the Cash Box is closed.",
       ],
     },
     {
@@ -425,7 +425,7 @@ const GuidesCore = (() => {
       steps: [
         "EFTPOS, internet banking, M-PAiSA and Teremo sales finish as quickly as cash. But the app is not connected to your bank, and cannot see whether the money arrived.",
         "Before handing over the goods, look at your EFTPOS machine, your bank or M-PAiSA app, or ask the post office for a Teremo transfer.",
-        "At the end of the day, compare the totals under Not in the drawer in Register with your machine, bank and post office.",
+        "At the end of the day, compare the totals under Not in the Cash Box on the Cash Box screen with your machine, bank and post office.",
       ],
     },
 

@@ -89,7 +89,7 @@ Automated accessibility checks catch only part of what matters. A person using a
 | Store logo | Owner adds a logo (PNG/JPG/WebP, shrunk to 256 px, kept on the device) and name; shown in the header, on receipts and on the sign-in panel; store initials in a circle when there is no logo | Business setup |
 | Selling | Counter, Retail and Wholesale tills; discounts; barcode Enter-to-add; receipts; pack sizes; price lists | Quick sale |
 | Refunds | Partial or full refund of any sale as an append-only **credit note**; the sale is never changed; refunds can never add up to more than the sale; stock can be put back; an invoice on account is credited to the customer's account | Sales history → open a sale → Refund… |
-| Register | Open with a float, close with a count; expected cash = float + cash sales + cash payments − cash refunds; shift report; short/over shown | Register |
+| Cash Box | Open with a float, close with a count; expected cash = float + cash sales + cash payments − cash refunds; shift report; short/over shown | Cash Box |
 | Stock | Every hand change (receive, damage, count, correction) recorded with a reason; stock never below 0 | Stock |
 | Purchasing | Suppliers and purchase orders (draft → ordered → received or cancelled); receiving adds stock; a received or cancelled order is frozen | Purchasing (Wholesale, owner) |
 | Quotes | Quote with exact tax and an expiry date; **Make invoice** loads it into the till at the quoted prices; a quote can become one invoice only | Quotes (Wholesale) |

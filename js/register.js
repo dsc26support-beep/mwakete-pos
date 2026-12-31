@@ -118,7 +118,7 @@ const RegisterCore = (() => {
   /* ---------- closing ---------- */
   // counted: cash actually in the drawer. opts: {id, now, note, currency, sales, payments, refunds}
   function buildClose(open, countedInput, opts = {}) {
-    if (!open || !open.id) return { ok: false, error: "No register is open." };
+    if (!open || !open.id) return { ok: false, error: "The Cash Box is not open." };
     const a = validAmount(countedInput);
     if (!a.ok) return { ok: false, error: "Cash counted: " + a.error };
     const note = String(opts.note ?? "").trim();
@@ -150,7 +150,7 @@ const RegisterCore = (() => {
   }
   const differenceText = (diff) => {
     const m = toMinor(diff);
-    if (m === 0) return "Balanced: the drawer matches.";
+    if (m === 0) return "Balanced: the Cash Box matches.";
     return m > 0
       ? "Over by " + money(fromMinor(m)) + " (more cash than expected)."
       : "Short by " + money(fromMinor(-m)) + " (less cash than expected).";
@@ -170,7 +170,7 @@ const RegisterCore = (() => {
   function buildShiftText(rec, business = {}, others = []) {
     const L = [
       String(business.name || "Mwakete POS"),
-      "REGISTER SHIFT REPORT",
+      "CASH BOX SHIFT REPORT",
       "Opened: " + stamp(rec.openedAt),
       "Closed: " + stamp(rec.closedAt),
       "-".repeat(WIDTH),
@@ -179,7 +179,7 @@ const RegisterCore = (() => {
       row("+ Payments on account", money(rec.cashPayments)),
       row("- Cash refunds", money(rec.cashRefunds)),
       "-".repeat(WIDTH),
-      row("EXPECTED IN DRAWER", money(rec.expectedCash)),
+      row("EXPECTED IN CASH BOX", money(rec.expectedCash)),
       row("COUNTED", money(rec.countedCash)),
       row(
         "DIFFERENCE",
@@ -190,7 +190,7 @@ const RegisterCore = (() => {
     if (others.length)
       L.push(
         "-".repeat(WIDTH),
-        "NOT IN THE DRAWER",
+        "NOT IN THE CASH BOX",
         ...others.map((o) =>
           row(o.label + " (" + o.count + ")", money(o.total)),
         ),
