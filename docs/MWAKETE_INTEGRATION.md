@@ -49,6 +49,7 @@ One address, `https://script.google.com/macros/s/<id>/exec`, with a `text/plain`
 |---|---|---|
 | `pairPosTill`, `posBrandSync` | `js/brand-sync-ui.js` | link a till; name and logo |
 | `posStockSync` (signed), `posStockSyncOwner` (signed-in owner) | `js/stock-link.js` | shared stock |
+| `posWaiting` (signed), `posWaitingOwner` (store account) | `js/online-orders.js` | how many orders are open and how many chats have something unread: two numbers, for every connected till |
 | `posOpenOrders` (signed, tills linked with a code only) | `js/online-orders.js` | open online orders, view only. Off for each till until the owner switches it on |
 | `firebaseSignIn`, `loginCustomer`, `verifyCustomerLogin`, `ownerFromCustomer`, `verifyLoginCode`, `registerOwner` | `js/integrations/mwakete.js` | sign in and open the owner's store |
 | `listOwnerProducts`, `createProduct`, `uploadProductPhoto` | `js/integrations/mwakete.js` | import and publish |

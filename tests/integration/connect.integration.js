@@ -696,7 +696,45 @@ const code = (tab) => {
 
     // The till is not connected.
     await click('.tab[data-view="setup"]').catch(() => {});
+    console.log("Orders and messages of the store, on every screen");
+    {
+      const until = async (f) => { for (let k = 0; k < 75 && !(await f()); k++) await page.waitForTimeout(200); };
+      const tab = (n, rows) => { const t = box.SpreadsheetApp.getActive().getSheetByName(n) || box.SpreadsheetApp.getActive().insertSheet(n); if (!t.grid.length) t.grid = [rows[0]]; for (const r of rows.slice(1)) t.grid.push(t.grid[0].map((h) => r[rows[0].indexOf(h)] ?? "")); };
+      const own = box.__sheets.Owners.objects().find((o) => o.StoreSlug === "test").OwnerId;
+      tab("Orders", [["OrderId", "OwnerId", "StoreSlug", "CustomerName", "CustomerPhone", "Status", "CreatedAt"], ...Array.from({ length: 120 }, (_, k) => ["w" + k, own, "test", "Buyername", "73000001", "Paid", "2026-12-31"])]);
+      tab("Conversations", [["ConversationId", "OwnerId", "CustomerId", "Status", "UnreadByVendor", "LastMessageAt", "CreatedAt"], ["k1", own, "x", "open", "true", "", ""], ["k2", own, "y", "open", "true", "", ""], ["k3", own, "z", "open", "true", "", ""]]);
+      Object.keys(box.__cache).forEach((k) => delete box.__cache[k]);
+      const shown = (id) => page.locator(id).innerText();
+      await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+      await until(async () => (await shown("#mwOrdersCount")) === "99+");
+      eq([await shown("#mwOrdersCount"), await shown("#mwMessagesCount")], ["99+", "3"], "120 orders: 99+; 3 unread chats: 3");
+      eq(await page.locator("#onlineOrdersOpen").getAttribute("aria-label"), "Online orders 99+. 120 online orders waiting.", "a screen reader hears the real number");
+      for (const w of [1200, 390, 320]) {
+        await page.setViewportSize({ width: w, height: 800 });
+        await page.waitForTimeout(150);
+        const g = await page.evaluate(() => {
+          const r = (q) => document.querySelector(q).getBoundingClientRect();
+          const a = r("#onlineOrdersOpen"), n = r("#mwOrdersCount"), e = r(".welcome .eyebrow"), h = r("#pageHeading");
+          return { big: a.width >= 44 && a.height >= 44, corner: n.right > a.right && n.top < a.top && n.left > a.left, above: a.bottom <= h.top + 1, near: a.top < e.bottom + 60, fits: document.documentElement.scrollWidth <= innerWidth };
+        });
+        ok(Object.values(g).every(Boolean), w + " px: beside the line, number at the top right corner, everything fits " + JSON.stringify(g));
+        if (process.env.SHOTS) await page.screenshot({ path: require("node:path").join(process.env.SHOTS, "inbox-" + w + ".png") });
+      }
+      await page.setViewportSize({ width: 1280, height: 720 });
+      for (const v of ["products", "sales", "setup", "sale"]) {
+        await click('.tab[data-view="' + v + '"]');
+        ok(await page.locator("#mwInbox").isVisible(), "seen on the " + v + " screen");
+      }
+      await click("#onlineOrdersOpen");
+      await until(async () => /store account/.test(await page.locator("#onlineOrdersNote").innerText()));
+      ok(/120 online orders waiting\. This till is connected with your store account/.test(await page.locator("#onlineOrdersNote").innerText()) && !/Buyername/.test(await page.content()), "tapped: no buyer here, it says where the list is");
+      eq(await page.locator("#onlineOrdersPanel a.primary").getAttribute("href"), "https://mwakete.com/owner/orders.html", "with a button to Orders on mwakete.com");
+      await click("#onlineOrdersClose");
+      await click('.tab[data-view="setup"]');
+    }
     await click("#mwDisconnect");
+    for (let k = 0; k < 40 && (await page.locator("#mwInbox").isVisible()); k++) await page.waitForTimeout(100);
+    ok(!(await page.locator("#mwInbox").isVisible()), "disconnected: the icons are gone");
     await page.waitForTimeout(300);
     ok(await page.evaluate(() => { document.getElementById("mwAutoAdd").checked = false; MwaketeActions.show(); const h = document.getElementById("mwActions").classList.contains("hidden"); document.getElementById("mwAutoAdd").checked = true; return h; }), "disconnected: no buttons under the products, whatever the boxes say");
     state("Beach Hat", "active");

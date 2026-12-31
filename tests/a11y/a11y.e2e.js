@@ -314,9 +314,10 @@ const server = http.createServer((req, res) => {
   await page.evaluate(() =>
     document.getElementById("cloudHeld").classList.add("hidden"),
   );
-  // Online orders: the line on Quick sale, and the list with one phone shown.
+  // Online orders and messages: the two icons with their numbers, and the list with one phone shown.
   await ctx.route("https://script.google.com/**", (route) => {
-    const mine = /posOpenOrders/.test(route.request().postData() || "");
+    const asked = route.request().postData() || "";
+    const mine = /posOpenOrders/.test(asked);
     return route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -336,7 +337,9 @@ const server = http.createServer((req, res) => {
                 phone: "73000001",
               })),
             }
-          : { ok: false, code: "not_enabled" },
+          : /posWaiting/.test(asked)
+            ? { ok: true, orders: 2, messages: 120 }
+            : { ok: false, code: "not_enabled" },
       ),
     });
   });
@@ -352,7 +355,7 @@ const server = http.createServer((req, res) => {
     await OnlineOrders.look();
     document.querySelector('.tab[data-view="sale"]').click();
   });
-  await page.waitForSelector("#onlineOrders:not(.hidden)");
+  await page.waitForSelector("#mwInbox:not(.hidden)");
   await scan("Quick sale with online orders waiting");
   await page.click("#onlineOrdersOpen");
   await page.waitForSelector(".online-order");

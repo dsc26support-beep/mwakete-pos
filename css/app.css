@@ -299,8 +299,12 @@ button[aria-busy="true"]::after,a.button[aria-busy="true"]::after{content:"";dis
 #lockScreen{z-index:60;background:#0e2748}
 /* A long product name in a list must not make the page wider than the phone. */
 .settings-form>label{min-width:0}.settings-form select{max-width:100%}
-/* Quick sale: online orders waiting (js/online-orders.js) */
-.online-orders{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 16px}.online-orders.hidden{display:none}.online-orders p{margin:0;color:var(--ink);font-weight:600}
+/* Online orders and messages of mwakete.com, on every screen (js/online-orders.js) */
+.welcome-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:8px}.welcome-top .eyebrow{margin:0}
+.mw-inbox{display:flex;gap:16px;padding-right:11px}.mw-inbox.hidden{display:none}
+.mw-icon{position:relative;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--blue-ink);cursor:pointer}.mw-icon:hover{background:var(--bg)}.mw-icon svg{width:22px;height:22px}
+.mw-badge{position:absolute;top:-10px;right:-11px;min-width:21px;height:21px;padding:0 5px;border-radius:999px;background:#c8102e;color:#fff;font:700 12px/21px 'DM Sans',sans-serif;text-align:center}.mw-badge.hidden{display:none}
 .online-orders-list{list-style:none;margin:0;padding:0}.online-order{border-top:1px solid var(--line);padding:12px 0}.online-order h4{margin:0 0 2px;font-size:16px;overflow-wrap:anywhere}.online-order p{margin:4px 0;overflow-wrap:anywhere}.online-order-items{margin:6px 0;padding-left:20px;overflow-wrap:anywhere}.online-order-phone{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px;min-height:44px}.online-order-phone a{text-decoration:none}
 /* Quick sale: this till does not share stock */
 .stock-alone{margin:0 0 16px}.stock-alone p{margin:0 0 10px;color:var(--ink);font-size:13px}
+#onlineOrdersPanel a.button{text-decoration:none}

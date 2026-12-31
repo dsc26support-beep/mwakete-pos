@@ -1,17 +1,20 @@
-/* Open online orders on a till, so staff can prepare them and reach the buyer (docs/ONLINE_ORDERS_PLAN.md).
+/* What waits on mwakete.com, on every screen of a till that is connected to it (docs/ONLINE_ORDERS_PLAN.md).
  *
- * Only for a till linked with a code, and only when the owner switched it on for that till on mwakete.com
- * (posOpenOrders, PosOpenOrders.gs in the marketplace). View only: nothing here changes an order.
+ * Two icons with a number: open online orders, and chats with something unread (posWaiting, or posWaitingOwner for a
+ * till connected with the store account). Two numbers, so they do not need the owner's switch. Messages opens
+ * mwakete.com: no chat is ever shown here.
+ *
+ * The LIST of orders, so staff can prepare them and reach the buyer: only for a till linked with a code, and only when
+ * the owner switched it on for that till on mwakete.com (posOpenOrders). View only: nothing here changes an order.
  *
  * Buyers' details are personal data on a device that stands on a counter:
- *  - While the list is closed, only the NUMBER of orders is kept, in memory.
+ *  - While the list is closed, only the two NUMBERS are kept, in memory.
  *  - Names and phones are asked for when the list opens and are gone when it closes. It closes by itself when the
  *    till locks, is unlinked, or nobody touches it for a few minutes.
  *  - Never written to the device, a backup, the cloud account, the activity log or an error message.
  * The Privacy Policy on mwakete.com says the same. Keep them in step. */
 const OnlineOrdersCore = (() => {
-  const EVERY_MS = 5 * 60000; // the number is looked up again after this
-  const OPEN_MS = 60000; // ... and the open list after this
+  const EVERY_MS = 60000; // the numbers are looked up again after this
   const IDLE_MS = 3 * 60000; // an open list that nobody touches closes
 
   /* Changes when an online order is placed, completed or cancelled. */
@@ -25,7 +28,7 @@ const OnlineOrdersCore = (() => {
   const due = (s) =>
     !s.askedAt ||
     s.mark !== s.askedMark ||
-    s.now - s.askedAt >= (s.open ? OPEN_MS : EVERY_MS);
+    s.now - s.askedAt >= EVERY_MS;
 
   const text = (v, max) => String(v == null ? "" : v).slice(0, max);
   /* Only the fields we show. Anything else in the reply is dropped here. */
@@ -49,6 +52,20 @@ const OnlineOrdersCore = (() => {
     };
   }
 
+  /* The two numbers, whatever the reply looks like. */
+  const whole = (n) => Math.max(0, Math.floor(Number(n) || 0));
+  const numbers = (res) => ({
+    orders: whole(res && res.orders),
+    messages: whole(res && res.messages),
+  });
+  const badge = (n) => (n > 99 ? "99+" : String(n));
+  const chats = (n) =>
+    n === 0
+      ? "No unread chats."
+      : n === 1
+        ? "1 chat with unread messages."
+        : n + " chats with unread messages.";
+
   /* What a phone can dial, or "" when it is not a number. */
   function dial(phone) {
     const s = String(phone || "").trim();
@@ -64,7 +81,18 @@ const OnlineOrdersCore = (() => {
         ? "1 online order waiting."
         : n + " online orders waiting.";
 
-  return { EVERY_MS, OPEN_MS, IDLE_MS, heldMark, due, read, dial, waiting };
+  return {
+    EVERY_MS,
+    IDLE_MS,
+    heldMark,
+    due,
+    read,
+    numbers,
+    badge,
+    chats,
+    dial,
+    waiting,
+  };
 })();
 
 const OnlineOrders = (() => {
@@ -78,47 +106,41 @@ const OnlineOrders = (() => {
     return e;
   };
 
-  let count = null; // null: not switched on for this till, or not known yet
+  let count = null; // { orders, messages }; null: not connected, refused, or not known yet
+  let counting = false;
+  let asked = { askedAt: 0, askedMark: "", id: "" }; // for the numbers
   let isOpen = false;
   let revealed = new Set(); // orders whose phone is shown
-  let askedAt = 0;
-  let askedMark = "";
-  let askedFor = ""; // the link that was asked for
+  let listed = { askedAt: 0, askedMark: "" }; // for the open list
   let busy = false;
   let visit = 0; // a reply that comes after the list was closed is thrown away
   let touched = 0;
 
   const locked = () => !$("lockScreen").classList.contains("hidden");
 
-  /* The link of a till that has its own key (linked with a code), else null. */
-  async function link() {
+  /* How this till is connected: the saved link, else the store account it is signed in to. null: not connected. */
+  async function source() {
     const saved = (await POSDB.get("settings", "brandLink"))?.value;
     const v = BrandSyncCore.validateLink(saved);
-    return v.ok && v.value.key ? v.value : null;
+    if (v.ok) return { id: "link:" + v.value.connectionId, link: v.value };
+    const token = window.MwaketeUI && MwaketeUI.ownerToken();
+    return token ? { id: "owner", token } : null;
+  }
+  /* The link of a till that has its own key (linked with a code), else null. Only those may see buyers. */
+  async function link() {
+    const src = await source();
+    return src && src.link && src.link.key ? src.link : null;
   }
 
-  async function ask(l) {
+  async function post(url, body) {
     if (navigator.onLine === false) return { ok: false, code: "no_internet" };
-    const payload = JSON.stringify({ type: "orders" });
-    const timestamp = Date.now();
-    const signature = await BrandSyncCore.sign(
-      crypto.subtle,
-      l.key,
-      BrandSyncCore.signedText(l.connectionId, timestamp, payload),
-    );
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     try {
-      const r = await fetch(l.url, {
+      const r = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "posOpenOrders",
-          connectionId: l.connectionId,
-          timestamp,
-          payload,
-          signature,
-        }),
+        body: JSON.stringify(body),
         credentials: "omit",
         signal: ctrl.signal,
       });
@@ -129,13 +151,63 @@ const OnlineOrders = (() => {
       clearTimeout(t);
     }
   }
+  async function signed(l, action, type) {
+    const payload = JSON.stringify({ type });
+    const timestamp = Date.now();
+    const signature = await BrandSyncCore.sign(
+      crypto.subtle,
+      l.key || l.secret,
+      BrandSyncCore.signedText(l.connectionId, timestamp, payload),
+    );
+    return post(l.url, {
+      action,
+      connectionId: l.connectionId,
+      timestamp,
+      payload,
+      signature,
+    });
+  }
+  // Not reached or too busy: what we know may still be right. Anything else is a no.
+  const passes = (res) =>
+    !res || ["no_internet", "rate_limited"].includes(res.code);
 
-  function renderLine() {
-    $("onlineOrders").classList.toggle("hidden", count === null);
-    const words = count === null ? "" : C.waiting(count);
+  function renderIcons() {
+    $("mwInbox").classList.toggle("hidden", count === null);
+    const show = (icon, badge, n, name, words) => {
+      $(badge).textContent = n ? C.badge(n) : "";
+      $(badge).classList.toggle("hidden", !n);
+      // What is seen is heard too: "99+", then the real number.
+      $(icon).setAttribute(
+        "aria-label",
+        name + (n > 99 ? " " + C.badge(n) : "") + ". " + words,
+      );
+    };
+    const { orders, messages } = count || { orders: 0, messages: 0 };
+    show("onlineOrdersOpen", "mwOrdersCount", orders, "Online orders", C.waiting(orders));
+    show("mwMessages", "mwMessagesCount", messages, "Messages on mwakete.com", C.chats(messages));
+    const words = count === null ? "" : C.waiting(orders) + " " + C.chats(messages);
     // Only when it changed: a screen reader reads this line aloud.
-    if ($("onlineOrdersText").textContent !== words)
-      $("onlineOrdersText").textContent = words;
+    if ($("mwInboxSay").textContent !== words)
+      $("mwInboxSay").textContent = words;
+  }
+  async function countAll(src, mark) {
+    counting = true;
+    asked = { askedAt: Date.now(), askedMark: mark, id: src.id };
+    try {
+      const res = src.link
+        ? await signed(src.link, "posWaiting", "waiting")
+        : await post(MwaketeIntegration.MWAKETE_API_URL, {
+            action: "posWaitingOwner",
+            token: src.token,
+          });
+      const now = await source();
+      if (!now || now.id !== src.id) return; // disconnected while we waited
+      if (res && res.ok === true) count = C.numbers(res);
+      else if (!passes(res)) count = null;
+      renderIcons();
+    } finally {
+      counting = false;
+    }
   }
 
   function phoneRow(o) {
@@ -222,26 +294,24 @@ const OnlineOrders = (() => {
     res.code === "no_internet"
       ? "The list needs internet. Check the connection, then open it again. You can go on selling."
       : res.code === "orders_off"
-        ? "Online orders are switched off for this till. The owner can switch them on at mwakete.com, POS & Integrations."
+        ? (count ? C.waiting(count.orders) + " " : "") +
+          "Names and phone numbers are switched off for this till. The owner can switch them on at mwakete.com, POS & Integrations."
         : BrandSyncCore.errorText(res, true);
 
   async function load(l, mark) {
     busy = true;
     const v = visit;
-    askedAt = Date.now();
-    askedMark = mark;
-    askedFor = l.connectionId;
+    listed = { askedAt: Date.now(), askedMark: mark };
     try {
-      const res = await ask(l);
+      const res = await signed(l, "posOpenOrders", "orders");
       const now = await link();
       if (!now || now.connectionId !== l.connectionId) return; // unlinked while we waited
       const good = !!res && res.ok === true;
       const data = good ? C.read(res) : null;
-      if (good) count = data.total;
-      // Not reached or too busy: the last number may still be right. Anything else is a no.
-      else if (!res || !["no_internet", "rate_limited"].includes(res.code))
-        count = null;
-      renderLine();
+      if (good && count) {
+        count = { ...count, orders: data.total };
+        renderIcons();
+      }
       if (!isOpen || v !== visit) return;
       if (good) renderList(data);
       else wipe(problem(res || {}));
@@ -253,20 +323,25 @@ const OnlineOrders = (() => {
   /* Called often (after every stock check). Asks mwakete.com only when there is a reason to. */
   async function look() {
     if (isOpen && Date.now() - touched > C.IDLE_MS) close();
-    const l = await link();
-    if (!l || l.connectionId !== askedFor) {
-      // Unlinked, or linked to another store: nothing of the old one stays.
-      askedAt = 0;
+    const src = await source();
+    if (!src || src.id !== asked.id) {
+      // Disconnected, or connected to another store: nothing of the old one stays.
+      asked = { askedAt: 0, askedMark: "", id: "" };
       count = null;
-      if (isOpen && !l) close();
-      renderLine();
-      if (!l) return;
+      if (isOpen && !src) close();
+      renderIcons();
+      if (!src) return;
     }
-    if (busy || locked() || navigator.onLine === false) return;
+    if (locked() || navigator.onLine === false) return;
     if (document.visibilityState === "hidden") return;
     const mark = C.heldMark(typeof products === "undefined" ? [] : products);
-    if (C.due({ askedAt, askedMark, mark, open: isOpen, now: Date.now() }))
-      await load(l, mark);
+    const now = Date.now();
+    const jobs = [];
+    if (!counting && C.due({ ...asked, mark, now }))
+      jobs.push(countAll(src, mark));
+    if (isOpen && !busy && src.link && src.link.key && C.due({ ...listed, mark, now }))
+      jobs.push(load(src.link, mark));
+    await Promise.all(jobs);
   }
 
   async function open() {
@@ -279,8 +354,12 @@ const OnlineOrders = (() => {
     $("onlineOrdersPanel").classList.remove("hidden");
     $("onlineOrdersClose").focus();
     const l = await link();
-    if (!l) return close();
-    await load(l, C.heldMark(products));
+    if (l) return load(l, C.heldMark(products));
+    if (!(await source())) return close();
+    wipe(
+      (count ? C.waiting(count.orders) + " " : "") +
+        "This till is connected with your store account, so the list is on mwakete.com. To see it here, link this till with a code: Business setup, Mwakete store.",
+    );
   }
   function close() {
     isOpen = false;
@@ -309,6 +388,13 @@ const OnlineOrders = (() => {
     );
     const again = () => look().catch(() => {});
     setInterval(again, 15000);
+    document.addEventListener("mwakete:changed", again); // connected or disconnected
+    // Back from mwakete.com, where a chat was read or an order completed: look at once.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "visible") return;
+      asked.askedAt = 0;
+      again();
+    });
     again();
   }
 

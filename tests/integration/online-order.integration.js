@@ -416,7 +416,8 @@ const status = (id) =>
     console.log("Online orders on the till, when the owner allows it");
     box.__sheets.Customers.getRange(2, 2).setValue("Tiareta Familyname");
     const buyer = { customerName: "Tiareta Familyname", customerPhone: "+686 73000001", notes: "Secretnote" };
-    const line = page.locator("#onlineOrders");
+    const line = page.locator("#mwInbox");
+    const badge = (id) => page.locator(id).innerText();
     const orders = page.locator("#onlineOrdersPanel");
     const hidden = async (l) => /\bhidden\b/.test(await l.getAttribute("class"));
     const until = async (test, what) => {
@@ -455,16 +456,37 @@ const status = (id) =>
     const a1 = order(buyer);
     await shows("6 in stock, 1 held online", "a new order is held");
     await page.waitForTimeout(700);
-    ok(await hidden(line), "switched off: Quick sale says nothing about orders");
+    await until(async () => (await badge("#mwOrdersCount")) === "1", "the icon says 1 order, also with names and phones switched off");
+    ok(!/Tiareta|73000001/.test(await page.content()), "and no buyer is on the page");
+    await page.click("#onlineOrdersOpen");
+    await until(async () => /1 online order waiting\. Names and phone numbers are switched off for this till/.test(await orders.innerText()), "tapped: it says who can switch them on");
+    await page.click("#onlineOrdersClose");
+    {
+      const tab = box.SpreadsheetApp.getActive().getSheetByName("Conversations") || box.SpreadsheetApp.getActive().insertSheet("Conversations");
+      const own = box.__sheets.Owners.objects()[0].OwnerId;
+      tab.grid = [["ConversationId", "OwnerId", "CustomerId", "CustomerName", "Status", "UnreadByVendor", "LastMessageAt", "CreatedAt", "LastMessagePreview"],
+        ["k1", own, "x", "Chatname", "open", "true", "2026-12-30", "", "Chatwords"], ["k2", own, "y", "Chatname", "open", "true", "2026-12-30", "", "Chatwords"]];
+      Object.keys(box.__cache).forEach((k) => delete box.__cache[k]);
+      const again = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+      await again();
+      await until(async () => (await badge("#mwMessagesCount")) === "2", "2 unread chats: the Messages icon says 2");
+      ok(!/Chatname|Chatwords/.test((await page.content()) + (await kept())), "no name or word of a chat reaches the till");
+      eq(await page.getAttribute("#mwMessages", "href"), "https://mwakete.com/owner/messages.html", "it opens Messages on mwakete.com");
+      eq(await page.getAttribute("#mwMessages", "target"), "_blank", "in a new tab");
+      if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, "inbox.png") });
+      tab.grid[1][5] = tab.grid[2][5] = "false";
+      Object.keys(box.__cache).forEach((k) => delete box.__cache[k]);
+      await again();
+      await until(async () => (await page.locator("#mwMessagesCount").isHidden()) && !(await hidden(line)), "all read: no number, the icon stays");
+    }
     ok(seller("setPosTillOrders", { connectionId: till, on: true }).ok, "the owner switches it on for this till");
     await page.reload();
-    await until(async () => !(await hidden(line)), "the line appears");
-    eq(await page.locator("#onlineOrdersText").innerText(), "1 online order waiting.", "it says how many");
+    await until(async () => !(await hidden(line)) && (await badge("#mwOrdersCount")) === "1", "after a restart the icon and its number are back");
     ok(!/Tiareta|73000001/.test(await page.content()), "while the list is closed, no buyer is on the page");
     const a2 = order(buyer);
     await nudge();
     await until(
-      async () => /^2 online orders/.test(await page.locator("#onlineOrdersText").innerText()),
+      async () => (await badge("#mwOrdersCount")) === "2",
       "another order: 2 waiting",
     );
     await page.click("#onlineOrdersOpen");
@@ -519,13 +541,13 @@ const status = (id) =>
     seller("setPosTillOrders", { connectionId: till, on: false });
     await page.click("#onlineOrdersOpen");
     await until(async () => /switched off for this till/.test(await orders.innerText()), "the owner switches it off: the list says so");
-    ok((await hidden(line)) && (await page.locator(".online-order").count()) === 0, "no orders, and the line is gone");
+    ok(!(await hidden(line)) && (await page.locator(".online-order").count()) === 0, "no buyer is shown, the icon stays");
     await page.click("#onlineOrdersClose");
     seller("setPosTillOrders", { connectionId: till, on: true });
     seller("updateOrderStatus", { orderId: a1.orderId, status: "Cancelled" });
     await shows("6 in stock", "both cancelled: nothing is held");
     await until(
-      async () => !(await hidden(line)) && /^No online orders/.test(await page.locator("#onlineOrdersText").innerText()),
+      async () => !(await hidden(line)) && (await page.locator("#mwOrdersCount").isHidden()),
       "switched on again: no orders waiting",
     );
 
