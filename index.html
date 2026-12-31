@@ -39,7 +39,12 @@
     <div class="main-col">
     <button id="backToGuide" class="back-guide hidden" type="button">← Back to guide: <span id="backToGuideName"></span></button>
     <section class="welcome">
-      <div><p class="eyebrow">YOUR BUSINESS, YOUR CONTROL</p><h1 id="pageHeading">Simple sales. Even offline.</h1><p>Run your counter, track stock and keep selling when the internet drops.</p></div>
+      <div><div class="welcome-top"><p class="eyebrow">YOUR BUSINESS, YOUR CONTROL</p>
+        <div id="mwInbox" class="mw-inbox hidden">
+          <button id="onlineOrdersOpen" class="mw-icon" type="button" title="Online orders" aria-label="Online orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span id="mwOrdersCount" class="mw-badge hidden" aria-hidden="true"></span></button>
+          <a id="mwMessages" class="mw-icon" href="https://mwakete.com/owner/messages.html" target="_blank" rel="noopener" title="Messages on mwakete.com" aria-label="Messages on mwakete.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span id="mwMessagesCount" class="mw-badge hidden" aria-hidden="true"></span></a>
+        </div></div>
+        <p id="mwInboxSay" class="sr-only" role="status"></p><h1 id="pageHeading">Simple sales. Even offline.</h1><p>Run your counter, track stock and keep selling when the internet drops.</p></div>
       <div class="sync-card"><span class="sync-icon">↻</span><div><strong id="syncStatus">Ready to work</strong><small id="syncDetail">Your sales are saved on this device.</small><small id="pendingCount" role="status"></small></div><button id="syncNow" class="button secondary">Sync now</button></div>
     </section>
     <section id="view-sale" class="view">
@@ -48,10 +53,6 @@
         <p class="muted">Name your business, choose the edition and the payments you accept. You can change all of it later.</p>
         <div class="row-actions"><button id="setupStart" class="button primary" type="button">Start set-up</button><button id="setupSkip" class="button secondary" type="button">Not now</button></div>
         <p class="hint" id="setupImportHint">Already selling on mwakete.com? <button class="text-button" type="button" data-open-setup="mwaketePanel">Import your products</button> once you connect your store.</p>
-      </div>
-      <div id="onlineOrders" class="notice online-orders hidden">
-        <p id="onlineOrdersText" role="status"></p>
-        <button id="onlineOrdersOpen" class="button secondary" type="button">Online orders</button>
       </div>
       <div id="stockAlone" class="notice warn stock-alone hidden" role="status">
         <p id="stockAloneText"></p>
@@ -875,7 +876,7 @@
       <p id="onlineOrdersNote" class="muted" role="status"></p>
       <ul id="onlineOrdersList" class="online-orders-list"></ul>
       <p class="hint">To complete or cancel an order, open Orders on mwakete.com. Use the phone number only for this order.</p>
-      <div class="modal-actions"><button class="button secondary" type="button" id="onlineOrdersClose">Close</button></div>
+      <div class="modal-actions"><button class="button secondary" type="button" id="onlineOrdersClose">Close</button><a class="button primary" href="https://mwakete.com/owner/orders.html" target="_blank" rel="noopener">Open on mwakete.com</a></div>
     </div>
   </div>
   <div id="lockScreen" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="lockTitle">

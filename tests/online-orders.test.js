@@ -59,12 +59,11 @@ test("a number that can be called, or nothing", () => {
 
 test("it asks when the held number changes or some time has passed, not with every stock check", () => {
   const at = 1e12;
-  const s = { askedAt: at, askedMark: "a:1", mark: "a:1", open: false };
+  const s = { askedAt: at, askedMark: "a:1", mark: "a:1" };
   assert.equal(C.due({ ...s, askedAt: 0, now: at }), true, "never asked");
   assert.equal(C.due({ ...s, now: at + 15000 }), false, "just asked");
   assert.equal(C.due({ ...s, mark: "a:2", now: at + 1 }), true, "a new order");
   assert.equal(C.due({ ...s, now: at + C.EVERY_MS }), true);
-  assert.equal(C.due({ ...s, open: true, now: at + C.OPEN_MS }), true);
   assert.equal(
     C.heldMark([
       { id: "b", mwaketeHeld: 1 },
@@ -75,7 +74,17 @@ test("it asks when the held number changes or some time has passed, not with eve
   );
 });
 
-test("the words on Quick sale", () => {
+test("the two numbers, and at most 99+ on an icon", () => {
+  assert.deepEqual(C.numbers({ ok: true, orders: 3, messages: 2, names: ["Tia"] }), { orders: 3, messages: 2 });
+  for (const x of [null, {}, { orders: "x", messages: -1 }])
+    assert.deepEqual(C.numbers(x), { orders: 0, messages: 0 });
+  assert.deepEqual([1, 99, 100, 1000].map(C.badge), ["1", "99", "99+", "99+"]);
+  assert.equal(C.chats(0), "No unread chats.");
+  assert.equal(C.chats(1), "1 chat with unread messages.");
+  assert.equal(C.chats(3), "3 chats with unread messages.");
+});
+
+test("the words about orders", () => {
   assert.equal(C.waiting(0), "No online orders waiting.");
   assert.equal(C.waiting(1), "1 online order waiting.");
   assert.equal(C.waiting(2), "2 online orders waiting.");

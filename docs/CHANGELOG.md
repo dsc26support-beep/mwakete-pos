@@ -1,5 +1,9 @@
 # Changelog
 
+## 31 December 2026: online orders and messages on every screen (app v84)
+- A till connected to mwakete.com shows two icons beside Your business, your control, each with a number (99+ at most): open online orders, and chats with something unread. For both kinds of connection. The line on Quick sale is gone.
+- Orders opens the list, as before only where the owner switched it on; elsewhere it says how to. Messages opens mwakete.com. Only two numbers come to the till (`posWaiting`, `posWaitingOwner`).
+
 ## 31 December 2026: Install button in Business setup, Cash Box (app v83)
 - Accounts: the warning about an unsafe ledger shows only on a till that uses its own Google Sheet, not with a cloud account. Plain words: Saved online, Only on this till.
 - Register and drawer are now called Cash Box in the menu, the screen, messages, the shift report, the activity log and the guides. Saved shifts, links and backups are unchanged.
