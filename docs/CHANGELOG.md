@@ -1,5 +1,8 @@
 # Changelog
 
+## 31 December 2026: no sign-in code (app v76)
+- Connect to Mwakete says what to do when no code arrives: spam folder, then Create account on mwakete.com with the same email, which confirms it. Before, an account whose email was never confirmed waited for a code that was never sent.
+
 ## 31 December 2026: activity log count (app v75)
 - The number of entries follows each new entry. Before, it was counted only when the app started.
 

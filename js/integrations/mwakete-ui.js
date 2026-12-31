@@ -134,6 +134,12 @@ const MwaketeUI = (() => {
     }
     $("mwDisconnect").disabled = !connected;
     show("mwTwoFA", !!(pendingToken || pendingLink));
+    /* mwakete.com says "we emailed a code" also when it sent none, because the account's email was never confirmed:
+     * nobody may find out here which emails have an account. So the help is always shown, never only when it applies.
+     * Signing up again with that email is the one way that confirms it (createVerifiedCustomer_ in the marketplace). */
+    show("mwNoCode", !!(pendingToken || pendingLink));
+    show("mwNoCodeAccount", !!pendingLink);
+    show("mwNoCodeStore", !pendingLink);
     show("mwImportRow", connected);
     show("mwPublishRow", connected);
     show("mwSyncRow", connected);

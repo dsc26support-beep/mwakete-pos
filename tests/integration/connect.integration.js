@@ -296,6 +296,40 @@ const code = (tab) => {
 
     console.log("With a key for servers");
     box.__props.FIREBASE_API_KEY = "server-key";
+    const seen = (sel) => page.evaluate((q) => document.querySelector(q).getClientRects().length > 0, sel);
+
+    const openPanel = () =>
+      page.evaluate(() => {
+        document.querySelector('.tab[data-view="setup"]').click();
+        document.getElementById("mwaketePanel").open = true;
+      });
+
+    // The Mwakete account exists, but its email was never confirmed: a code is announced and none is sent.
+    box.__props.PEPPER = box.__props.PEPPER || "test-only-pepper-0123456789abcdef";
+    const customers = box.__sheets.Customers;
+    const confirmed = customers.grid[0].indexOf("EmailVerified") + 1;
+    customers.getRange(2, confirmed).setValue("");
+    const accounts = customers.objects().length;
+    const mails = box.__mail.length;
+    await openPanel();
+    ok(!(await seen("#mwNoCode")), "no help about codes before one is asked for");
+    await click("#mwConnect");
+    await says(/enter the code we emailed/, "email never confirmed: the same words as always");
+    eq(box.__mail.length, mails, "but no email was sent");
+    ok(await seen("#mwNoCodeAccount"), "the help under the box says what to do");
+    ok(!(await seen("#mwNoCodeStore")), "for the account, not for the store's own code");
+    eq(
+      await page.getAttribute("#mwNoCode a", "href"),
+      "https://mwakete.com/customer-login.html?tab=signup",
+      "with a link to Create account",
+    );
+    const again = post({ action: "registerCustomer", name: "Seller", email: EMAIL, password: "Lagoon-Canoe-4821" });
+    const done = post({ action: "verifyCustomerEmail", token: again.pendingToken, code: code("CustomerCodes") });
+    eq(
+      [done.ok, customers.objects()[0].EmailVerified, customers.objects().length],
+      [true, "true", accounts],
+      "followed on mwakete.com: the same account is confirmed, no second one",
+    );
     await click("#mwConnect");
     await says(
       /enter the code we emailed/,
@@ -337,6 +371,11 @@ const code = (tab) => {
     await page.waitForTimeout(300);
     await click("#mwConnect");
     await says(/one-time code/, "the store's own code is asked for");
+    await openPanel();
+    ok(
+      (await seen("#mwNoCodeStore")) && !(await seen("#mwNoCodeAccount")),
+      "with its own help",
+    );
     await enter(code("TwoFACodes"));
     await says(/Connected as Test Store/, "and connects");
 
