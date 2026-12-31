@@ -1,7 +1,7 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31, photos from the till confirmed live
+generated: 2026-12-31, v80 PR opened
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 ## next-steps  <!-- resume here -->
 0. DONE: store switch live (marketplace 299, backend storeswitch1-2026-12-31, POS 72 v77). Also live today: v74 staff roles, v75 log count, v76 help when no sign-in code. Owner told: open each till once, compare prices on manager/inventory tills. DONE: new seller journey walked by taps (360 px), seven faults, all fixed and live (marketplace 300, backend sellerpath1-2026-12-31; no till change). Sign-up by email keeps the way back (next + email in the mails); Settings reason next to the field; welcome mail; store type changed only by an admin, under Store checks (owner's decision: else retailers get round the South Tarawa food rule), refused while a wholesaler has other locations; empty dashboard says add a product, 21 days told before opening; till words; link in order mail. Logo + Messenger stay compulsory (owner agreed, 31 Dec). Guard: verify-new-seller.js, test-store-type.js. No next step agreed.
@@ -19,7 +19,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - live: POS v79 (checked on the site); marketplace backend sellerpath1-2026-12-31 (getVersion checked)
 - merged: POS 40, 52, 54-74; marketplace 288, 293, 294, 295, 296, 297, 298, 299, 300. Closed: POS 51 (52 replaced it)
 - live: firestore.rules of main (0ee0061), published by the owner 31 Dec (confirmed on a till). Stores pilot stays LOCKED in the app.
-- open PRs: none in either repo. POS 73 (v78): till sent `image`, mwakete.com reads imageBase64, so no till photo ever arrived; also keeps a sharp copy (1000 px) in its own database until sent. POS 74 (v79): an update could store old files (browser kept them 1 h), till showed the new version and ran old code. CONFIRMED by owner: 6 photos added, 3 seen on the live DSC26 page. Owner told: choose photo again for Kau ae tei bukina, Sport Shoes, Sunday SHoes (small ones), Publish; till says 7 online, shoppers see 4: others likely hidden, archived or in listing check, not looked into
+- open PRs: POS draft v80 (Publish names what shoppers do not see; asked for by owner "Add that to the till"), waits for merge words. POS 73 (v78): till sent `image`, mwakete.com reads imageBase64, so no till photo ever arrived; also keeps a sharp copy (1000 px) in its own database until sent. POS 74 (v79): an update could store old files (browser kept them 1 h), till showed the new version and ran old code. CONFIRMED by owner: 6 photos added, 3 seen on the live DSC26 page. Owner told: choose photo again for Kau ae tei bukina, Sport Shoes, Sunday SHoes (small ones), Publish; till said 7 online, shoppers see 4: owner had archived three on mwakete.com
 ## decisions (why)
 - Owner: Claude runs all tests; no live test by owner when they pass (memory, CLAUDE.md, docs/INTEGRATION_TEST.md).
 - Test stores: DSC26, Mote Nakau Fishing. Pick & Pay off in both, second shows products again (31 Dec): owner told, their choice.
