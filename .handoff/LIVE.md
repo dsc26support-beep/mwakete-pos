@@ -1,10 +1,12 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31 ~05:25 UTC
+generated: 2026-12-31, after PR 69 opened
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
+0. OPEN: POS draft PR 69 (v74, staff roles). Owner asked "Fix all four"; waits for "Merge 69 when green". After merge: check live v74, tell owner to open each till once and compare prices on manager/inventory tills (stuck changes may now go up, newest wins).
+   Fixed: manager/inventory product changes never sent (sync.js pushed for owner only, rules allowed it); auditor could change stock (linked till would send it online); shop settings open to all; everyone told "cashier".
 1. Online orders on the till: DONE, all 4 parts live (marketplace 295, 296; POS 62, v69). Owner told: open each till once, then switch it on per till in POS & Integrations (off by default). Not yet seen with a real order.
 2. DONE: POS 63, v70 live. Till remembers its cloud account (ProductAccount, js/sync.js); stores pilot locked (docs/STORES_PILOT_TEST_PLAN.md, option 1).
    Owner told: open each till once for v70, do not switch accounts before that, sync first (unsent sales go to the signed-in account), backup before a switch.
@@ -12,7 +14,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
    Item 5 = docs/FASTER_STOCK_PLAN.md (merged as a plan, not built): already 2-4 s till to online, 4-18 s back. Suggested: leave it. Limit is 30 requests at once for the one Apps Script account, shared with shoppers; each check reads 4 whole sheets, so asking more often only makes it worse. Option 2 (change mark per store) when 10+ tills. Later, ask first: D6 (outbox off).
    Connect to Mwakete: WORKS (owner, 31 Dec). Cause: FIREBASE_API_KEY on mwakete.com was the POS web key, limited to the web address, so Google refused the server. Now a second key (Identity Toolkit API only). Test: connect.integration.js 13/13. Keep both keys: the app uses the first one. Known trap, not fixed: a Mwakete account whose email was never confirmed is told a code was emailed, but none is sent (decoy reply in actionLoginCustomer, on purpose, so nobody can test which emails exist). POS 65 merged; marketplace notes corrected (298 merged). FirebaseAuth.gs header comment still wrong: with the next backend change.
 5. DONE: old PRs cleared, none open. POS 40, 66 (publishing actions; live deploy worked with them), 67 merged; 2, 33, 34, 38, 53, marketplace 277 closed. v72 fixed: product list went blank after a sync (CatalogueUI.render() without a list emptied it; my tests had not looked at that page). Only in closed PR 2, not in the app: administrator role, prices for one customer, a warning before saving a Google Sheets address.
-6. DONE: POS 68, v73 live = screen check of a linked till, all five fixed: lock under open windows (same z-index, later in the page), quotes/stock/purchasing kept their own old product list, refresh() at the end of a sync overwrote unsaved setup fields, stock take lost the cursor, Stock page too wide. tests/e2e/screens.e2e.js guards them. Not checked: cashier/manager views (offered: "Check the staff views", before staff are added), real phone. Why such faults were missed: earlier tests checked the numbers, not what each screen shows; a new screen that keeps its own product list must be drawn in drawPage() (js/app.js), a form filled by refresh() must use FormFill.set.
+6. DONE: POS 68, v73 live = screen check of a linked till, all five fixed: lock under open windows (same z-index, later in the page), quotes/stock/purchasing kept their own old product list, refresh() at the end of a sync overwrote unsaved setup fields, stock take lost the cursor, Stock page too wide. tests/e2e/screens.e2e.js guards them. Not checked: real phone. Why such faults were missed: earlier tests checked the numbers, not what each screen shows; a new screen that keeps its own product list must be drawn in drawPage() (js/app.js), a form filled by refresh() must use FormFill.set.
    Waiting on the owner (told): open each till once, one stock take on v73 (before it, a second Apply could put back sold stock), a real test order in DSC26 (Pick & Pay on first), say so before a real seller links a till (then build the store switch).
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 
@@ -20,7 +22,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - live: POS v73 (checked on the site); marketplace backend orders1-2026-12-31
 - merged: POS 40, 52, 54-68; marketplace 288, 293, 294, 295, 296, 297, 298. Closed: POS 51 (52 replaced it)
 - not live: firestore.rules changes (owner publishes by hand; stores pilot LOCKED, no rush)
-- open PRs: none in either repo
+- open PRs: POS 69 (draft)
 
 ## decisions (why)
 - Owner: Claude runs all tests; no live test by owner when they pass (memory, CLAUDE.md, docs/INTEGRATION_TEST.md).
@@ -31,11 +33,12 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Step 4 (59): message on Quick sale (StockLinkCore.alone). "off" = not linked/connected; "paused" = was connected, 2FA store cannot reconnect alone; only after 60 s online, so no flash. Silent with hub push on. Hide is per till, cleared when shared again.
 - Orders on tills (296): switch is a Script Property, not in the till's row, because a till rewrites its row at check-in and could put an old "on" back. Code-linked tills only; Connection ID + Secret gets nothing. Goods already sent/handed over are left out. Field list = Privacy Policy: change neither alone. Till (js/online-orders.js) keeps only the count while the list is closed; names fetched on open, wiped on close/lock/unlink/3 min idle, so nothing personal lies on a counter device.
 - v70: older tills have no account noted; own account recognised when at least half of the synced products are in it (else held, never deleted). Unsent sales still go to the signed-in account (unchanged, said in Help).
+- v74: one table js/staff-rights.js = firestore.rules (unit test compares). Settings + backup: owner and manager only (owner's decision). Staff Remove = archive, since rules let only the owner delete. Offline start keeps last role (no role noted yet = cashier). Limit, told: signing out or leaving gives the device full rights; screen guard, not a wall.
 - v71: only refusals a person must solve are shown; no internet, rate limit and server faults stay silent (they pass). Hidden message comes back only after stock was shared again.
 
 ## verified
-- 68: unit 630/630, connection 94/94, browser 38/38, a11y. Connect 13/13 (67). Rules 78/78 (40)
-- unverified: live online order, real emails, phone, printer, real 2FA reconnect, firebase-cloud.e2e.js
+- 69: unit 633/633, connection 94/94, browser 39/39, a11y, firebase-cloud.e2e.js (first full pass). Connect 13/13 (67). Rules 78/78 (40)
+- unverified: live online order, real emails, phone, printer, real 2FA reconnect, real cloud accounts, published rules version
 
 ## gotchas
 - Never POSDB.put("products") over a saved record (tests/product-save.test.js guards it).
@@ -44,6 +47,8 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Every .gs change needs a new APP_VERSION. Deploy: Actions "Deploy Apps Script", check then deploy. invalid_grant = owner renews CLASPRC_JSON (about 16 h); never in chat.
 - "online" event restarts the till's 0.6 s wait: nudge once. Node fetch needs NODE_USE_ENV_PROXY=1.
 - Bash hook: max 10 separators, 500 chars: use script files. Each release: bump cache in service-worker.js + tests/mwakete-push.frontend.test.js.
+- firebase-cloud.e2e.js here: gstatic is blocked, so serve the SDK files from tests/rules/node_modules/firebase by Playwright route; CLI firebase-tools@13.35.1.
+- New button/form that writes: add it to NEEDS in js/staff-rights.js.
 
 ## open-questions
 - Faster stock: option 1 (leave)? Skip the hub?
