@@ -125,6 +125,7 @@ test("a linked till that mwakete.com refuses is told why", () => {
   assert.equal(why("invalid_signature", "secret"), "key");
   assert.equal(why("paused"), "stopped");
   assert.equal(why("not_enabled"), "closed");
+  assert.equal(C.refusal({ ok: false, code: "not_enabled", scope: "store" }, "code"), "store");
   assert.equal(why("stale_timestamp"), "clock");
   assert.equal(why(undefined, "", "Not authenticated"), "paused");
   for (const x of ["rate_limited", "bad_payload", undefined])

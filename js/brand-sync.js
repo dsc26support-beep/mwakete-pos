@@ -193,6 +193,8 @@
       return "This till was removed on mwakete.com. Unlink it here, then link it again with a new code.";
     if (code === "invalid_signature")
       return "mwakete.com did not accept this Connection ID and Secret. Check them, or make a new secret on mwakete.com.";
+    if (code === "not_enabled" && res.scope === "store")
+      return "Mwakete has switched off POS & Integrations for this store. Your till goes on selling. Ask Mwakete to switch it on again.";
     if (code === "not_enabled")
       return "POS & Integrations is not switched on for mwakete.com yet.";
     if (code === "stale_timestamp")

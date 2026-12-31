@@ -295,6 +295,7 @@ const code = (tab) => {
     );
 
     console.log("With a key for servers");
+    box.__props.POS_HUB = "on"; // as on mwakete.com; the sign-in way needs it too
     box.__props.FIREBASE_API_KEY = "server-key";
     const seen = (sel) => page.evaluate((q) => document.querySelector(q).getClientRects().length > 0, sel);
 
