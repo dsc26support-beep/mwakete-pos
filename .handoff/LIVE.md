@@ -5,7 +5,7 @@ generated: 2026-12-30 ~23:50 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
-1. Owner to answer decision A (docs/STOCK_PLAN.md): a till is linked and its count differs: online count wins (suggested) or till's? Then build step 2 as a draft PR. Asked, not answered.
+1. Step 2 of docs/STOCK_PLAN.md BUILT (v66, draft PR from this branch). Merge only on the owner's word. Owner chose: online count wins.
 2. Then steps 3 (remove older sync), 4 (warn on a till that shares no stock), 5 (write the rule down; stores pilot stock = copy only). One PR each.
 3. After the plan: D3 per-store POS_HUB, item 4 (buyer contact on held orders), item 5 (faster sync), D6 (outbox off). Confirm each with owner first.
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
@@ -15,7 +15,6 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - merged: POS 52, 54, 55, 56; marketplace 288, 293, 294. Closed: POS 51 (replaced by 52)
 - not live: firestore.rules changes (owner publishes by hand; stores pilot OFF, no rush)
 - open, not from this session: POS 53 (Edit button size), 33, 34, 38, 40
-- this branch restarted from main after 56; holds only this note
 
 ## decisions (why)
 - Owner: Claude runs all tests; no live test by owner needed when they pass. In memory, CLAUDE.md, docs/INTEGRATION_TEST.md. Merges still need owner's word.
@@ -23,13 +22,14 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Step 1 (56): Edit product, bulk, CSV import, stock take saved the whole product from when the screen opened, wiping sales in between from the count. Now only what changed, stock as a difference (POSDB.saveProduct, addStock). tests/product-save.test.js guards it.
 - Stock take notes the record when a count is typed: later sales come off the count.
 - Fix does not repair wrong counts: owner told to update each till and do one stock take.
+- Step 2: no agreed count (mwaketeStockBase missing, e.g. after one-way hub push) = online count used, person told (setting mwaketeStockReplaced, box in setup, Activity log). Unlink + link again keeps the base, so both sides add up. Publish stores the sent count as base, or a sale during publishing would be lost.
 - Linked tills already treat the online count as the true one; the plan closes the ways around it.
 - PR 51 alone would have refused every cashier sale (till reads the sale id before it exists).
 
 ## verified
 - 56: unit 619/619, connection 41/41, browser suites 36/36. Rules 78/78 (PR 52)
 - live: DSC26 socks 200 -> 198 after a till sale; live check 66/66
-- unverified: live online order, real emails, phone, printer, firebase-cloud.e2e.js; a11y scan not run for 56
+- unverified: live online order, real emails, phone, printer, firebase-cloud.e2e.js; a11y scan passed with step 2
 
 ## gotchas
 - Never POSDB.put("products") over a saved record; new products only.
@@ -41,7 +41,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Bash hook: max 10 separators, 500 chars: use script files.
 
 ## open-questions
-- Decision A? Skip the hub?
+- Merge step 2? Skip the hub?
 - Connect to Mwakete was failing; owner paused it to 2 Jan 2027
 - Is `teremo` in the published firestore.rules? Not confirmed
 - Backend answers took 2.5 to 5 s in one check: watch it
