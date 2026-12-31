@@ -1,7 +1,7 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31, update fix PR opened
+generated: 2026-12-31, PR 74 (v79) opened
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 ## next-steps  <!-- resume here -->
 0. DONE: store switch live (marketplace 299, backend storeswitch1-2026-12-31, POS 72 v77). Also live today: v74 staff roles, v75 log count, v76 help when no sign-in code. Owner told: open each till once, compare prices on manager/inventory tills. DONE: new seller journey walked by taps (360 px), seven faults, all fixed and live (marketplace 300, backend sellerpath1-2026-12-31; no till change). Sign-up by email keeps the way back (next + email in the mails); Settings reason next to the field; welcome mail; store type changed only by an admin, under Store checks (owner's decision: else retailers get round the South Tarawa food rule), refused while a wholesaler has other locations; empty dashboard says add a product, 21 days told before opening; till words; link in order mail. Logo + Messenger stay compulsory (owner agreed, 31 Dec). Guard: verify-new-seller.js, test-store-type.js. No next step agreed.
@@ -20,7 +20,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - live: POS v78 (checked on the site); marketplace backend sellerpath1-2026-12-31 (getVersion checked)
 - merged: POS 40, 52, 54-73; marketplace 288, 293, 294, 295, 296, 297, 298, 299, 300. Closed: POS 51 (52 replaced it)
 - live: firestore.rules of main (0ee0061), published by the owner 31 Dec (confirmed on a till). Stores pilot stays LOCKED in the app.
-- open PRs: POS draft v79: update stored old files (site let browsers keep files 1 h, SW filled its store through that), so owner's till ran v77 code as v78; after merge owner opens till, Reload now, chooses shoe photos again, Publish. POS 73 (v78, photos go online with Publish) live. Owner saw "No image data received": till sent `image`, mwakete.com reads imageBase64; never worked, the unit test checked only what was sent. Also: 96 px was too small, so a sharp copy (1000 px) waits in its own database until sent. Owner told: choose the photo again for older products, then Publish; Mens Sandles needs a category
+- open PRs: POS draft 74 (v79), waits for "Merge 74 when green": update stored old files (site let browsers keep files 1 h, SW filled its store through that), so owner's till ran v77 code as v78; after merge owner opens till, Reload now, chooses shoe photos again, Publish. POS 73 (v78, photos go online with Publish) live. Owner saw "No image data received": till sent `image`, mwakete.com reads imageBase64; never worked, the unit test checked only what was sent. Also: 96 px was too small, so a sharp copy (1000 px) waits in its own database until sent. Owner told: choose the photo again for older products, then Publish; Mens Sandles needs a category
 ## decisions (why)
 - Owner: Claude runs all tests; no live test by owner when they pass (memory, CLAUDE.md, docs/INTEGRATION_TEST.md).
 - Test stores: DSC26, Mote Nakau Fishing. Pick & Pay off in both, second shows products again (31 Dec): owner told, their choice.
@@ -37,6 +37,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - 300: live check 66/66, verify-new-seller 30/30, test-store-type 12/12. 72: connection 103/103, connect 21/21; marketplace 93/94 (compare-appscript fails on main too). 69: unit 633/633, connection 94/94, browser 39/39, a11y, firebase-cloud.e2e.js (first full pass). Connect 13/13 (67). Rules 78/78 (40)
 - unverified: Google sign-in button, last tap of order-room hand-over (connection test covers it), live online order, real emails, phone, printer, real 2FA reconnect, real cloud accounts
 ## gotchas
+- A message on a till in OLD wording = old code there, whatever version it shows (before v79). Service worker install must use cache "reload" (update.e2e.js). A test of what the till sends is not enough: run it against the marketplace code.
 - Never POSDB.put("products") over a saved record (tests/product-save.test.js guards it).
 - Connection test needs simple-kiri-shop beside this repo, up to date with its main. Not in CI. a11y: npm install in tests/a11y first.
 - Marketplace tests have /home/user/simple-kiri-shop written in; its test-compare-appscript.js fails on main too.
@@ -46,5 +47,4 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Bash hook: max 10 separators, 500 chars: use script files. Each release: bump cache in service-worker.js + tests/mwakete-push.frontend.test.js.
 - firebase-cloud.e2e.js here: gstatic is blocked, so serve the SDK files from tests/rules/node_modules/firebase by Playwright route; CLI firebase-tools@13.35.1.
 - New button/form that writes: add it to NEEDS in js/staff-rights.js. PR preview says "no URL was parsed": Firebase's limit of preview channels (429), they expire after 7 days; harmless. Live check of mwakete.com only from Actions (live-check.yml).
-## open-questions
-- Faster stock: option 1 (leave)? Skip the hub? New rules confirmed on a till (owner, 31 Dec): "Everything is synced", "Cloud copy: up to date". Activity log count was only made at start: fixed in POS 70 (v75); newest entry only is checked after each entry, because the log can be long and phones slow
+- open question: faster stock: option 1 (leave)? Skip the hub? New rules confirmed on a till (owner, 31 Dec): "Everything is synced", "Cloud copy: up to date". Activity log count was only made at start: fixed in POS 70 (v75); newest entry only is checked after each entry, because the log can be long and phones slow
