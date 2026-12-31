@@ -267,6 +267,10 @@
 #installTabHide{width:36px;height:34px;font-size:18px;line-height:1}
 .install-hint{position:fixed;top:var(--install-top,222px);right:48px;z-index:29;max-width:min(18rem,calc(100vw - 64px));margin:0;padding:10px 14px;border-radius:12px;background:#0b1a33;color:#fff;font-size:14px;line-height:1.4;box-shadow:0 6px 20px #0005}
 .install-hint.hidden{display:none}
+.install-link{user-select:all;overflow-wrap:anywhere;color:var(--ink)}
+.install-steps{margin:0 0 14px;padding-left:22px;line-height:1.5}
+.install-steps.hidden{display:none}
+.install-steps li+li{margin-top:6px}
 @media(min-width:1025px){.install-tab,.install-hint{display:none}}
 .fixed-setting{margin:0}
 .fixed-setting strong{display:block;margin-top:4px;color:var(--ink)}

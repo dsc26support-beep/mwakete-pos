@@ -247,7 +247,7 @@ const BackupCore = (() => {
     priceLists: "price lists",
     payments: "payments",
     refunds: "credit notes",
-    registers: "register shifts",
+    registers: "Cash Box shifts",
     stockMoves: "stock changes",
     suppliers: "suppliers",
     purchaseOrders: "purchase orders",

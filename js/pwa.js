@@ -72,6 +72,54 @@
     return { hint: p.state === "prompt" ? "" : p.text };
   }
 
+  /* The steps for a browser that has not offered to install by itself. Edge and others also call themselves Chrome. */
+  function installSteps(env) {
+    const ua = String((env && env.ua) || "");
+    if (isIos(ua, env && env.touchPoints) || isAndroid(ua))
+      return [installAdvice({ ...env, canPrompt: false }).text];
+    if (/Edg\//.test(ua))
+      return [
+        "In Edge, click the three dots (…) at the top right.",
+        "Choose More tools, then Apps, then Install this site as an app.",
+        "Click Install.",
+      ];
+    if (/Firefox\//.test(ua))
+      return [
+        "Firefox cannot install the POS. Press Copy install link.",
+        "Open Chrome or Edge and paste the link in the address bar.",
+        "Click Install when it asks.",
+      ];
+    if (/Chrom(e|ium)\//.test(ua))
+      return [
+        "In Chrome, click the three dots at the top right.",
+        "Choose Cast, save and share, then Install page as app.",
+        "Click Install.",
+      ];
+    if (/Macintosh/.test(ua) && /Safari\//.test(ua))
+      return [
+        "In Safari, click File at the top of the screen.",
+        "Choose Add to Dock, then click Add.",
+      ];
+    return [
+      "Press Copy install link.",
+      "Open Chrome or Edge and paste the link in the address bar.",
+      "Click Install when it asks.",
+    ];
+  }
+
+  /* Business setup, Install the app. remembered: it was installed from this browser before. */
+  function installPanel(env, remembered) {
+    if (isInstalled(env) || (remembered && !(env && env.canPrompt)))
+      return {
+        button: false,
+        text: "The app is installed. Open it from your desktop or Start menu.",
+      };
+    return {
+      button: true,
+      text: "Install the app on this device for faster start and offline use.",
+    };
+  }
+
   /* A service worker taking control for the FIRST time is the first install, not an update. */
   const updateReady = (hadController, nowHasController) =>
     !!hadController && !!nowHasController;
@@ -111,6 +159,8 @@
     installAdvice,
     installPopup,
     installTab,
+    installSteps,
+    installPanel,
     updateReady,
     backlog,
     backlogText,

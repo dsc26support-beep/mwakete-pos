@@ -30,7 +30,7 @@ const RegisterUI = (() => {
     if (!a.ok) {
       out.textContent =
         v === ""
-          ? "Count the cash in the drawer to see the difference."
+          ? "Count the cash in the Cash Box to see the difference."
           : a.error;
       return;
     }
@@ -54,11 +54,11 @@ const RegisterUI = (() => {
           <tr><td>+ Cash sales (${f.sum.salesCount})</td><td>${fmt(f.sum.cashSales)}</td></tr>
           <tr><td>+ Payments on account</td><td>${fmt(f.sum.cashPayments)}</td></tr>
           <tr><td>− Cash refunds</td><td>${fmt(f.sum.cashRefunds)}</td></tr>
-          <tr><th scope="row">Expected in the drawer</th><th>${fmt(f.sum.expectedCash)}</th></tr>
+          <tr><th scope="row">Expected in the Cash Box</th><th>${fmt(f.sum.expectedCash)}</th></tr>
         </tbody></table>`;
       const others = G.otherTotals(f.sales, open.openedAt);
       $("registerOther").innerHTML = others.length
-        ? `<h3>Not in the drawer</h3><p class="hint">Check each total against your EFTPOS machine, bank app, M-PAiSA phone or the post office. Refunds are not taken off.</p><table><tbody>${others
+        ? `<h3>Not in the Cash Box</h3><p class="hint">Check each total against your EFTPOS machine, bank app, M-PAiSA phone or the post office. Refunds are not taken off.</p><table><tbody>${others
             .map(
               (o) =>
                 `<tr><td>${esc(o.label)} (${o.count})</td><td>${fmt(o.total)}</td></tr>`,
@@ -96,7 +96,7 @@ const RegisterUI = (() => {
     $("registerOpenForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const form = e.currentTarget; // currentTarget is null after an await, so keep a reference
-      if (await getOpen()) return toast("A register is already open.");
+      if (await getOpen()) return toast("The Cash Box is already open.");
       const r = G.buildOpen(form.elements.float.value, { id: uid() });
       if (!r.ok) return toast(r.error);
       await POSDB.put("settings", { key: KEY, value: r.value });
@@ -104,7 +104,7 @@ const RegisterUI = (() => {
         Audit.log("register-open", "Float " + fmt(r.value.openingFloat));
       form.reset();
       await render();
-      toast("Register open.");
+      toast("Cash Box open.");
     });
     $("registerCloseForm").addEventListener(
       "input",
@@ -114,7 +114,7 @@ const RegisterUI = (() => {
       e.preventDefault();
       const form = e.currentTarget;
       const open = await getOpen();
-      if (!open) return toast("No register is open.");
+      if (!open) return toast("The Cash Box is not open.");
       const f = await figures(open);
       const r = G.buildClose(open, form.elements.counted.value, {
         note: form.elements.note.value,
@@ -128,7 +128,7 @@ const RegisterUI = (() => {
         r.value.difference !== 0 &&
         !confirm(
           G.differenceText(r.value.difference) +
-            "\n\nClose the register anyway?",
+            "\n\nClose the Cash Box anyway?",
         )
       )
         return;

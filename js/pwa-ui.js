@@ -3,6 +3,7 @@
 const PwaUI = (() => {
   const P = PwaCore,
     $ = (id) => document.getElementById(id);
+  const LINK = "https://mwakete-pos.web.app";
   let deferred = null;
   const hadController = !!(
     navigator.serviceWorker && navigator.serviceWorker.controller
@@ -25,9 +26,9 @@ const PwaUI = (() => {
     canPrompt: !!deferred,
   });
   function renderInstall() {
-    const a = P.installAdvice(env());
+    const a = P.installPanel(env(), flag.get());
     $("installText").textContent = a.text;
-    $("installBtn").classList.toggle("hidden", a.state !== "prompt");
+    $("installBtn").classList.toggle("hidden", !a.button);
     $("installVersion").textContent =
       (typeof Diagnostics !== "undefined" && Diagnostics.APP_VERSION) || "";
   }
@@ -81,11 +82,47 @@ const PwaUI = (() => {
   function hidePopup() {
     $("installPopup").classList.add("hidden");
   }
+  /* The Install button in Business setup: the browser's own window, or the steps where it offers none. */
+  async function onInstall() {
+    if (!deferred) return showSteps();
+    const d = deferred;
+    deferred = null; // a prompt can be used once
+    d.prompt();
+    await d.userChoice.catch(() => {});
+    renderInstall();
+  }
+  function showSteps() {
+    popupShown = true;
+    $("installPopupTitle").textContent = "Install Mwakete POS";
+    $("installPopupText").textContent =
+      "Already installed? Then open it from your desktop or Start menu. If not:";
+    $("installPopupSteps").replaceChildren(
+      ...P.installSteps(env()).map((s) => {
+        const li = document.createElement("li");
+        li.textContent = s;
+        return li;
+      }),
+    );
+    $("installPopupSteps").classList.remove("hidden");
+    $("installPopupGo").classList.add("hidden");
+    $("installPopupLater").textContent = "Got it";
+    $("installPopup").classList.remove("hidden");
+    $("installPopupLater").focus();
+  }
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(LINK);
+      toast("Link copied. Paste it in an email or a message.");
+    } catch {
+      toast("Could not copy. The link is " + LINK);
+    }
+  }
   function showPopup() {
     if (small()) return void renderTab();
     const m = P.installPopup(env());
     if (!m) return;
     popupShown = true;
+    $("installPopupSteps").classList.add("hidden");
     $("installPopupTitle").textContent = m.title;
     $("installPopupText").textContent = m.text;
     $("installPopupGo").textContent = m.goLabel || "";
@@ -235,13 +272,8 @@ const PwaUI = (() => {
     setTimeout(() => {
       if (!popupShown && !deferred) showPopup();
     }, 2500);
-    $("installBtn").addEventListener("click", async () => {
-      if (!deferred) return;
-      deferred.prompt();
-      await deferred.userChoice.catch(() => {});
-      deferred = null;
-      renderInstall();
-    });
+    $("installBtn").addEventListener("click", onInstall);
+    $("installCopy").addEventListener("click", copyLink);
     window.addEventListener("online", renderBacklog);
     window.addEventListener("offline", renderBacklog);
 

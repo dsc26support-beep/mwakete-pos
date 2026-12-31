@@ -109,7 +109,7 @@ const eq = (a, b, m) => {
     "at Business type",
   );
   ok(
-    /Register is in Retail and Wholesale/.test(await page.innerText("#toast")),
+    /Cash Box is in Retail and Wholesale/.test(await page.innerText("#toast")),
     "and says which types have it",
   );
   await page.click('[data-tier="retail"]');

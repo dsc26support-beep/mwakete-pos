@@ -134,6 +134,7 @@ const CloudUI = (() => {
 
   function render() {
     renderSyncButton();
+    if (window.InvoiceUI) InvoiceUI.renderWay(); // signing in or out changes where accounts are saved
     const f = FB(),
       signedIn = f.isSignedIn(),
       verified = f.isVerified(),

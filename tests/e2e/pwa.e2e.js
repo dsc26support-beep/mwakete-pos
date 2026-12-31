@@ -106,14 +106,26 @@ const eq = (a, b, m) => {
     (await page.innerText("#installText")).length > 10,
     "install advice is shown",
   );
-  ok(
-    await page.isHidden("#installBtn"),
-    "no install button until the browser offers one",
-  );
+  ok(await page.isVisible("#installBtn"), "the button is always there on a computer");
   ok(
     await page.isHidden("#installPopup"),
     "no pop-up on a desktop browser that has not offered install",
   );
+  await page.click("#installBtn");
+  ok(await page.isVisible("#installPopup"), "the browser offers nothing: pressing it opens the steps");
+  ok(/In Chrome/.test(await page.innerText("#installPopupSteps li")), "the steps for this browser");
+  ok(await page.isHidden("#installPopupGo"), "without an Install button that could do nothing");
+  ok(await page.evaluate(() => document.querySelector("#installPopup .modal-card").scrollWidth <= document.querySelector("#installPopup .modal-card").clientWidth), "and they fit");
+  await page.click("#installPopupLater");
+  ok(await page.isHidden("#installPopup"), "Got it closes them");
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: base });
+  await page.click("#installCopy");
+  await page.waitForTimeout(150);
+  eq(await page.evaluate(() => navigator.clipboard.readText()), "https://mwakete-pos.web.app", "Copy install link copies the address of the POS");
+  await page.reload();
+  await page.waitForSelector("#year");
+  await page.waitForTimeout(600);
+  await page.click('[data-view="setup"]');
   const offer = () =>
     page.evaluate(() => {
       window.__prompted = false;
@@ -139,7 +151,17 @@ const eq = (a, b, m) => {
     "Install in the pop-up shows the browser's install prompt",
   );
   ok(await page.isHidden("#installPopup"), "the pop-up closes");
-  ok(await page.isHidden("#installBtn"), "the settings button goes away too");
+  await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
+  ok(await page.isHidden("#installBtn"), "installed: no button any more");
+  ok(/is installed/.test(await page.innerText("#installText")), "it says so");
+  ok(await page.isVisible("#installCopy"), "the link stays, for another till");
+  await page.reload();
+  await page.waitForSelector("#year");
+  await page.waitForTimeout(600);
+  await page.click('[data-view="setup"]');
+  ok(await page.isHidden("#installBtn"), "also on the next visit");
+  await offer();
+  await page.click("#installPopupLater");
   await offer();
   ok(
     await page.isHidden("#installPopup"),
@@ -147,7 +169,7 @@ const eq = (a, b, m) => {
   );
   ok(
     await page.isVisible("#installBtn"),
-    "the install button appears when the browser offers install",
+    "removed since, so the browser offers it again: the button is back",
   );
   await page.click("#installBtn");
   await page.waitForTimeout(150);
@@ -155,7 +177,11 @@ const eq = (a, b, m) => {
     await page.evaluate(() => window.__prompted === true),
     "pressing it shows the browser's install prompt",
   );
-  ok(await page.isHidden("#installBtn"), "the button goes away afterwards");
+  await page.click("#installBtn");
+  ok(await page.isVisible("#installPopupSteps"), "pressed again without a new offer: the steps");
+  await offer();
+  ok((await page.isVisible("#installPopupGo")) && (await page.isHidden("#installPopupSteps")), "an offer that comes while they are open turns them into Install");
+  await page.click("#installPopupLater");
 
   // "Not now" closes it, and a fresh visit asks again.
   await page.reload();

@@ -161,7 +161,7 @@ const POSSynchroniser = {
           rejected ? "Sync needs attention" : "All changes saved",
           rejected
             ? rejected +
-                " record(s) were rejected by your ledger. See Accounts."
+                " record(s) were refused online. See Accounts."
             : "Nothing pending.",
         );
         return;
@@ -310,7 +310,7 @@ const POSSynchroniser = {
           synced +
             " synchronised, " +
             rej +
-            " rejected by your ledger. See Accounts.",
+            " refused online. See Accounts.",
         );
       else if (result.waitingForRules)
         setSyncUI(

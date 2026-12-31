@@ -125,10 +125,10 @@ test("the shift report shows every figure and the difference", () => {
   }).value;
   const t = Reg.buildShiftText(rec, { name: "Corner Shop" });
   assert.match(t, /Corner Shop/);
-  assert.match(t, /REGISTER SHIFT REPORT/);
+  assert.match(t, /CASH BOX SHIFT REPORT/);
   assert.match(t, /Opening float\s+50\.00/);
   assert.match(t, /Cash sales \(1\)\s+25\.00/);
-  assert.match(t, /EXPECTED IN DRAWER\s+75\.00/);
+  assert.match(t, /EXPECTED IN CASH BOX\s+75\.00/);
   assert.match(t, /COUNTED\s+70\.00/);
   assert.match(t, /DIFFERENCE\s+-5\.00/);
   assert.match(t, /Short by 5\.00/);
@@ -204,7 +204,7 @@ test("the other methods are totalled apart from the drawer", () => {
   const t = Reg.buildShiftText(rec, {}, o);
   assert.match(
     t,
-    /NOT IN THE DRAWER\nEFTPOS \/ card \(1\) +20\.00\nTeremo \(2\) +0\.30/,
+    /NOT IN THE CASH BOX\nEFTPOS \/ card \(1\) +20\.00\nTeremo \(2\) +0\.30/,
   );
   assert.ok(t.split("\n").every((l) => l.length <= 32));
   assert.ok(!/NOT IN/.test(Reg.buildShiftText(rec, {})));

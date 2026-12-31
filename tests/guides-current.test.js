@@ -102,7 +102,7 @@ const NAMES = {
     "Correct this sale",
     "Details",
   ],
-  "g-register": ["Open register", "Close register", "Past shifts"],
+  "g-register": ["Open Cash Box", "Close Cash Box", "Past shifts"],
   "g-customers-reports": [
     "Walk-in",
     "+ New customer",
@@ -128,7 +128,7 @@ const NAMES = {
     "Statement",
   ],
   "g-quotes": ["Quotes", "Save quote", "Make invoice"],
-  "g-digital-pay": ["EFTPOS", "M-PAiSA", "Teremo", "Not in the drawer"],
+  "g-digital-pay": ["EFTPOS", "M-PAiSA", "Teremo", "Not in the Cash Box"],
   "g-offline": ["Offline mode"],
   "g-sync": [
     "Your sales are saved on this device only",

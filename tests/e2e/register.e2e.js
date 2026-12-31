@@ -83,7 +83,7 @@ const eq = (a, b, m) => {
   console.log("Counter has no register");
   ok(
     await page.isHidden('[data-view="register"]'),
-    "no Register tab on Counter",
+    "no Cash Box tab on Counter",
   );
 
   console.log("Retail: open, sell, refund");
@@ -101,8 +101,13 @@ const eq = (a, b, m) => {
   });
   ok(
     await page.isVisible('[data-view="register"]'),
-    "Register tab shows on Retail",
+    "Cash Box tab shows on Retail",
   );
+  await page.click('[data-view="register"]');
+  const seen = await page.evaluate(
+    () => document.querySelector("nav")?.innerText + document.getElementById("view-register").textContent,
+  );
+  ok(/Cash Box/.test(seen) && !/register|drawer/i.test(seen), "one name everywhere: Cash Box, no register or drawer left");
   await page.click('[data-view="register"]');
   await page.fill('#registerOpenForm [name="float"]', "-5");
   await page.click('#registerOpenForm button[type="submit"]');
@@ -111,7 +116,7 @@ const eq = (a, b, m) => {
   await page.click('#registerOpenForm button[type="submit"]');
   await page.waitForSelector("#registerOpen:not(.hidden)");
   ok(
-    /Expected in the drawer 50\.00/.test(await text("#registerLive")),
+    /Expected in the Cash Box 50\.00/.test(await text("#registerLive")),
     "expected cash starts at the float",
   );
 
@@ -120,7 +125,7 @@ const eq = (a, b, m) => {
   await page.click('[data-view="register"]');
   ok(
     /Cash sales \(2\) 20\.00/.test(await text("#registerLive")) &&
-      /Expected in the drawer 70\.00/.test(await text("#registerLive")),
+      /Expected in the Cash Box 70\.00/.test(await text("#registerLive")),
     "two 10.00 cash sales raise expected cash to 70.00",
   );
 
@@ -135,7 +140,7 @@ const eq = (a, b, m) => {
   await page.click('[data-view="register"]');
   ok(
     /Cash refunds 10\.00/.test(await text("#registerLive")) &&
-      /Expected in the drawer 60\.00/.test(await text("#registerLive")),
+      /Expected in the Cash Box 60\.00/.test(await text("#registerLive")),
     "a 10.00 cash refund lowers expected cash to 60.00",
   );
 
@@ -154,7 +159,7 @@ const eq = (a, b, m) => {
     "each method has its own total",
   );
   ok(
-    /Expected in the drawer 60\.00/.test(await text("#registerLive")),
+    /Expected in the Cash Box 60\.00/.test(await text("#registerLive")),
     "and the drawer still expects only the cash",
   );
 
@@ -173,11 +178,11 @@ const eq = (a, b, m) => {
   );
   const rep = await text("#receiptBody");
   ok(
-    /REGISTER SHIFT REPORT/.test(rep) &&
-      /EXPECTED IN DRAWER 60\.00/.test(rep) &&
+    /CASH BOX SHIFT REPORT/.test(rep) &&
+      /EXPECTED IN CASH BOX 60\.00/.test(rep) &&
       /COUNTED 55\.00/.test(rep) &&
       /DIFFERENCE -5\.00/.test(rep) &&
-      /NOT IN THE DRAWER EFTPOS \/ card \(1\) 10\.00 Teremo \(2\) 20\.00/.test(
+      /NOT IN THE CASH BOX EFTPOS \/ card \(1\) 10\.00 Teremo \(2\) 20\.00/.test(
         rep,
       ) &&
       /Note: Coin tray/.test(rep),
@@ -210,7 +215,7 @@ const eq = (a, b, m) => {
   await page.click("#registerList [data-shift-id]");
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   ok(
-    /REGISTER SHIFT REPORT/.test(await text("#receiptBody")),
+    /CASH BOX SHIFT REPORT/.test(await text("#receiptBody")),
     "a past shift can be reopened",
   );
   await page.click("#receiptClose");
@@ -221,7 +226,7 @@ const eq = (a, b, m) => {
   await page.waitForSelector("#registerOpen:not(.hidden)");
   ok(
     /Cash sales \(0\) 0\.00/.test(await text("#registerLive")) &&
-      /Expected in the drawer 20\.00/.test(await text("#registerLive")),
+      /Expected in the Cash Box 20\.00/.test(await text("#registerLive")),
     "earlier sales do not carry into the new shift",
   );
   await page.fill('#registerCloseForm [name="counted"]', "20");
@@ -241,7 +246,7 @@ const eq = (a, b, m) => {
   await setTier("counter");
   ok(
     await page.isHidden('[data-view="register"]'),
-    "Register tab hidden again",
+    "Cash Box tab hidden again",
   );
   eq(
     (await page.evaluate(() => POSDB.all("registers"))).length,

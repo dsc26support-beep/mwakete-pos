@@ -233,14 +233,36 @@ const eq = (a, b, m) => {
   );
   await page.click('[data-view="accounts"]');
   ok(
-    /not production-ready/.test(
+    /Google Sheet is not safe/.test(
       await page.locator("#view-accounts .notice.warn").innerText(),
     ),
-    "not-production-ready banner is shown",
+    "a till that uses its own Google Sheet is warned",
   );
+  {
+    const shown = () => page.evaluate(() => ["ledgerWarn", "ledgerLocal"].filter((x) => !document.getElementById(x).classList.contains("hidden")));
+    const url = await page.evaluate(async () => {
+      const u = (await POSDB.get("settings", "apiUrl")).value;
+      window.__in = FirebaseBackend.isSignedIn;
+      FirebaseBackend.isSignedIn = () => true;
+      await InvoiceUI.renderWay();
+      return u;
+    });
+    eq(await shown(), [], "signed in to a cloud account: no warning");
+    await page.evaluate(async () => {
+      FirebaseBackend.isSignedIn = window.__in;
+      await POSDB.remove("settings", "apiUrl");
+      await InvoiceUI.renderWay();
+    });
+    eq(await shown(), ["ledgerLocal"], "neither: it says that the accounts are on this till only");
+    await page.evaluate(async (value) => {
+      await POSDB.put("settings", { key: "apiUrl", value });
+      await InvoiceUI.renderWay();
+    }, url);
+    eq(await shown(), ["ledgerWarn"], "the Google Sheet again: the warning is back");
+  }
   ok(
-    /never confirmed/.test(await page.locator("#accountList").innerText()),
-    "a never-synced balance says 'never confirmed'",
+    /Nothing saved online yet/.test(await page.locator("#accountList").innerText()),
+    "a never-synced balance says so",
   );
   ok(
     (await page.locator('#paymentMethod option[value="account"]').count()) ===
@@ -270,7 +292,7 @@ const eq = (a, b, m) => {
   );
   ok(
     /ON ACCOUNT - 30 days/.test(inv1) &&
-      /Pending: not yet confirmed/.test(inv1),
+      /Not saved online yet/.test(inv1),
     "on account, terms, and not yet confirmed",
   );
   eq(dialogs.length, 0, "no over-limit warning (235 < 300 limit)");
@@ -313,7 +335,7 @@ const eq = (a, b, m) => {
     /OVER CREDIT LIMIT/.test(dialogs[0]) &&
       /347\.50/.test(dialogs[0]) &&
       /over by 47\.50/.test(dialogs[0]) &&
-      /never confirmed/.test(dialogs[0]),
+      /nothing is saved online yet/.test(dialogs[0]),
     "warning shows projected 347.50, limit and 47.50 over, and that the balance was never confirmed",
   );
   await page.click("#receiptClose");
@@ -364,7 +386,7 @@ const eq = (a, b, m) => {
   await page.click('[data-view="accounts"]');
   const rowText = await page.locator("#accountList").innerText();
   ok(
-    /pending on this device 347\.50/.test(rowText) &&
+    /only on this till 347\.50/.test(rowText) &&
       /OVER LIMIT/.test(rowText),
     "pending 347.50 and OVER LIMIT shown",
   );
@@ -459,8 +481,8 @@ const eq = (a, b, m) => {
   await page.click('[data-view="accounts"]');
   const row2 = await page.locator("#accountList").innerText();
   ok(
-    /Confirmed 347\.50 \(as of /.test(row2) &&
-      /pending on this device 0\.00/.test(row2) &&
+    /Saved online 347\.50 \(/.test(row2) &&
+      /only on this till 0\.00/.test(row2) &&
       /OVER LIMIT/.test(row2),
     "Accounts: confirmed 347.50, nothing pending, still over limit",
   );
@@ -475,7 +497,7 @@ const eq = (a, b, m) => {
     async () => (await POSDB.all("payments")).length === 1,
   );
   await page.waitForFunction(() =>
-    /pending on this device -100\.00/.test(
+    /only on this till -100\.00/.test(
       document.getElementById("accountList").innerText,
     ),
   );
@@ -550,7 +572,7 @@ const eq = (a, b, m) => {
   await page.locator("#invoiceList .sale-row", { hasText: "-0001" }).click();
   await page.waitForSelector("#receiptPanel:not(.hidden)");
   ok(
-    /Confirmed by your ledger/.test(
+    /Status: Saved online/.test(
       await page.locator("#receiptBody").innerText(),
     ),
     "a confirmed invoice says so",

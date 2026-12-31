@@ -4,7 +4,7 @@
  *
  * An invoice is stored ON the sale (sale.invoice), so a sale and its invoice are saved in one atomic write.
  * sale.total is the GROSS amount owed (net of discount, plus tax). Reports subtract sale.tax.
- * Everything here is local to the device until the owner's ledger confirms it; the ledger itself is NOT production-ready
+ * Everything here is local to the device until the cloud account confirms it; the Google Sheets ledger is NOT production-ready
  * until authenticated Google sign-in exists.
  */
 const InvoiceCore = (() => {
@@ -287,9 +287,9 @@ const InvoiceCore = (() => {
     );
   };
   const STATUS = {
-    synced: "Confirmed by your ledger",
-    rejected: "REJECTED by your ledger",
-    pending: "Pending: not yet confirmed by your ledger",
+    synced: "Saved online",
+    rejected: "REFUSED online, kept on this till only",
+    pending: "Not saved online yet",
   };
   const PAID_BY = {
     cash: "Cash",
@@ -349,16 +349,16 @@ const InvoiceCore = (() => {
   // confirmedAt: ms timestamp of the last server-confirmed balance, or null/undefined if never confirmed (then 0 is only a placeholder).
   function accountRow(c, confirmed, pending, limit, confirmedAt) {
     const total = fromMinor(toMinor(confirmed) + toMinor(pending));
-    const asOf = confirmedAt
-      ? "as of " + fmtDate(confirmedAt)
-      : "never confirmed";
+    const online = confirmedAt
+      ? "Saved online " + money(confirmed) + " (" + fmtDate(confirmedAt) + ")"
+      : "Nothing saved online yet";
     const o = overLimit({
       confirmed,
       pending,
       invoiceTotal: 0,
       creditLimit: limit,
     });
-    return `<div class="resource-row"><div><strong>${esc(c.name)}</strong><small>Confirmed ${money(confirmed)} (${esc(asOf)}) · pending on this device ${money(pending)} · limit ${limit === undefined || limit === null ? "not set" : money(limit)}</small></div><div class="row-actions"><button class="text-button" type="button" data-statement="${esc(c.id)}">Statement</button><strong class="${o.over ? "low" : ""}">${money(total)}${o.over ? " · OVER LIMIT" : ""}</strong></div></div>`;
+    return `<div class="resource-row"><div><strong>${esc(c.name)}</strong><small>${esc(online)} · only on this till ${money(pending)} · limit ${limit === undefined || limit === null ? "not set" : money(limit)}</small></div><div class="row-actions"><button class="text-button" type="button" data-statement="${esc(c.id)}">Statement</button><strong class="${o.over ? "low" : ""}">${money(total)}${o.over ? " · OVER LIMIT" : ""}</strong></div></div>`;
   }
   function invoiceRow(s) {
     const inv = s.invoice;
