@@ -1,10 +1,10 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31, store switch PRs opened
+generated: 2026-12-31, store switch live
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 ## next-steps  <!-- resume here -->
-0. OPEN: store switch, asked "Merge and deploy both?", no yes yet. Order: marketplace 299 (merge when green, Actions Deploy Apps Script check then deploy, getVersion = storeswitch1-2026-12-31), then POS 72 (v77, till text). If invalid_grant: owner renews login. Before it, all live: 69 v74 staff roles, 70 v75 log count, 71 v76 help when no sign-in code. Owner told: open each till once, compare prices on manager/inventory tills.
+0. DONE: store switch live (marketplace 299, backend storeswitch1-2026-12-31, POS 72 v77). Also live today: v74 staff roles, v75 log count, v76 help when no sign-in code. Owner told: open each till once, compare prices on manager/inventory tills. No next step agreed.
    Fixed: manager/inventory product changes never sent (sync.js pushed for owner only, rules allowed it); auditor could change stock (linked till would send it online); shop settings open to all; everyone told "cashier".
 1. Online orders on the till: DONE, all 4 parts live (marketplace 295, 296; POS 62, v69). Owner told: open each till once, then switch it on per till in POS & Integrations (off by default). Test orders: Claude runs them itself (owner, 31 Dec), 94/94 on v75; never ask the owner for one.
 2. DONE: POS 63, v70 live. Till remembers its cloud account (ProductAccount, js/sync.js); stores pilot locked (docs/STORES_PILOT_TEST_PLAN.md, option 1).
@@ -17,10 +17,10 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
    Waiting on the owner (told): open each till once, say so before a real seller links a till (then build the store switch).
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 ## state
-- live: POS v76 (checked on the site); marketplace backend orders1-2026-12-31
-- merged: POS 40, 52, 54-71; marketplace 288, 293, 294, 295, 296, 297, 298. Closed: POS 51 (52 replaced it)
+- live: POS v77 (checked on the site); marketplace backend storeswitch1-2026-12-31 (getVersion checked)
+- merged: POS 40, 52, 54-72; marketplace 288, 293, 294, 295, 296, 297, 298, 299. Closed: POS 51 (52 replaced it)
 - live: firestore.rules of main (0ee0061), published by the owner 31 Dec (confirmed on a till). Stores pilot stays LOCKED in the app.
-- open PRs: marketplace 299 (draft, first), POS 72 (draft, after the deploy)
+- open PRs: none in either repo
 ## decisions (why)
 - Owner: Claude runs all tests; no live test by owner when they pass (memory, CLAUDE.md, docs/INTEGRATION_TEST.md).
 - Test stores: DSC26, Mote Nakau Fishing. Pick & Pay off in both, second shows products again (31 Dec): owner told, their choice.
