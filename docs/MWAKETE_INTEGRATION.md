@@ -21,7 +21,7 @@ Optional and off by default: the POS works fully without a mwakete.com store. Th
 4. No agreed count yet: the **online** count is used, and the person is told which numbers were replaced.
 5. An online order is **held** first. Stock goes down when the seller completes it or hands it over.
 6. A sale is a fact. Stock stops at 0 and the sale stands.
-7. A till with online products that does not share stock says so on Quick sale.
+7. A till with online products that does not share stock says so on Quick sale. Also when it is linked and mwakete.com refuses it: removed, paused, switched off, wrong clock (`StockLinkCore.refusal`).
 8. On the till, a screen saves only what was changed, on the record as it is now (`POSDB.saveProduct`, `POSDB.addStock`).
 
 Tests that keep it: `tests/stock-link.test.js`, `tests/product-save.test.js`, `tests/integration/online-order.integration.js`.

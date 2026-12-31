@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-31 (v71: a refused till says so)
+- Quick sale now says when mwakete.com does not take stock changes from this till: removed, paused, switched off, wrong date or time, or a sign-in that ran out. Before, only Business setup said it.
+
 ## 2026-12-31 (v70: products and cloud accounts, pilot locked)
 - Fixed: a till that signed in to another cloud account lost its products. It now keeps them, sends none of them, and asks: add them to this account, or remove them from this till.
 - The central stores pilot is locked. `docs/STORES_PILOT_TEST_PLAN.md`.

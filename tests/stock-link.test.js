@@ -111,6 +111,27 @@ test("a till that does not share stock is told, and nobody else", () => {
   assert.equal(say({ wanted: true, online: false }), "", "only no internet");
 });
 
+test("a linked till that mwakete.com refuses is told why", () => {
+  const say = (o) =>
+    C.alone({ products: [{ id: "mw_p1" }], sharing: true, online: true, waited: 0, ...o });
+  assert.equal(say({ refused: "removed" }), "removed", "at once, no waiting");
+  assert.equal(say({ refused: "removed", pushing: true }), "removed", "a linked till does not push");
+  assert.equal(say({ refused: "" }), "");
+  assert.equal(say({ refused: "removed", products: [{ id: "a" }] }), "", "nothing from online");
+  assert.equal(say({ refused: "removed", sharing: false }), "off", "unlinked since");
+
+  const why = (code, link = "code", error = "") => C.refusal({ ok: false, code, error }, link);
+  assert.equal(why("invalid_signature"), "removed");
+  assert.equal(why("invalid_signature", "secret"), "key");
+  assert.equal(why("paused"), "stopped");
+  assert.equal(why("not_enabled"), "closed");
+  assert.equal(why("stale_timestamp"), "clock");
+  assert.equal(why(undefined, "", "Not authenticated"), "paused");
+  for (const x of ["rate_limited", "bad_payload", undefined])
+    assert.equal(why(x), "", "passes by itself: " + x);
+  assert.equal(C.refusal(null, "code"), "");
+});
+
 test("the app never sends a whole stock count to the store", () => {
   const dir = path.join(__dirname, "../js");
   for (const f of fs.readdirSync(dir, { recursive: true }))

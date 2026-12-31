@@ -13,7 +13,12 @@ const SetupUI = (() => {
   async function mwaketeStatus() {
     const alone = window.StockLink && (await StockLink.isAlone());
     if (alone)
-      return [alone === "off" ? "Stock not shared" : "Connect again", "todo"];
+      return [
+        { paused: "Connect again", removed: "Link again", key: "Link again" }[
+          alone
+        ] || "Stock not shared",
+        "todo",
+      ];
     const linked = window.BrandSyncUI && (await BrandSyncUI.linked());
     if (linked) return ["This till is linked", "ok"];
     return $("mwStatus").textContent === "Connected"

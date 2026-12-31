@@ -121,16 +121,41 @@ const StockLinkCore = (() => {
   /* Should this till say that its sales do not reach the online stock? Only a till with products from mwakete.com.
    *   "off"     it is neither linked nor connected
    *   "paused"  it was connected and is not any more (a store with two-step sign-in cannot reconnect by itself)
+   *   refused   it is linked, but mwakete.com does not take its changes: a word of refusal()
    *   ""        nothing to say */
-  function alone({ products, sharing, pushing, wanted, online, waited }) {
-    if (sharing || pushing) return "";
+  function alone({
+    products,
+    sharing,
+    refused,
+    pushing,
+    wanted,
+    online,
+    waited,
+  }) {
+    // A linked till sends nothing the one-way way either, so a refused link counts, pushing or not.
+    const stopped = sharing && refused;
+    if (!stopped && (sharing || pushing)) return "";
     const theirs = (products || []).some(
       (p) =>
         p && !p.archived && (p.mwaketeProductId || /^mw_/.test(String(p.id))),
     );
     if (!theirs) return "";
+    if (stopped) return refused;
     if (!wanted) return "off";
     return online && waited > 60000 ? "paused" : "";
+  }
+
+  /* Why mwakete.com refused, when it stays refused until a person does something. "" for anything that passes by itself:
+   * no internet, too many requests, a fault there. link: "code", "secret" or "" (connected with the store's sign-in). */
+  function refusal(res, link) {
+    const code = res && res.code;
+    if (code === "invalid_signature") return link === "code" ? "removed" : "key";
+    if (code === "paused") return "stopped";
+    if (code === "not_enabled") return "closed";
+    if (code === "stale_timestamp") return "clock";
+    if (!link && /not authenticated/i.test((res && res.error) || ""))
+      return "paused"; // the store's sign-in has run out
+    return "";
   }
 
   /* Which POS product stands for which online variety.
@@ -225,6 +250,7 @@ const StockLinkCore = (() => {
     replaced,
     unsettled,
     alone,
+    refusal,
     match,
     newOnes,
     plain,
@@ -263,6 +289,7 @@ const StockLink = (() => {
   let lastOk = 0;
   let touched = 0; // last tap or key on this page
   let lastError = "";
+  let refused = ""; // why mwakete.com does not take changes from this till, until it does again
   let clash = []; // online products not added because a product here has the same name
   let addLater = 0; // when to look for new products again although the store's list is the same
 
@@ -337,6 +364,15 @@ const StockLink = (() => {
     off: "This till does not share stock with mwakete.com. Sales here do not lower your online stock.",
     paused:
       "This till is no longer connected to mwakete.com. Sales here lower your online stock only after you connect again.",
+    removed:
+      "This till was removed on mwakete.com. Sales here do not lower your online stock. To share stock again, unlink this till and link it with a new code.",
+    key: "mwakete.com does not accept this till's link any more. Sales here do not lower your online stock. Unlink this till and link it again.",
+    stopped:
+      "This till is paused on mwakete.com. Sales here lower your online stock only after it is switched on again there.",
+    closed:
+      "POS & Integrations is switched off on mwakete.com. Sales here lower your online stock only after it is switched on again.",
+    clock:
+      "The date or time on this device is wrong, so stock is not shared. Sales here lower your online stock only after you correct it.",
   };
   const since = Date.now();
   /* "off", "paused" or "": see StockLinkCore.alone. */
@@ -344,6 +380,7 @@ const StockLink = (() => {
     StockLinkCore.alone({
       products: typeof products === "undefined" ? [] : products, // the list of app.js
       sharing: !!(await source()),
+      refused,
       pushing: !!((await val("mwaketeHubPush")) && (await val("apiUrl"))),
       wanted: ls("mwaketeAutoConnect") === "1", // set by mwakete-ui.js
       online: navigator.onLine !== false,
@@ -354,10 +391,14 @@ const StockLink = (() => {
     if (!box) return;
     const why = await isAlone();
     // Shared again: the next time it stops, it is said again.
-    if ((await source()) && (await val("stockAloneHidden")))
+    if (lastOk && !refused && (await source()) && (await val("stockAloneHidden")))
       await POSDB.remove("settings", "stockAloneHidden");
     const show = !!why && !(await val("stockAloneHidden"));
-    if (show) $("stockAloneText").textContent = ALONE[why];
+    if (show) {
+      $("stockAloneText").textContent = ALONE[why];
+      $("stockAloneGo").textContent =
+        why === "off" ? "Share stock" : "Open the settings";
+    }
     box.classList.toggle("hidden", !show);
   }
 
@@ -417,11 +458,16 @@ const StockLink = (() => {
     }
     if (!res || res.ok !== true) {
       const old = /^Unknown action/.test((res && res.error) || "");
-      throw new Error(
+      const err = new Error(
         old
           ? "mwakete.com needs its update before stock can be shared this way."
           : BrandSyncCore.errorText(res, !!(src.link && src.link.key)),
       );
+      err.refused = StockLinkCore.refusal(
+        res,
+        src.link ? (src.link.key ? "code" : "secret") : "",
+      );
+      throw err;
     }
     return res;
   }
@@ -557,11 +603,13 @@ const StockLink = (() => {
       const r = await job;
       failures = 0;
       lastError = "";
+      refused = "";
       if (r) lastOk = Date.now();
       return r;
     } catch (e) {
       failures++;
       lastError = e.message;
+      if (e.refused) refused = e.refused; // no internet says nothing about it
       throw e;
     } finally {
       if (running === job) running = null;
