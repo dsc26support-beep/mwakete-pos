@@ -1,10 +1,10 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31, store switch live, next step offered
+generated: 2026-12-31, new seller journey tested
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 ## next-steps  <!-- resume here -->
-0. DONE: store switch live (marketplace 299, backend storeswitch1-2026-12-31, POS 72 v77). Also live today: v74 staff roles, v75 log count, v76 help when no sign-in code. Owner told: open each till once, compare prices on manager/inventory tills. OFFERED, no yes yet: "Test new seller journey" (account, store, products, link till, first sale, first order) on a test copy at phone size, findings only, no fixes. Why: tests so far start from an existing store.
+0. DONE: store switch live (marketplace 299, backend storeswitch1-2026-12-31, POS 72 v77). Also live today: v74 staff roles, v75 log count, v76 help when no sign-in code. Owner told: open each till once, compare prices on manager/inventory tills. OPEN: new seller journey walked by taps (360 px, real code, test copy); findings only, nothing changed. Asked "Fix all seven, with only Mwakete able to change a store's type?", no yes yet. Mostly marketplace: (1) sign-in with an unknown email says "enter the 6-digit code", but the notice email has only a create-account link, without next= and without the email; ends on My Account, not at opening the store. (2) owner/settings.html: logo required but not marked; error text off screen, Save seems to do nothing. (3) SellerApplications.gs:61,64 welcome mail speaks of a store username and password (none exist). (4) StoreType is never updatable; decides food rule for South Tarawa (canListFood); suggested admin-only change, else retailers get round the rule. (5) dashboard: no "add your first product"; 21-day call-or-deleted first told after opening. (6) till code box says "Business setup > Keep in step"; phone tab is Setup, section Mwakete store (closed). (7) new-order email has no link. Works: product form, linking, sale, order, held count. Logo + Messenger compulsory = owner's choice, left.
    Fixed: manager/inventory product changes never sent (sync.js pushed for owner only, rules allowed it); auditor could change stock (linked till would send it online); shop settings open to all; everyone told "cashier".
 1. Online orders on the till: DONE, all 4 parts live (marketplace 295, 296; POS 62, v69). Owner told: open each till once, then switch it on per till in POS & Integrations (off by default). Test orders: Claude runs them itself (owner, 31 Dec), 94/94 on v75; never ask the owner for one.
 2. DONE: POS 63, v70 live. Till remembers its cloud account (ProductAccount, js/sync.js); stores pilot locked (docs/STORES_PILOT_TEST_PLAN.md, option 1).
@@ -35,7 +35,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - v71: only refusals a person must solve are shown; no internet, rate limit and server faults stay silent (they pass). Hidden message comes back only after stock was shared again.
 ## verified
 - 72: connection 103/103, connect 21/21; marketplace 93/94 (compare-appscript fails on main too). 69: unit 633/633, connection 94/94, browser 39/39, a11y, firebase-cloud.e2e.js (first full pass). Connect 13/13 (67). Rules 78/78 (40)
-- unverified: live online order, real emails, phone, printer, real 2FA reconnect, real cloud accounts
+- unverified: Google sign-in button, last tap of order-room hand-over (connection test covers it), live online order, real emails, phone, printer, real 2FA reconnect, real cloud accounts
 ## gotchas
 - Never POSDB.put("products") over a saved record (tests/product-save.test.js guards it).
 - Connection test needs simple-kiri-shop beside this repo, up to date with its main. Not in CI. a11y: npm install in tests/a11y first.
