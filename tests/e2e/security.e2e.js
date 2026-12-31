@@ -219,6 +219,10 @@ const eq = (a, b, m) => {
     "chain check passes",
   );
   ok(!JSON.stringify(entries).includes("739204"), "no PIN appears in the log");
+  const shown = async () => parseInt(await page.innerText("#auditState"), 10);
+  eq(await shown(), entries.length, "the count includes entries made since the start");
+  await page.evaluate(() => Audit.log("device-rename", "Second till"));
+  eq(await shown(), entries.length + 1, "and follows a new entry at once");
 
   console.log("Tampering is detected");
   await page.evaluate(async () => {
@@ -237,6 +241,13 @@ const eq = (a, b, m) => {
       await page.innerText("#auditState"),
     ),
     "an edited entry shows a warning",
+  );
+  await page.evaluate(() => Audit.log("device-rename", "Third till"));
+  ok(
+    /Warning: the activity log was changed/.test(
+      await page.innerText("#auditState"),
+    ),
+    "and a new entry does not take the warning away",
   );
 
   console.log("Remove the PIN");
