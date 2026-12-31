@@ -3,7 +3,6 @@ project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
 generated: 2026-12-31, after PR 69 opened
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
-
 ## next-steps  <!-- resume here -->
 0. OPEN: POS draft PR 69 (v74, staff roles). Owner asked "Fix all four"; waits for "Merge 69 when green". After merge: check live v74, tell owner to open each till once and compare prices on manager/inventory tills (stuck changes may now go up, newest wins).
    Fixed: manager/inventory product changes never sent (sync.js pushed for owner only, rules allowed it); auditor could change stock (linked till would send it online); shop settings open to all; everyone told "cashier".
@@ -17,13 +16,11 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 6. DONE: POS 68, v73 live = screen check of a linked till, all five fixed: lock under open windows (same z-index, later in the page), quotes/stock/purchasing kept their own old product list, refresh() at the end of a sync overwrote unsaved setup fields, stock take lost the cursor, Stock page too wide. tests/e2e/screens.e2e.js guards them. Not checked: real phone. Why such faults were missed: earlier tests checked the numbers, not what each screen shows; a new screen that keeps its own product list must be drawn in drawPage() (js/app.js), a form filled by refresh() must use FormFill.set.
    Waiting on the owner (told): open each till once, one stock take on v73 (before it, a second Apply could put back sold stock), a real test order in DSC26 (Pick & Pay on first), say so before a real seller links a till (then build the store switch).
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
-
 ## state
 - live: POS v73 (checked on the site); marketplace backend orders1-2026-12-31
 - merged: POS 40, 52, 54-68; marketplace 288, 293, 294, 295, 296, 297, 298. Closed: POS 51 (52 replaced it)
 - not live: firestore.rules changes (owner publishes by hand; stores pilot LOCKED, no rush)
 - open PRs: POS 69 (draft)
-
 ## decisions (why)
 - Owner: Claude runs all tests; no live test by owner when they pass (memory, CLAUDE.md, docs/INTEGRATION_TEST.md).
 - Test stores: DSC26, Mote Nakau Fishing. Pick & Pay off in both, second shows no products: owner told, their choice.
@@ -35,11 +32,9 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - v70: older tills have no account noted; own account recognised when at least half of the synced products are in it (else held, never deleted). Unsent sales still go to the signed-in account (unchanged, said in Help).
 - v74: one table js/staff-rights.js = firestore.rules (unit test compares). Settings + backup: owner and manager only (owner's decision). Staff Remove = archive, since rules let only the owner delete. Offline start keeps last role (no role noted yet = cashier). Limit, told: signing out or leaving gives the device full rights; screen guard, not a wall.
 - v71: only refusals a person must solve are shown; no internet, rate limit and server faults stay silent (they pass). Hidden message comes back only after stock was shared again.
-
 ## verified
 - 69: unit 633/633, connection 94/94, browser 39/39, a11y, firebase-cloud.e2e.js (first full pass). Connect 13/13 (67). Rules 78/78 (40)
 - unverified: live online order, real emails, phone, printer, real 2FA reconnect, real cloud accounts, published rules version
-
 ## gotchas
 - Never POSDB.put("products") over a saved record (tests/product-save.test.js guards it).
 - Connection test needs simple-kiri-shop beside this repo, up to date with its main. Not in CI. a11y: npm install in tests/a11y first.
@@ -49,7 +44,6 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - Bash hook: max 10 separators, 500 chars: use script files. Each release: bump cache in service-worker.js + tests/mwakete-push.frontend.test.js.
 - firebase-cloud.e2e.js here: gstatic is blocked, so serve the SDK files from tests/rules/node_modules/firebase by Playwright route; CLI firebase-tools@13.35.1.
 - New button/form that writes: add it to NEEDS in js/staff-rights.js.
-
 ## open-questions
 - Faster stock: option 1 (leave)? Skip the hub?
 - Is `teremo` in the published firestore.rules? Not confirmed
