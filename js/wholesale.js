@@ -353,7 +353,7 @@ const WholesaleCore = (() => {
     if (terms) out.terms = terms;
     const tax = String(input.taxNumber ?? "").trim();
     if (tax.length > LIMITS.taxNumber)
-      return { ok: false, error: "VAT number is too long." };
+      return { ok: false, error: "TAX number is too long." };
     if (tax) out.taxNumber = tax;
     return { ok: true, value: out };
   }

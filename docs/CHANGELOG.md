@@ -3,6 +3,7 @@
 ## 31 December 2026: mwakete.com buttons under the last product (app v82)
 - Products page, only on a till connected to the store account: import (two), publish, sync. Each opens a popup that says what it does, with Start and an x in a circle.
 - Shown only while the work does not happen by itself: Add new products from my online store hides the two imports, Put products I add on my online store hides Publish, both hide Sync.
+- Invoices print TAX no. and Customer TAX no. instead of VAT no., as mwakete.com does.
 
 ## 31 December 2026: archive in both places (app v81)
 - After an archive, a bulk archive or a removal the till asks whether to stop selling the product on mwakete.com too. Not connected: it says that shoppers may still order it. A listing with other kinds on sale stays.
