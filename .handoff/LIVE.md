@@ -1,7 +1,7 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31 ~04:20 UTC
+generated: 2026-12-31 ~04:25 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
@@ -12,6 +12,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
    Item 5 = docs/FASTER_STOCK_PLAN.md (merged as a plan, not built): already 2-4 s till to online, 4-18 s back. Suggested: leave it. Limit is 30 requests at once for the one Apps Script account, shared with shoppers; each check reads 4 whole sheets, so asking more often only makes it worse. Option 2 (change mark per store) when 10+ tills. Later, ask first: D6 (outbox off).
    Connect to Mwakete: WORKS (owner, 31 Dec). Cause: FIREBASE_API_KEY on mwakete.com was the POS web key, limited to the web address, so Google refused the server. Now a second key (Identity Toolkit API only). Test: connect.integration.js 13/13. Keep both keys: the app uses the first one. Known trap, not fixed: a Mwakete account whose email was never confirmed is told a code was emailed, but none is sent (decoy reply in actionLoginCustomer, on purpose, so nobody can test which emails exist). POS 65 merged; marketplace notes corrected (298 merged). FirebaseAuth.gs header comment still wrong: with the next backend change.
 5. DONE: old PRs cleared, none open. POS 40, 66 (publishing actions; live deploy worked with them), 67 merged; 2, 33, 34, 38, 53, marketplace 277 closed. v72 fixed: product list went blank after a sync (CatalogueUI.render() without a list emptied it; my tests had not looked at that page). Only in closed PR 2, not in the app: administrator role, prices for one customer, a warning before saving a Google Sheets address.
+   Waiting on the owner (told): open each till once for v72, one stock take, a real test order in DSC26 (Pick & Pay on first), say so before a real seller links a till (then build the store switch).
 4. Hub push: suggested to skip, till codes do more. No yes in words yet.
 
 ## state
@@ -33,12 +34,11 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - v71: only refusals a person must solve are shown; no internet, rate limit and server faults stay silent (they pass). Hidden message comes back only after stock was shared again.
 
 ## verified
-- 64: unit 627/627, connection 93/93, browser 37/37, a11y
+- 67: unit 628/628, connection 94/94, Connect 13/13, browser 37/37, a11y. Rules 78/78 with the new tools (40)
 - unverified: live online order, real emails, phone, printer, real 2FA reconnect, firebase-cloud.e2e.js
 
 ## gotchas
 - Never POSDB.put("products") over a saved record (tests/product-save.test.js guards it).
-- Products made on another till have no mwakete mark here, so step 4 cannot see them.
 - Connection test needs simple-kiri-shop beside this repo, up to date with its main. Not in CI. a11y: npm install in tests/a11y first.
 - Marketplace tests have /home/user/simple-kiri-shop written in; its test-compare-appscript.js fails on main too.
 - Every .gs change needs a new APP_VERSION. Deploy: Actions "Deploy Apps Script", check then deploy. invalid_grant = owner renews CLASPRC_JSON (about 16 h); never in chat.
