@@ -1,7 +1,7 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31, photo fix live (v78)
+generated: 2026-12-31, update fix PR opened
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 ## next-steps  <!-- resume here -->
 0. DONE: store switch live (marketplace 299, backend storeswitch1-2026-12-31, POS 72 v77). Also live today: v74 staff roles, v75 log count, v76 help when no sign-in code. Owner told: open each till once, compare prices on manager/inventory tills. DONE: new seller journey walked by taps (360 px), seven faults, all fixed and live (marketplace 300, backend sellerpath1-2026-12-31; no till change). Sign-up by email keeps the way back (next + email in the mails); Settings reason next to the field; welcome mail; store type changed only by an admin, under Store checks (owner's decision: else retailers get round the South Tarawa food rule), refused while a wholesaler has other locations; empty dashboard says add a product, 21 days told before opening; till words; link in order mail. Logo + Messenger stay compulsory (owner agreed, 31 Dec). Guard: verify-new-seller.js, test-store-type.js. No next step agreed.
@@ -20,7 +20,7 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 - live: POS v78 (checked on the site); marketplace backend sellerpath1-2026-12-31 (getVersion checked)
 - merged: POS 40, 52, 54-73; marketplace 288, 293, 294, 295, 296, 297, 298, 299, 300. Closed: POS 51 (52 replaced it)
 - live: firestore.rules of main (0ee0061), published by the owner 31 Dec (confirmed on a till). Stores pilot stays LOCKED in the app.
-- open PRs: none in either repo. POS 73 (v78, photos go online with Publish) live. Owner saw "No image data received": till sent `image`, mwakete.com reads imageBase64; never worked, the unit test checked only what was sent. Also: 96 px was too small, so a sharp copy (1000 px) waits in its own database until sent. Owner told: choose the photo again for older products, then Publish; Mens Sandles needs a category
+- open PRs: POS draft v79: update stored old files (site let browsers keep files 1 h, SW filled its store through that), so owner's till ran v77 code as v78; after merge owner opens till, Reload now, chooses shoe photos again, Publish. POS 73 (v78, photos go online with Publish) live. Owner saw "No image data received": till sent `image`, mwakete.com reads imageBase64; never worked, the unit test checked only what was sent. Also: 96 px was too small, so a sharp copy (1000 px) waits in its own database until sent. Owner told: choose the photo again for older products, then Publish; Mens Sandles needs a category
 ## decisions (why)
 - Owner: Claude runs all tests; no live test by owner when they pass (memory, CLAUDE.md, docs/INTEGRATION_TEST.md).
 - Test stores: DSC26, Mote Nakau Fishing. Pick & Pay off in both, second shows products again (31 Dec): owner told, their choice.
