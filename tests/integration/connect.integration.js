@@ -463,6 +463,24 @@ const code = (tab) => {
     photoFails = false;
     said = await publish();
     eq(photosOf("Beach Hat").length, 1, "Publish again adds it");
+    ok(!/Shoppers do not see/.test(said), "all can be seen: nothing is said about it");
+
+    // Archived, hidden or held on mwakete.com: the till still has them, shoppers do not.
+    const state = (name, v) => {
+      const sheet = box.__sheets.Products;
+      const i = sheet.objects().findIndex((p) => p.Name === name);
+      sheet.getRange(i + 2, sheet.grid[0].indexOf("Status") + 1).setValue(v);
+    };
+    state("Beach Hat", "archived");
+    state("Old Sandals", "hidden");
+    state("Sunday Shoes", "review");
+    said = await publish();
+    ok(
+      /Shoppers do not see these 3: /.test(said) && /Beach Hat \(archived\)/.test(said) && /Old Sandals \(hidden\)/.test(said) && /Sunday Shoes \(being checked by Mwakete\)/.test(said),
+      "three that shoppers do not see: named, with the reason [" + said.slice(-190) + "]",
+    );
+    ok(/1 already online/.test(said), "and they are not counted as online");
+    for (const n of ["Beach Hat", "Old Sandals", "Sunday Shoes"]) state(n, "active");
 
     console.log("After a restart");
     await page.reload();

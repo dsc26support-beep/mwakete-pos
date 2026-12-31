@@ -205,6 +205,19 @@ test("an online change of name or price comes down, and the POS stock stays", ()
   assert.deepEqual([next.name, next.price, next.stock, next.costPrice], ["Rice 2kg", 6, 2, 3]);
 });
 
+test("a listing says why shoppers do not see it, and that is never saved on a product", () => {
+  const why = (m) => M.marketplaceToPosProduct({ productId: "p", name: "X", ...m }).unseen;
+  assert.equal(why({}), ""); // an answer without a state says nothing
+  assert.equal(why({ status: "active" }), "");
+  assert.equal(why({ status: "archived" }), "archived");
+  assert.equal(why({ status: "hidden" }), "hidden");
+  assert.match(why({ status: "review" }), /checked by Mwakete/);
+  assert.equal(why({ status: "something new" }), "not shown");
+  assert.match(why({ status: "active", foodHidden: true }), /food/);
+  const saved = M.posImportRecord(M.marketplaceToPosProduct({ productId: "p", name: "X", status: "hidden" }), null);
+  assert.equal("unseen" in saved, false);
+});
+
 test("createProduct: maps POS fields, threads the owner token, returns the new id", async () => {
   const h = harness({ createProduct: { ok: true, productId: "np1" } });
   const id = await M.createProduct("ot1", { name: "Tea", price: 2, stock: 9, sku: "T9", category: "Food", cost: 1, image: "data:image/jpeg;base64,x" }, opts(h));
