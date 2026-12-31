@@ -1,7 +1,7 @@
 # handoff: mwakete-integration (LIVE)
 project: mwakete-pos (+ simple-kiri-shop = marketplace)
 type: code
-generated: 2026-12-31 ~02:10 UTC
+generated: 2026-12-31 ~02:30 UTC
 goal: POS + mwakete.com as one dependable system. Owner approves every merge in words; drafts only.
 
 ## next-steps  <!-- resume here -->
@@ -46,5 +46,5 @@ goal: POS + mwakete.com as one dependable system. Owner approves every merge in 
 
 ## open-questions
 - Faster stock: option 1 (leave)? Skip the hub?
-- Connect to Mwakete was failing; owner paused it to 2 Jan 2027
+- Connect to Mwakete (owner lifted the pause 31 Dec): cause very likely FIREBASE_API_KEY on mwakete.com = the POS web key, limited to the web address, so a server gets 403 (tested). What key is stored there cannot be seen from here. Rest of the way works (connect.integration.js 13/13). Owner to make a second key (steps given in chat, docs/TROUBLESHOOTING.md). Offered: backend says when Google refuses its key (then checkable from outside); fix FirebaseAuth.gs header + docs/pos-marketplace-funnel.md, which tell to use the web key.
 - Is `teremo` in the published firestore.rules? Not confirmed

@@ -1,0 +1,369 @@
+/* "Connect to Mwakete" from the button to the products: the real POS app in a browser against the REAL mwakete.com
+ * backend sources, in memory. How to run: docs/INTEGRATION_TEST.md (part 1).
+ * Two things are stand-ins: the cloud sign-in on the till, and Google's answer when mwakete.com asks whose sign-in it is.
+ * That answer follows what the real service did on 31 December 2026: a key limited to the POS web address works in the
+ * app and is refused from a server (403); a made-up sign-in with a good key is a 400. */
+const assert = require("node:assert/strict");
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const root = path.join(__dirname, "../..");
+const market = [
+  process.env.MARKET_REPO,
+  path.join(root, "../simple-kiri-shop"),
+  path.join(root, "../dsc26support-beep/simple-kiri-shop"),
+].find((d) => d && fs.existsSync(path.join(d, "tests/lib/gas-harness.js")));
+if (!market) {
+  console.error(
+    "The marketplace repo was not found. Clone simple-kiri-shop beside this repo, or set MARKET_REPO.",
+  );
+  process.exit(2);
+}
+const { makeBox } = require(path.join(market, "tests/lib/gas-harness.js"));
+const types = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".webmanifest": "application/manifest+json",
+};
+const server = http.createServer((req, res) => {
+  let p = req.url.split("?")[0];
+  if (p === "/") p = "/index.html";
+  fs.readFile(path.join(root, p), (e, d) => {
+    res.writeHead(e ? 404 : 200, {
+      "content-type": types[path.extname(p)] || "text/plain",
+    });
+    res.end(e ? "" : d);
+  });
+});
+let passed = 0;
+const eq = (a, b, m) => {
+  assert.deepEqual(a, b, m);
+  passed++;
+  console.log("  ✓ " + m);
+};
+const ok = (c, m) => eq(!!c, true, m);
+
+/* ---- one seller: a Mwakete account and a store with the same email ---- */
+const EMAIL = "seller@x.test";
+const UID = "firebase-uid-1";
+const box = makeBox({
+  Owners: [
+    [
+      "OwnerId",
+      "StoreSlug",
+      "StoreName",
+      "Email",
+      "Status",
+      "Island",
+      "StoreType",
+      "TwoFAEnabled",
+      "CustomerId",
+      "ApprovalStatus",
+    ],
+    [
+      "own_t",
+      "test",
+      "Test Store",
+      EMAIL,
+      "active",
+      "Kiritimati",
+      "retailer",
+      "",
+      "",
+      "",
+    ],
+  ],
+  Sessions: [["Token", "OwnerId", "CreatedAt", "ExpiresAt"]],
+  Customers: [
+    [
+      "CustomerId",
+      "Name",
+      "Email",
+      "Phone",
+      "EmailVerified",
+      "CreatedAt",
+      "UpdatedAt",
+    ],
+    ["cus_s", "Seller", EMAIL, "73000002", "true", "", ""],
+  ],
+  CustomerSessions: [["Token", "CustomerId", "CreatedAt", "ExpiresAt"]],
+  CustomerCodes: [["Token", "Email", "Code", "Purpose", "Name", "Phone", "CreatedAt", "ExpiresAt", "Attempts", "LinkHash", "PasswordHash"]],
+  TwoFACodes: [["Token", "OwnerId", "Code", "Purpose", "CreatedAt", "ExpiresAt", "Attempts"]],
+  Products: [
+    [
+      "ProductId",
+      "OwnerId",
+      "StoreSlug",
+      "Name",
+      "Description",
+      "Category",
+      "ListingType",
+      "ImageUrl",
+      "Status",
+      "SortOrder",
+      "CreatedAt",
+      "UpdatedAt",
+    ],
+    [
+      "p1",
+      "own_t",
+      "test",
+      "Socks",
+      "",
+      "fashion",
+      "product",
+      "",
+      "active",
+      0,
+      "",
+      "",
+    ],
+  ],
+  Variants: [
+    [
+      "VariantId",
+      "ProductId",
+      "OwnerId",
+      "Label",
+      "Price",
+      "SKU",
+      "StockQty",
+      "Status",
+    ],
+    ["v1", "p1", "own_t", "Standard", 5, "TEST-SOCKS", 10, "active"],
+  ],
+  Orders: [["OrderId", "OwnerId", "Status", "CreatedAt", "Total"]],
+});
+Object.assign(box.__props, {
+  FIREBASE_PROJECT_ID: "mwakete-pos",
+  FIREBASE_API_KEY: "web-key", // limited to the POS web address
+  SITE_BASE_URL: "https://mwakete.example",
+});
+box.ContentService = {
+  createTextOutput: (s) => ({
+    s,
+    setMimeType() {
+      return this;
+    },
+  }),
+  MimeType: { JSON: "json" },
+};
+box.Utilities.base64DecodeWebSafe = (s) =>
+  Array.from(Buffer.from(String(s), "base64url"));
+const newBlob = box.Utilities.newBlob;
+box.Utilities.newBlob = (b, ...rest) =>
+  Object.assign(newBlob(b, ...rest), {
+    getDataAsString: () => Buffer.from(b).toString("utf8"),
+  });
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+const idToken =
+  b64({ alg: "RS256" }) +
+  "." +
+  b64({
+    aud: "mwakete-pos",
+    iss: "https://securetoken.google.com/mwakete-pos",
+    exp: Math.floor(Date.now() / 1000) + 3600,
+    sub: UID,
+  }) +
+  ".sig";
+box.UrlFetchApp.fetch = (url, params) => {
+  const answer = (code, body) => ({
+    getResponseCode: () => code,
+    getContentText: () => JSON.stringify(body),
+  });
+  if (!url.startsWith("https://identitytoolkit.googleapis.com/"))
+    return answer(200, {});
+  const fromServer = !(
+    params.headers &&
+    (params.headers.Referer || params.headers.referer)
+  );
+  if (url.endsWith("key=web-key") && fromServer)
+    return answer(403, {
+      error: {
+        code: 403,
+        message: "Permission denied on the service.",
+        status: "PERMISSION_DENIED",
+      },
+    });
+  if (JSON.parse(params.payload).idToken !== idToken)
+    return answer(400, { error: { code: 400, message: "INVALID_ID_TOKEN" } });
+  return answer(200, {
+    users: [
+      {
+        localId: UID,
+        email: EMAIL,
+        emailVerified: true,
+        displayName: "Seller",
+      },
+    ],
+  });
+};
+const post = (body) => {
+  for (const k of Object.keys(box.__cache))
+    if (k.includes("ratelimit")) delete box.__cache[k];
+  return JSON.parse(
+    box.doPost({ postData: { contents: JSON.stringify(body) } }).s,
+  );
+};
+/* The newest code that was emailed: for the Mwakete account, or for the store. It must stand in the last email. */
+const code = (tab) => {
+  const c = String(box.__sheets[tab].objects().pop().Code);
+  assert.ok(JSON.stringify(box.__mail.slice(-1)).includes(c), "the code is in the email");
+  return c;
+};
+
+(async () => {
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const browser = await chromium.launch();
+  try {
+    const ctx = await browser.newContext({ serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    await require("../helpers/open-setup")(page);
+    const errors = [];
+    const asked = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("dialog", (d) => d.accept());
+    await ctx.route("https://script.google.com/**", (route) => {
+      const body = JSON.parse(route.request().postData() || "{}");
+      asked.push(body.action);
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "access-control-allow-origin": "*" },
+        body: JSON.stringify(post(body)),
+      });
+    });
+    const signedIn = () =>
+      page.evaluate(
+        ([t, email]) => {
+          FirebaseBackend.isSignedIn = FirebaseBackend.isVerified = () => true;
+          FirebaseBackend.email = () => email;
+          FirebaseBackend.getIdToken = async () => t;
+          // The till reads the shop's cloud account before it adds products, so none is added twice.
+          FirebaseBackend.businessId = FirebaseBackend.uid = () => "firebase-uid-1";
+          FirebaseBackend.role = FirebaseBackend.staffRole = () => "owner";
+          FirebaseBackend.sync = async (p) => ({
+            acceptedIds: p.transactions.map((x) => x.id),
+            acceptedPaymentIds: [],
+            acceptedExtra: {},
+            rejected: [],
+            acceptedAudit: [],
+            acceptedProducts: [],
+          });
+        },
+        [idToken, EMAIL],
+      );
+    const says = async (want, what) => {
+      let got = "";
+      for (let i = 0; i < 40; i++) {
+        got = await page.locator("#mwReason").textContent();
+        if (want.test(got)) break;
+        await page.waitForTimeout(150);
+      }
+      ok(want.test(got), what + (want.test(got) ? "" : " [" + got + "]"));
+    };
+    const click = (sel) =>
+      page.evaluate((q) => document.querySelector(q).click(), sel);
+    const enter = async (c) => {
+      await page.evaluate(
+        (v) => (document.getElementById("mwCode").value = v),
+        c,
+      );
+      await click("#mwVerify");
+    };
+    const base = "http://localhost:" + server.address().port + "/";
+
+    console.log("The key on mwakete.com is limited to the POS web address");
+    await page.goto(base);
+    await page.waitForTimeout(600);
+    await signedIn();
+    await click('.tab[data-view="setup"]');
+    await click("#mwConnect");
+    await says(
+      /Could not connect.*setting on mwakete\.com, not a mistake you made/,
+      "refused, and the seller is told it is not their mistake",
+    );
+    eq(
+      await page.locator("#mwStatus").textContent(),
+      "Not connected",
+      "not connected",
+    );
+
+    console.log("With a key for servers");
+    box.__props.FIREBASE_API_KEY = "server-key";
+    await click("#mwConnect");
+    await says(
+      /enter the code we emailed/,
+      "the first time, a code is emailed to link the two accounts",
+    );
+    await enter("000000");
+    await says(/Incorrect code.*tap Connect to Mwakete again/, "a wrong code is refused");
+    await click("#mwConnect");
+    await says(/enter the code we emailed/, "a new code");
+    await enter(code("CustomerCodes"));
+    await says(
+      /Connected as Test Store/,
+      "the right code: connected to the store",
+    );
+    let socks = null;
+    for (let i = 0; i < 60 && !socks; i++) {
+      await page.waitForTimeout(250);
+      socks = await page.evaluate(() => POSDB.get("products", "mw_p1"));
+    }
+    eq(
+      [socks && socks.name, socks && socks.stock],
+      ["Socks", 10],
+      "the online products and their stock arrive",
+    );
+
+    console.log("After a restart");
+    await page.reload();
+    await page.waitForTimeout(600);
+    await signedIn();
+    await click("#mwConnect");
+    await says(/Connected as Test Store/, "connected again, without a code");
+
+    console.log("A store with two-step sign-in");
+    box.__sheets.Owners.getRange(
+      2,
+      box.__sheets.Owners.grid[0].indexOf("TwoFAEnabled") + 1,
+    ).setValue("true");
+    await click("#mwDisconnect");
+    await page.waitForTimeout(300);
+    await click("#mwConnect");
+    await says(/one-time code/, "the store's own code is asked for");
+    await enter(code("TwoFACodes"));
+    await says(/Connected as Test Store/, "and connects");
+
+    console.log("Somebody without a store");
+    box.__sheets.Owners.getRange(
+      2,
+      box.__sheets.Owners.grid[0].indexOf("CustomerId") + 1,
+    ).setValue("cus_other");
+    await click("#mwDisconnect");
+    await page.waitForTimeout(300);
+    await click("#mwConnect");
+    await says(/no store yet/, "is told to create one first");
+
+    const kept = await page.evaluate(async () =>
+      JSON.stringify([await POSDB.all("settings"), { ...localStorage }]),
+    );
+    ok(
+      !kept.includes(idToken) && !/ownerToken|customerToken/.test(kept),
+      "no sign-in is kept on the till",
+    );
+    eq(errors, [], "no errors on the page");
+    console.log(`\n${passed} checks passed`);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+})().catch((e) => {
+  console.error("\nFAILED: " + e.message);
+  process.exit(1);
+});

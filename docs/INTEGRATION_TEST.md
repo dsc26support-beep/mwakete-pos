@@ -42,6 +42,8 @@ It takes under a minute and ends with `56 checks passed`. What it covers:
 
 It also checks that an order is refused, and holds no stock, when no delivery method reaches the customer or the customer is not signed in.
 
+Part 1 also runs `tests/integration/connect.integration.js`: Connect to Mwakete with a wrong and a right server key, the emailed codes, a restart, a store with two-step sign-in, and an account without a store. Google's own check of the sign-in is a stand-in there.
+
 ## Part 2: live store check
 
 ```bash
@@ -83,3 +85,4 @@ Report which parts were run and their real output. Part 1 passing does not prove
 | 31 Dec 2026, online orders on the till (v69) | 81 of 81. Also unit 613/613, browser suites 36/36, accessibility scan | Backend `orders1-2026-12-31`; marketplace live check 66/66 | Not needed (owner) |
 | 31 Dec 2026, cloud account fix (v70) | 81 of 81. Also unit 626/626, browser suites 37/37, accessibility scan, rules 78/78 | Not run: nothing changed on mwakete.com | Not needed (owner) |
 | 31 Dec 2026, a refused till says so (v71) | 93 of 93. Also unit 627/627, browser suites 37/37, accessibility scan | Not run: nothing changed on mwakete.com | Not needed (owner) |
+| 31 Dec 2026, Connect to Mwakete | Connect 13 of 13 (new). Rest of part 1 not run again: no app change | Four harmless requests: project name right, both settings filled in | Needs the owner: a new key on mwakete.com |
