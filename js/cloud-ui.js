@@ -453,6 +453,7 @@ const CloudUI = (() => {
   return {
     init,
     canSell,
+    role: workingAs,
     ROLE_LABEL,
     needsVerify,
     sendVerify,

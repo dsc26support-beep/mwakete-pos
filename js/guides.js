@@ -502,6 +502,21 @@ const GuidesCore = (() => {
       ],
     },
     {
+      id: "g-erase",
+      category: "google",
+      title: "Erase a till",
+      subtitle: "Before you sell a device or start again",
+      description:
+        "Erase this till, delete everything, reset, start again, sell or give away a phone or tablet.",
+      steps: [
+        "Only the owner can do this. With a cloud account, sign in as the owner first and tap Sync now.",
+        "In Business setup, open Erase this till and tap Download a backup file. Keep the file somewhere that is not this device.",
+        "Type ERASE and tap Erase this till. Products, sales, customers, purchases and settings on this device are gone, and the till can be set up again.",
+        "Your cloud account and your store on mwakete.com keep what they have. On mwakete.com, remove the old till under POS & Integrations.",
+        "To get the records back, restore the backup file.",
+      ],
+    },
+    {
       id: "g-staff",
       category: "google",
       title: "Add staff and choose what they can do",

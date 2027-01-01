@@ -124,6 +124,7 @@ const eq = (a, b, m) => {
       "Sync history",
       "Install the app",
       "Advanced: Google connection",
+      "Erase this till",
     ],
     "your store first, then business type; Tax only shows in Wholesale",
   );

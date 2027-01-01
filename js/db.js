@@ -143,8 +143,20 @@ const POSDB = (() => {
       r.onerror = () => rej(r.error);
     });
   }
+  /* Every record of every store, in one transaction: all or nothing. The connection closes behind it, so nothing that is
+   * still running on this screen can write into the empty database. Start the app again after this. */
+  function erase() {
+    return new Promise((res, rej) => {
+      const t = db.transaction([...db.objectStoreNames], "readwrite");
+      for (const s of db.objectStoreNames) t.objectStore(s).clear();
+      t.oncomplete = () => res();
+      t.onerror = t.onabort = () => rej(t.error || new Error("storage"));
+      db.close();
+    });
+  }
   return {
     open,
+    erase,
     all,
     get,
     put,

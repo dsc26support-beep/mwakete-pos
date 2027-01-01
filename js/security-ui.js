@@ -489,6 +489,7 @@ const SecurityUI = (() => {
     render: renderDevice,
     isLocked: () => locked,
     approveIfNeeded,
+    approveSettingsChange,
   };
 })();
 if (typeof window !== "undefined") window.SecurityUI = SecurityUI;

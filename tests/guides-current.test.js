@@ -150,6 +150,7 @@ const NAMES = {
     "Remove them from this till",
   ],
   "g-backup": ["Download a backup file", "Restore from a backup file"],
+  "g-erase": ["Erase this till", "Download a backup file", "Sync now"],
   "g-staff": [
     "Add staff member",
     "Join business",

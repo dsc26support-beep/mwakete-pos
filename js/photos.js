@@ -284,6 +284,18 @@ const Photos = (() => {
       true,
     );
   }
-  return { init, html, use, keepSharp, sharpOf, dropSharp };
+  /* Both kinds of photo copies (erase-ui.js). */
+  async function erase() {
+    enabled = false;
+    await sharp("readwrite", (s) => s.clear());
+    if (db)
+      await new Promise((resolve, reject) => {
+        const t = db.transaction("photos", "readwrite");
+        t.objectStore("photos").clear();
+        t.oncomplete = resolve;
+        t.onerror = t.onabort = () => reject(t.error || new Error("storage"));
+      });
+  }
+  return { init, html, use, keepSharp, sharpOf, dropSharp, erase };
 })();
 if (typeof module !== "undefined") module.exports = PhotosCore;
