@@ -690,8 +690,8 @@ const GuidesCore = (() => {
   const SUPPORT_CONTACTS = {
     email: SUPPORT_EMAIL,
     messenger: "https://m.me/moote.nakau",
-    phone: "+68673052765",
-    phoneDisplay: "+686 73052765",
+    phone: "+68673008629",
+    phoneDisplay: "+686 73008629",
   };
   const REPORT_CATEGORIES = [
     { id: "guide", title: "A guide is wrong or unclear" },

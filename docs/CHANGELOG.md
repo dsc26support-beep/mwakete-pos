@@ -7,6 +7,7 @@
 - A barcode that another product, or one of its packs, already has is not saved a second time: the till names that product and opens it.
 - Products from a file without a barcode get an internal SKU by themselves. Products from mwakete.com keep the code they have there: only mwakete.com makes one for them, or two tills would make two.
 - A 12-digit barcode that one scanner reads with a 0 in front and another without is the same barcode.
+- Help and support: the phone number of Mwakete is now +686 73008629.
 
 ## 1 January 2027: categories to check (app v87)
 - mwakete.com gives a product from the till its subcategory, and corrects a category that clearly does not fit the name. The till then asks: Products shows one line, "3 categories to check", with Change it and Keep mine for each (and Change all). Everybody sees it; the owner, a manager and inventory staff can answer.
