@@ -1,5 +1,9 @@
 # Changelog
 
+## 1 January 2027: the category list of mwakete.com (app v91)
+- A category that is added on mwakete.com now reaches the tills by itself, within a day. The security rules of the till's site refused the list, so the till used the one that is built in. That one was up to date: no product had a wrong category because of this.
+- The rules allow this one public file of mwakete.com, and nothing else there.
+
 ## 1 January 2027: barcode labels (app v90)
 - Wholesale: tick products in Products, tap "Print labels" and choose how many of each. On the label: shop name, product name, price, pack size, and a barcode with its number.
 - Paper: A4 sheets with 24 labels (70 x 37 mm), also a sheet that was partly used, and label printers with 40 x 30, 50 x 30 or 58 x 40 mm. Printing goes through the browser, so the printer has to be set up on the device. The till remembers the paper.
