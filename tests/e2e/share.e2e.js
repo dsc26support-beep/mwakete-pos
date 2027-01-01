@@ -130,7 +130,44 @@ const eq = (a, b, m) => {
     await page.isVisible("#shareBox"),
     "file sharing is offered where the phone supports it",
   );
+  for (const [w, h] of [[1280, 800], [820, 1180], [390, 844], [320, 600]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(150);
+    const g = await page.evaluate(() => {
+      const r = (e) => e.getBoundingClientRect();
+      const box = document.querySelector("#deliveryPanel .modal-card");
+      const all = [...box.querySelectorAll("button,select,input,textarea")].filter((e) => e.checkVisibility());
+      const lefts = ["deliveryChannel", "deliveryTo", "deliveryText", "deliveryShareImg"].map((i) => Math.round(r(document.getElementById(i)).left));
+      return {
+        words: all.every((b) => b.tagName !== "BUTTON" || (b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1)),
+        inside: all.every((b) => r(b).left >= r(box).left && r(b).right <= r(box).right) && box.scrollWidth <= box.clientWidth,
+        oneEdge: new Set(lefts).size === 1,
+      };
+    });
+    ok(Object.values(g).every(Boolean), w + " px: the words fit in every button, and all starts at one edge " + JSON.stringify(g));
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/receipt-" + w + ".png" });
+    const t = await page.evaluate(async () => {
+      toast("Sale completed. Receipt R-JM8Q-0007 is saved on this till");
+      await new Promise((r) => setTimeout(r, 350));
+      const e = document.getElementById("toast"), q = e.getBoundingClientRect(), nav = document.querySelector(".bottomnav");
+      return { front: +getComputedStyle(e).zIndex > 50, free: innerHeight - q.bottom, above: !nav.checkVisibility() || q.bottom <= nav.getBoundingClientRect().top, in: q.left >= 0 && q.right <= innerWidth };
+    });
+    ok(t.front && t.above && t.in && (w > 1024 || t.free >= 48), w + " px: a message is in front of the window, above the bar at the bottom " + JSON.stringify(t));
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.click("#deliveryCancel");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => document.querySelector('[data-add="p1"]').click());
+  const c = await page.evaluate(async () => {
+    toast("Saved");
+    await new Promise((r) => setTimeout(r, 350));
+    const bar = document.getElementById("cartBar");
+    return [bar.checkVisibility(), document.getElementById("toast").getBoundingClientRect().bottom <= bar.getBoundingClientRect().top];
+  });
+  eq(c, [true, true], "with goods in the cart, a message is above the cart bar too");
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/toast-390.png" });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.evaluate(() => document.querySelectorAll("#cart [data-remove]").forEach((b) => b.click()));
 
   console.log("Retail: Send / share… on the receipt pop-up");
   await page.evaluate(async () => {

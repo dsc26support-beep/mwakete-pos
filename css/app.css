@@ -312,3 +312,20 @@ button[aria-busy="true"]::after,a.button[aria-busy="true"]::after{content:"";dis
 /* Quick sale: this till does not share stock */
 .stock-alone{margin:0 0 16px}.stock-alone p{margin:0 0 10px;color:var(--ink);font-size:13px}
 #onlineOrdersPanel a.button{text-decoration:none}
+
+/* Messages (#toast): above the bar at the bottom of a phone, and in front of it and of an open window. Android draws the
+   page behind its own Back / Home bar and reports 0 for it while scrolling, so 48px are kept free on phones and tablets. */
+#toast{z-index:70;width:max-content;max-width:calc(100vw - 28px)}
+@media(max-width:1024px){#toast{bottom:calc(16px + max(48px, env(safe-area-inset-bottom,0px)))}}
+@media(max-width:739px){#toast{bottom:calc(var(--toast-clear,72px) + max(24px, env(safe-area-inset-bottom,0px)))}body:has(#cartBar:not(.hidden)) #toast{--toast-clear:110px}}
+
+/* Send a receipt: one column, and buttons as tall as their words. */
+#deliveryPanel .settings-form{grid-template-columns:minmax(0,1fr);gap:12px;margin:14px 0 0}
+#deliveryPanel .settings-form select,#deliveryPanel .settings-form textarea{display:block;width:100%;margin-top:6px}
+#deliveryPanel .settings-form button{height:auto;min-height:44px}
+#deliveryPanel .retail-box{margin:0}
+#deliveryPanel .retail-box .hint{margin:0 0 8px}
+#deliveryPanel .row-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#deliveryPanel #deliveryError{margin:0}
+#deliveryPanel #deliveryError:empty{display:none}
+#deliveryPanel .modal-actions{margin-top:4px}
