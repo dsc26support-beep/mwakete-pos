@@ -31,9 +31,9 @@ const TierCore = (() => {
       id: "counter",
       title: "Counter",
       available: true,
-      features: [],
+      features: ["barcode"], // also here since 1 January 2027 (owner)
       blurb:
-        "Restaurants and micro-sellers. A short product list and fast cash sales.",
+        "Restaurants and micro-sellers. A short product list, barcode scanning and fast cash sales.",
     },
     retail: {
       id: "retail",

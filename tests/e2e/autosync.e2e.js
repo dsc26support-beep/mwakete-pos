@@ -161,6 +161,7 @@ const eq = (a, b, m) => {
     await page.fill('#productForm [name="name"]', name);
     await page.fill('#productForm [name="price"]', String(price));
     await page.fill('#productForm [name="stock"]', "7");
+    await page.check('#productForm [name="noBarcode"]');
     await page.evaluate((c) => {
       const f = document.getElementById("productForm").elements;
       if (f.category) f.category.value = c;

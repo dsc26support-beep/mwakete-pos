@@ -33,7 +33,7 @@ One app, three tiers, chosen in **Business setup → Business type** (stored loc
 Important limits:
 - The tier is a **UI setting, not an authorization boundary**. Real enforcement needs the authenticated backend.
 - Customers, reports, stock counts and discounts are **local to the device** (IndexedDB). Reports are not the cloud ledger. Customer names/phones are never synchronised; a sale carries only an opaque `customerId`.
-- Not included: camera barcode scanning, thermal-printer drivers, cross-device customer sync.
+- Not included: thermal-printer drivers, cross-device customer sync.
 - Wholesale part 2 adds IndexedDB version 4 (a `payments` store). An invoice is stored **on the sale** (`sale.invoice`, `sale.tax`), so a sale and its invoice are saved in one atomic write; for an invoice `sale.total` is the **gross** amount owed and reports subtract `sale.tax`. Counter and Retail sales are unchanged.
 - Wholesale part 1 adds IndexedDB version 3 (a `priceLists` store). Products gain optional `prices` (per list), `packs` and `taxExempt`; customers gain optional `type:"trade"`, `priceListId`, `creditLimit`, `terms`, `taxNumber`; a sale line for a pack carries `packId`/`packUnits` and its `productId` still points at the product. Counter and Retail sales are saved exactly as before. Price lists, trade customers and credit limits are **local to the device**; a credit limit is only a note until the PR 2 ledger exists.
 - Data model is additive only: IndexedDB version 2 adds a `customers` store; products gain optional `category`/`reorderLevel`; Retail sales gain optional `tier`, `subtotal`, `discount`, `customerId`. Counter sales are saved exactly as before.
@@ -105,7 +105,7 @@ Automated accessibility checks catch only part of what matters. A person using a
 | Receipts | Send through your own email, SMS or WhatsApp app with a queue and statuses you confirm | Sales -> Details |
 | Reports | Today / week / month / custom period; filters; profit estimate with stated assumptions; print and CSV | Reports |
 | Staff and security | Cashier, manager, inventory, auditor roles; screen-lock PIN and idle lock; tamper-evident activity log; device name | Business setup |
-| Barcodes | Keyboard scanners anywhere on the till; camera scanning where the browser supports it; unknown barcode -> new product | Quick sale |
+| Barcodes | Keyboard scanners anywhere on the till; camera scanning on Quick sale, Add and Edit product, the product search and the stock take; every new product needs its barcode or gets an internal SKU (`MW-` and five characters); no barcode twice; unknown barcode -> new product | Quick sale, Products, Stock |
 | App | Installable (PNG icons), install button, update banner, sync backlog count, first-run set-up card | Always |
 
 More: `docs/ARCHITECTURE.md`, `OFFLINE_SYNC.md`, `DATA_MODEL.md`, `TESTING.md`, `TROUBLESHOOTING.md`, `DEPLOYMENT.md`, `FIREBASE_SETUP.md`, `API_DOCUMENTATION.md`, `MWAKETE_INTEGRATION.md`, `CHANGELOG.md` and the line-by-line `CAPABILITY_REGISTER.md`.

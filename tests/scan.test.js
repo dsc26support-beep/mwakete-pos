@@ -110,3 +110,32 @@ test("unknown code becomes a new-product starting point", () => {
   assert.equal(S.newProductFromCode("a b"), null);
   assert.equal(S.newProductFromCode(""), null);
 });
+
+test("internal SKU: MW- and five clear characters, never one that is taken", () => {
+  const seen = new Set();
+  for (let i = 0; i < 500; i++) {
+    const sku = S.newSku([]);
+    assert.match(sku, /^MW-[2-9B-DF-HJKMNP-TV-Z]{5}$/);
+    assert.ok(S.isOwnSku(sku));
+    seen.add(sku);
+  }
+  assert.ok(seen.size > 495);
+  // The dice give 0,0,0,0,0 first: that one is taken.
+  const rolls = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1];
+  assert.equal(S.newSku([{ id: "a", sku: "mw-22222" }], () => rolls.shift()), "MW-33333");
+  for (const no of ["", null, "MW-7K4P", "MW-7K4P0", "9310000000012"]) assert.equal(S.isOwnSku(no), false);
+});
+
+test("who has this barcode: barcode, second barcode, pack; a 0 in front is the same one", () => {
+  const list = [
+    { id: "a", name: "Tea", sku: "012345678905" },
+    { id: "b", name: "Rice", sku: "R", barcode: "555", packs: [{ id: "p", name: "Carton", sku: "777" }] },
+  ];
+  assert.equal(S.findByCode(list, "0012345678905").product.id, "a");
+  assert.equal(S.findByCode(list, " 555 ").product.id, "b");
+  assert.equal(S.findByCode(list, "777").pack.name, "Carton");
+  assert.equal(S.findByCode(list, "555", "b"), null);
+  assert.equal(S.findByCode(list, ""), null);
+  assert.equal(S.sameCode("", ""), false);
+  assert.equal(S.sameCode("0123", "123"), false); // only the 13-digit form of a 12-digit barcode
+});

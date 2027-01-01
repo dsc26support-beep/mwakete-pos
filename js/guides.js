@@ -110,10 +110,11 @@ const GuidesCore = (() => {
       title: "How to add products and prices",
       subtitle: "Name, price, stock, category and picture",
       description:
-        "Products tab: name, price, opening stock, barcode or SKU, category, picture, photo, cost price, unit.",
+        "Products tab: name, price, opening stock, barcode, scan, no barcode, internal SKU, category, picture, photo, cost price, unit.",
       steps: [
         "Open Products.",
-        "Enter the product name, price and opening stock. Barcode / SKU is optional.",
+        "Enter the product name, price and opening stock.",
+        "Barcode: tap Scan and point the camera at it, or type the number. Nothing on it? Tick No barcode: the app gives it an internal SKU such as MW-7K4P2. Without one of the two a new product is not saved.",
         "Category: as you type the name, the app may show one inside the box, for example Fashion & Beauty for shoes. Tap it, or just save: it is used. To choose another or type your own, tap beside it. If the app is not sure, it shows nothing.",
         "Picture: tap the box to take a photo or choose one. It is made small and kept on this device, with a sharper copy for your online store until you publish it. It shows beside the product on Quick sale and in the cart; without a picture, the first letter of the name shows. To switch this off, untick Show product photos in Business setup.",
         "More details holds the optional extras: cost price, second barcode, reorder level, unit, description, quantity discounts and the smallest quantity for trade sales.",
@@ -140,16 +141,16 @@ const GuidesCore = (() => {
       id: "g-barcode",
       category: "inventory",
       title: "Scan barcodes and get low-stock alerts",
-      subtitle: "Retail and Wholesale: scanner or phone camera",
+      subtitle: "With a scanner or the phone camera",
       description:
         "Barcode scanner, camera, SKU, reorder level, category, low stock list.",
       steps: [
-        "Switch to Retail or Wholesale in Business setup.",
-        "When you add a product, enter its Barcode / SKU. A Reorder level is under More details.",
+        "When you add a product, scan its barcode or tick No barcode. If another product already has that barcode, the app says which one and opens it for you.",
         "With a scanner: on Quick sale, scan with a USB or Bluetooth scanner that types like a keyboard. The product is added to the cart.",
         "With a phone: tap Scan with camera, allow the camera, and point it at the barcode. Tap Light if it is dark, and Done when you finish.",
-        "The barcode must match the product's barcode exactly. If nothing matches, the app offers to add it as a new product.",
-        "Low stock in Products lists items at or below their reorder level.",
+        "If no product has the barcode, the app offers to add it as a new product.",
+        "Scan also stands beside the search box in Products, in Edit, and in the stock take: there it opens the product's line, ready for the number you counted.",
+        "Low stock in Products lists items at or below their Reorder level, which is under More details (Retail and Wholesale).",
       ],
     },
     {

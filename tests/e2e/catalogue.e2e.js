@@ -327,6 +327,7 @@ const PNG = Buffer.from(
       tier + ": tapping it fills the box",
     );
     await page.fill(F + "[name=price]", "48");
+    await page.check(F + "[name=noBarcode]");
     await page.fill(F + "[name=stock]", "3");
     await page.setInputFiles(F + "[name=imageFile]", {
       name: "x.png",
@@ -335,7 +336,7 @@ const PNG = Buffer.from(
     });
     await page.click("#productMore summary");
     await page.fill(F + "[name=costPrice]", "20");
-    await page.fill(F + "[name=barcode]", "940001");
+    await page.fill(F + "[name=barcode]", "940001" + tier);
     await page.fill(F + "[name=reorderLevel]", "2");
     await page.selectOption(F + "[name=unit]", "pack");
     await page.fill(F + "[name=description]", "Black leather");
@@ -370,7 +371,7 @@ const PNG = Buffer.from(
       [
         "Fashion & Beauty",
         20,
-        "940001",
+        "940001" + tier,
         2,
         "pack",
         "Black leather",
@@ -403,6 +404,7 @@ const PNG = Buffer.from(
     if (category !== undefined)
       await page.fill('#productForm [name="category"]', category);
     await page.fill('#productForm [name="price"]', "4");
+    await page.check('#productForm [name="noBarcode"]');
     await page.click('#productForm button[type="submit"]');
     await page.waitForFunction(
       () => document.querySelector("#productForm [name=name]").value === "",
@@ -442,6 +444,7 @@ const PNG = Buffer.from(
     "an unknown name gets no guess",
   );
   await page.fill('#productForm [name="price"]', "1");
+  await page.check('#productForm [name="noBarcode"]');
   await page.setInputFiles('#productForm [name="imageFile"]', {
     name: "x.png",
     mimeType: "image/png",

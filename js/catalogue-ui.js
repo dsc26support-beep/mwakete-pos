@@ -249,7 +249,6 @@ const CatalogueUI = (() => {
     f.name.value = p.name || "";
     f.price.value = p.price;
     f.costPrice.value = p.costPrice ?? "";
-    f.sku.value = p.sku || "";
     f.category.value = p.category || "";
     f.reorderLevel.value = p.reorderLevel ?? "";
     f.unit.innerHTML = unitOptions();
@@ -260,6 +259,7 @@ const CatalogueUI = (() => {
     f.qtyBreaks.value = K.breaksText(p.qtyBreaks);
     f.minQty.value = p.minQty ?? "";
     f.clearImage.checked = false;
+    ProductCode.opened(p);
     f.imageFile.value = "";
     const h = (p.priceHistory || []).slice(-5).reverse();
     $("productHistory").textContent = h.length
@@ -301,6 +301,7 @@ const CatalogueUI = (() => {
     };
     const r = K.applyEdit(editing, input);
     if (!r.ok) return toast(r.error);
+    if (!(await ProductCode.check(form))) return;
     const next = window.WholesaleUI
       ? WholesaleUI.readEditTrade(r.product)
       : r.product;
@@ -452,6 +453,6 @@ const CatalogueUI = (() => {
   async function init() {
     bind();
   }
-  return { init, render, completeNew, afterAdd };
+  return { init, render, completeNew, afterAdd, openEdit };
 })();
 if (typeof window !== "undefined") window.CatalogueUI = CatalogueUI;

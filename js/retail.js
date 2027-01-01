@@ -115,20 +115,21 @@ const RetailCore = (() => {
   }
   // Exact barcode / SKU match (what a keyboard-style scanner types before Enter).
   function findBySku(products, code) {
-    const c = String(code ?? "")
-      .trim()
-      .toLowerCase();
+    // A 12-digit barcode that a scanner reads with a 0 in front is the same one (ScanCore.codeKey).
+    const key = (v) => {
+      const s = String(v ?? "")
+        .trim()
+        .toLowerCase();
+      return /^0\d{12}$/.test(s) ? s.slice(1) : s;
+    };
+    const c = key(code);
     if (!c) return null;
     return (
       products.find(
         (p) =>
-          String(p.sku ?? "")
-            .trim()
-            .toLowerCase() === c ||
+          key(p.sku) === c ||
           // a second barcode (for example a supplier's code on the same item)
-          String(p.barcode ?? "")
-            .trim()
-            .toLowerCase() === c,
+          key(p.barcode) === c,
       ) || null
     );
   }

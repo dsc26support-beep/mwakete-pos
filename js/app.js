@@ -375,6 +375,7 @@ async function addProduct(form) {
     stock < 0
   )
     return toast("Check product details.");
+  if (!(await ProductCode.check(form))) return;
   const ex = window.RetailUI ? RetailUI.productExtras(f) : {};
   if (!ex) return;
   let product = {
@@ -619,6 +620,7 @@ window.addEventListener("offline", connection);
   await AnalyticsUI.init();
   await SecurityUI.init();
   await ScanUI.init();
+  ProductCode.init();
   await PwaUI.init();
   await OnboardingUI.init();
   await MwaketeUI.init();

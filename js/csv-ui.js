@@ -116,10 +116,18 @@ const CsvUI = (() => {
       const todo = preview.items.filter(
         (i) => i.action === "add" || i.action === "update",
       );
+      const coded = ProductCode.fill(
+        todo.filter((i) => i.action === "add").map((i) => i.product),
+        await POSDB.all("products"),
+      );
       for (const it of todo)
         if (it.action === "add") await POSDB.put("products", it.product);
         else await POSDB.saveProduct(it.before, it.product);
-      toast(todo.length + " product(s) imported.");
+      toast(
+        todo.length +
+          " product(s) imported." +
+          (coded ? " " + coded + " without a barcode got an internal SKU." : ""),
+      );
       reset();
       if (typeof refresh === "function") await refresh();
       if (typeof POSSynchroniser !== "undefined" && navigator.onLine)

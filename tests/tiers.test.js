@@ -33,9 +33,10 @@ test("unknown and empty tiers all fall back to Counter", async () => {
   assert.equal(T.normalize("constructor"), "counter");
 });
 
-test("Counter has no Retail features; Retail has all of them", () => {
+test("Counter has barcodes (owner, 1 January 2027) and no other Retail feature; Retail has all of them", () => {
+  assert.equal(T.has("counter", "barcode"), true);
+  assert.equal(T.has("retail", "barcode"), true);
   for (const f of [
-    "barcode",
     "discounts",
     "receipts",
     "customers",
