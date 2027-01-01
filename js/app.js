@@ -13,30 +13,70 @@ function uid() {
     ? crypto.randomUUID()
     : "pos-" + Date.now() + "-" + Math.random().toString(16).slice(2);
 }
+/* One screen that fails (a damaged record) must not take the others with it: selling, the PIN lock, backup and "Erase this
+ * till" come after it. The till says which part it is, and Diagnostics keeps the reason. Nothing is removed. */
+const broken = new Set();
+function showBroken() {
+  const names = [...new Set([...broken].map((k) => k.split("|")[0]))];
+  $("brokenText").textContent =
+    "Not working now: " +
+    names.join(", ") +
+    ". The rest of the till works, and nothing was deleted. Please send the Diagnostics to support.";
+  $("brokenParts").classList.toggle("hidden", !names.length);
+}
+async function part(name, draw, step = "") {
+  const key = name + "|" + step;
+  try {
+    await draw();
+    if (!step && broken.delete(key)) showBroken(); // a start that failed is not done again: that stays
+  } catch (e) {
+    if (broken.has(key)) return; // said and noted already
+    broken.add(key);
+    showBroken();
+    Diagnostics.log({
+      message: "Could not open: " + (e && e.message ? e.message : e),
+      where: name + (step ? ", " + step : ""),
+    });
+  }
+}
 /* Products only: used after a background sync, so a half-typed settings form is left alone. */
 async function refreshProducts() {
   products = await POSDB.all("products");
-  renderProducts();
-  renderProductTable();
+  await part("Quick sale", renderProducts);
+  await part("Products", renderProductTable);
   const open = document.querySelector(".tab.active[data-view]");
   if (open) await drawPage(open.dataset.view);
 }
 /* Pages that keep their own list of products. They are drawn when opened, and again when products change while they are
  * open, so they never show an old name, price or count. The others are drawn by refresh(). */
 async function drawPage(view) {
-  if (view === "stock" && window.StockUI) await StockUI.render();
-  if (view === "quotes" && window.QuotesUI) await QuotesUI.render();
-  if (view === "purchasing" && window.PurchasingUI) await PurchasingUI.render();
+  if (view === "stock" && window.StockUI) await part("Stock", () => StockUI.render());
+  if (view === "quotes" && window.QuotesUI) await part("Quotes", () => QuotesUI.render());
+  if (view === "purchasing" && window.PurchasingUI) await part("Purchasing", () => PurchasingUI.render());
   if ((view === "reports" || view === "products") && window.RetailUI)
-    await RetailUI.render();
-  if (view === "reports" && window.AnalyticsUI) await AnalyticsUI.render();
+    await part("Customers and reports", () => RetailUI.render());
+  if (view === "reports" && window.AnalyticsUI) await part("Reports", () => AnalyticsUI.render());
 }
 async function refresh() {
   products = await POSDB.all("products");
-  renderProducts();
-  renderCart();
-  renderProductTable();
-  renderSales();
+  await part("Quick sale", renderProducts);
+  await part("Cart", renderCart);
+  await part("Products", renderProductTable);
+  await part("Sales history", renderSales);
+  await part("Business setup", showSettings);
+  if (window.RetailUI) await part("Customers and reports", () => RetailUI.render());
+  if (window.AnalyticsUI) await part("Reports", () => AnalyticsUI.render());
+  if (window.SecurityUI) await part("Screen lock and activity log", () => SecurityUI.render());
+  if (window.PwaUI) await part("Sync history", () => PwaUI.render());
+  if (window.BrandUI) await part("Store name and logo", () => BrandUI.render());
+  if (window.BrandSyncUI) await part("Link to mwakete.com", () => BrandSyncUI.render());
+  if (window.StockLink) await part("Shared stock", () => StockLink.render());
+  if (window.RegisterUI) await part("Cash Box", () => RegisterUI.render());
+  if (window.StockUI) await part("Stock", () => StockUI.render());
+  if (window.QuotesUI) await part("Quotes", () => QuotesUI.render());
+  if (window.PurchasingUI) await part("Purchasing", () => PurchasingUI.render());
+}
+async function showSettings() {
   const settings = await POSDB.all("settings");
   const map = Object.fromEntries(settings.map((x) => [x.key, x.value]));
   const box = $("settingsForm").elements;
@@ -55,17 +95,6 @@ async function refresh() {
     renderProducts();
     renderCart();
   }
-  if (window.RetailUI) await RetailUI.render();
-  if (window.AnalyticsUI) await AnalyticsUI.render();
-  if (window.SecurityUI) await SecurityUI.render();
-  if (window.PwaUI) await PwaUI.render();
-  if (window.BrandUI) await BrandUI.render();
-  if (window.BrandSyncUI) await BrandSyncUI.render();
-  if (window.StockLink) await StockLink.render();
-  if (window.RegisterUI) await RegisterUI.render();
-  if (window.StockUI) await StockUI.render();
-  if (window.QuotesUI) await QuotesUI.render();
-  if (window.PurchasingUI) await PurchasingUI.render();
 }
 const MAX_GRID = 150, // product cards drawn at the till
   MAX_ROWS = 200, // rows drawn in the product list
@@ -498,7 +527,7 @@ $("settingsForm").addEventListener("submit", async (e) => {
   });
   if (window.BrandSyncUI && oldName !== String(f.get("businessName")).trim())
     await BrandSyncUI.touch("name");
-  if (window.BrandUI) await BrandUI.render();
+  if (window.BrandUI) await part("Store name and logo", () => BrandUI.render());
   await POSDB.put("settings", {
     key: "currency",
     value: OnboardingCore.CURRENCY,
@@ -551,7 +580,7 @@ $("settingsForm").addEventListener("submit", async (e) => {
   else await POSDB.remove("settings", "apiUrl");
   await POSDB.remove("settings", "googleUrlCleared"); // read and dealt with
   FormFill.saved($("settingsForm"));
-  if (window.SetupUI) await SetupUI.render();
+  if (window.SetupUI) await part("Business setup", () => SetupUI.render());
   toast("Settings saved.");
 });
 $("syncNow").addEventListener("click", async () => {
@@ -594,56 +623,63 @@ window.addEventListener("offline", connection);
       key: "currency",
       value: OnboardingCore.CURRENCY,
     });
-  if (!(await POSDB.get("settings", "taxRate"))) {
+  await part("Tax", async () => {
+    if (await POSDB.get("settings", "taxRate")) return;
     const rate = WholesaleCore.rateInUse(await POSDB.all("sales"));
     if (rate) await POSDB.put("settings", { key: "taxRate", value: rate });
-  }
-  if (window.SetupUI) await SetupUI.clearWrongAddress();
-  // The edition is read first, so the right screens show from the first moment (also after an offline reload).
-  await TierUI.init();
-  await Photos.init();
-  await refresh();
-  await RetailUI.init();
-  await WholesaleUI.init();
-  await InvoiceUI.init();
-  await CheckoutUI.init({
-    getCart: () => cart,
-    setCart: (c) => {
-      cart = c;
-    },
-    render: renderCart,
   });
-  await CatalogueUI.init();
-  await SetupUI.init();
-  await TxnUI.init();
-  await DeliveryUI.init();
-  await AnalyticsUI.init();
-  await SecurityUI.init();
-  await ScanUI.init();
-  ProductCode.init();
-  LabelsUI.init();
-  await PwaUI.init();
-  await OnboardingUI.init();
-  await MwaketeUI.init();
-  MwaketeActions.init();
-  CategoryAsk.init();
-  StockLink.start();
-  OnlineOrders.start();
-  await PrinterUI.init();
-  await RefundsUI.init();
-  await RegisterUI.init();
-  await StockUI.init();
-  await CsvUI.init();
-  await BackupUI.init();
-  await EraseUI.init();
-  await CloudReportUI.init();
-  await QuotesUI.init();
-  await PurchasingUI.init();
-  SupportMail.init();
-  await HelpCentre.init();
-  PageLinks.init();
-  await CloudUI.init();
-  await restoreDraft();
+  if (window.SetupUI)
+    await part("Business setup", () => SetupUI.clearWrongAddress(), "address");
+  // The edition is read first, so the right screens show from the first moment (also after an offline reload).
+  await part("Business type", () => TierUI.init(), "start");
+  await part("Photos", () => Photos.init(), "start");
+  await refresh();
+  await part("Customers and reports", () => RetailUI.init(), "start");
+  await part("Price lists", () => WholesaleUI.init(), "start");
+  await part("Accounts", () => InvoiceUI.init(), "start");
+  await part(
+    "Checkout",
+    () =>
+      CheckoutUI.init({
+        getCart: () => cart,
+        setCart: (c) => {
+          cart = c;
+        },
+        render: renderCart,
+      }),
+    "start",
+  );
+  await part("Products", () => CatalogueUI.init(), "start");
+  await part("Business setup", () => SetupUI.init(), "start");
+  await part("Sales history", () => TxnUI.init(), "start");
+  await part("Sending receipts", () => DeliveryUI.init(), "start");
+  await part("Reports", () => AnalyticsUI.init(), "start");
+  await part("Screen lock and activity log", () => SecurityUI.init(), "start");
+  await part("Barcode scanning", () => ScanUI.init(), "start");
+  await part("Products", () => ProductCode.init(), "start");
+  await part("Labels", () => LabelsUI.init(), "start");
+  await part("Sync history", () => PwaUI.init(), "start");
+  await part("Set-up", () => OnboardingUI.init(), "start");
+  await part("Mwakete store", () => MwaketeUI.init(), "start");
+  await part("Mwakete store", () => MwaketeActions.init(), "start");
+  await part("Categories to check", () => CategoryAsk.init(), "start");
+  await part("Shared stock", () => StockLink.start(), "start");
+  await part("Online orders", () => OnlineOrders.start(), "start");
+  await part("Receipt printer", () => PrinterUI.init(), "start");
+  await part("Refunds", () => RefundsUI.init(), "start");
+  await part("Cash Box", () => RegisterUI.init(), "start");
+  await part("Stock", () => StockUI.init(), "start");
+  await part("Import and export", () => CsvUI.init(), "start");
+  await part("Backup", () => BackupUI.init(), "start");
+  await part("Erase this till", () => EraseUI.init(), "start");
+  await part("Cloud reports", () => CloudReportUI.init(), "start");
+  await part("Quotes", () => QuotesUI.init(), "start");
+  await part("Purchasing", () => PurchasingUI.init(), "start");
+  await part("Help", () => SupportMail.init(), "start");
+  await part("Help", () => HelpCentre.init(), "start");
+  await part("Links", () => PageLinks.init(), "start");
+  await part("Cloud account", () => CloudUI.init(), "start");
+  await part("Cart", restoreDraft, "start");
   connection();
   if ("serviceWorker" in navigator)
     navigator.serviceWorker

@@ -286,3 +286,21 @@ test("restoring an old file keeps a newer product or customer already on the dev
   }
   assert.equal(B.keepExisting("settings", now, old), false);
 });
+
+test("damaged purchase orders, quotes, suppliers and price lists are left out; good ones are not", () => {
+  const good = {
+    purchaseOrders: { id: "a", items: [{ name: "Tea" }], createdAt: 5 },
+    quotes: { id: "a", items: [], createdAt: 5 },
+    suppliers: { id: "a", name: "Supplier" },
+    priceLists: { id: "a", name: "Trade" },
+  };
+  for (const [store, r] of Object.entries(good)) {
+    assert.equal(B.problem(store, r), "", store);
+    assert.match(B.problem(store, { id: "a" }), /is not a valid/, store);
+  }
+  for (const items of ["x", [null], [5], undefined])
+    assert.match(
+      B.problem("quotes", { id: "a", items, createdAt: 5 }),
+      /is not a valid quote/,
+    );
+});

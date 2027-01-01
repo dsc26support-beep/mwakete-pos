@@ -1,5 +1,11 @@
 # Changelog
 
+## 1 January 2027: one damaged record does not stop the till (app v92)
+- The till starts its parts one after the other. A damaged record, such as a purchase order without its lines, stopped everything after it: discounts, scanning, the PIN lock, backup, the cloud account. Now only the part that needs the record does not open; selling and the rest go on.
+- A message at the top of the till says which part it is, and Diagnostics keeps the reason for support. Nothing is deleted.
+- A damaged activity log does not switch off the PIN lock or the approval PIN.
+- Restoring a backup file leaves out damaged purchase orders, quotes, suppliers and price lists, and says so, as it did for sales and products.
+
 ## 1 January 2027: the category list of mwakete.com (app v91)
 - A category that is added on mwakete.com now reaches the tills by itself, within a day. The security rules of the till's site refused the list, so the till used the one that is built in. That one was up to date: no product had a wrong category because of this.
 - The rules allow this one public file of mwakete.com, and nothing else there.
