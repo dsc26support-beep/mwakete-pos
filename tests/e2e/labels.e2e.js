@@ -65,7 +65,7 @@ const shots = process.env.SHOTS;
   page.on("console", (m) => {
     if (
       /Content Security Policy/.test(m.text()) &&
-      !/gstatic|googleapis|marketplace-categories/.test(m.text())
+      !/gstatic|googleapis/.test(m.text())
     )
       errors.push(m.text());
   });
