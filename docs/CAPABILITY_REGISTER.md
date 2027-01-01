@@ -51,7 +51,7 @@ This file is updated whenever a capability changes. Last full audit: 2026-11-25 
 | POS-033 | Delete or archive products | Verified | archive/restore keeps history; delete still available (js/catalogue.js; tests/catalogue.test.js; e2e/catalogue) |
 | POS-034 | Product name | Verified | |
 | POS-035 | Product description | Verified | description, synced (js/catalogue.js; tests/catalogue.test.js; e2e/catalogue) |
-| POS-036 | Product SKU | Verified | one field serves SKU and barcode; a new product without a barcode gets an internal SKU (js/product-code.js; tests/scan.test.js; e2e/product-code) |
+| POS-036 | Product SKU | Verified | one field serves SKU and barcode; a new product without a barcode gets an internal SKU (js/product-code.js; tests/scan.test.js; e2e/product-code). Wholesale prints barcode labels (js/labels.js; tests/labels.test.js; e2e/labels) |
 | POS-037 | Product barcode | Verified | optional second barcode, searchable and scannable; syncs; rules limit it (e2e/partials) |
 | POS-038 | Product category | Verified | Retail+ |
 | POS-039 | Product image | Verified | small picture, stored on this device only (js/catalogue.js; tests/catalogue.test.js; e2e/catalogue) |

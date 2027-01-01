@@ -1,5 +1,12 @@
 # Changelog
 
+## 1 January 2027: barcode labels (app v90)
+- Wholesale: tick products in Products, tap "Print labels" and choose how many of each. On the label: shop name, product name, price, pack size, and a barcode with its number.
+- Paper: A4 sheets with 24 labels (70 x 37 mm), also a sheet that was partly used, and label printers with 40 x 30, 50 x 30 or 58 x 40 mm. Printing goes through the browser, so the printer has to be set up on the device. The till remembers the paper.
+- A carton has a label of its own, with its own price and code: with the code of the product, the till would sell one piece.
+- Something without a code gets an internal one with a tap. Nothing else of the product changes.
+- Not in Counter and Retail.
+
 ## 1 January 2027: erase this till (app v89)
 - Business setup has a new last section, "Erase this till", for a device that is sold, given away or started again. Everything on the device goes, photos and the link to mwakete.com too, and the till asks to be set up as on the first day.
 - Only the owner: on a till with a cloud account you have to be signed in as the owner of that account; otherwise the approval PIN is asked, when there is one.

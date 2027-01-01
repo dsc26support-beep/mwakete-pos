@@ -69,6 +69,7 @@ test("Wholesale includes every Retail feature plus only the features shipped so 
     "invoices",
     "purchaseOrders",
     "quotes",
+    "labels",
   ]) {
     assert.equal(T.has("wholesale", f), true, f);
     assert.equal(T.has("retail", f), false, f);

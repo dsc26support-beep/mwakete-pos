@@ -360,3 +360,19 @@ button[aria-busy="true"]::after,a.button[aria-busy="true"]::after{content:"";dis
 .cat-ask-two{display:flex;flex-wrap:wrap;gap:8px}
 .cat-ask .cat-ask-two .button,#catAskList>.button{min-height:44px}
 .erase-steps label{display:block;max-width:320px;margin:14px 0}.erase-steps input{display:block;width:100%;margin-top:6px}.button.danger{background:#b3261e;color:#fff}.button.danger:disabled{opacity:.5}
+/* Barcode labels (js/labels.js) */
+#labelForm>label,#labelForm>p,#labelForm>.label-preview,#labelForm>.modal-actions{grid-column:1/-1}#labelForm select{display:block;width:100%;margin-top:6px}
+.label-rows{grid-column:1/-1;max-height:34vh;overflow:auto}.label-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.label-row>span{flex:1;min-width:0;overflow-wrap:anywhere}.label-row small{display:block;color:var(--muted)}.label-row input{flex:0 0 84px;width:84px}
+.label-preview{overflow:auto}.label-preview .label{border:1px dashed #9aa5b5;border-radius:4px}.label-preview .label-page{width:auto;height:auto;padding:0;display:block}
+#labelSheet{display:none}
+.label{box-sizing:border-box;width:70mm;height:37mm;padding:3mm 2mm 2.5mm;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;color:#000;background:#fff;font:9pt/1.15 Arial,sans-serif}
+.label-shop{font-size:7pt;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.label-name{font-size:10pt;max-height:2.3em;overflow:hidden;overflow-wrap:anywhere}
+.label-price{display:flex;gap:2mm;align-items:baseline;justify-content:center;max-width:100%;white-space:nowrap}.label-price b{font-size:13pt}.label-price>span{overflow:hidden;text-overflow:ellipsis}
+.label-bars{flex:1 1 0;min-height:6mm;margin-top:.8mm;display:block}.label-code{font:8pt/1.1 ui-monospace,monospace;max-width:100%;overflow:hidden;white-space:nowrap}
+.label-page{box-sizing:border-box}.label-a4{width:210mm;height:296.5mm;padding-top:.5mm;display:grid;grid-template-columns:repeat(3,70mm);grid-auto-rows:37mm}
+.label-40x30 .label{width:40mm;height:29.8mm;padding:1mm 1mm .8mm}.label-50x30 .label{width:50mm;height:29.8mm;padding:1mm 1mm .8mm}.label-58x40 .label{width:58mm;height:39.8mm;padding:1.5mm 1mm}
+.label-40x30 .label-name{font-size:8pt}.label-40x30 .label-price b{font-size:11pt}.label-40x30 .label-price>span{font-size:8pt}
+@media print{.print-labels>*:not(#labelSheet){display:none!important}.print-labels{margin:0;background:#fff}.print-labels #labelSheet{display:block}.print-labels #labelSheet,.print-labels #labelSheet *{visibility:visible}#labelSheet .label-page{break-after:page;break-inside:avoid}#labelSheet .label-page:last-child{break-after:auto}#labelSheet .label{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+/* Most printers leave 4 to 5 mm at the edge of the sheet empty. */
+.label-a4 .label{padding:4.5mm 5mm 5mm}

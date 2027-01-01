@@ -25,6 +25,7 @@ const TierCore = (() => {
     "invoices",
     "purchaseOrders",
     "quotes",
+    "labels",
   ];
   const TIERS = {
     counter: {
@@ -49,7 +50,7 @@ const TierCore = (() => {
       available: true,
       features: [...RETAIL, ...WHOLESALE_ONLY],
       blurb:
-        "Trade sellers: everything in Retail plus price lists, pack sizes (cartons), trade customers, tax invoices with credit accounts, quotes and purchase orders.",
+        "Trade sellers: everything in Retail plus price lists, pack sizes (cartons), trade customers, tax invoices with credit accounts, quotes, purchase orders and barcode labels.",
     },
   };
   const DEFAULT_TIER = "counter";

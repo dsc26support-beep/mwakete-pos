@@ -621,6 +621,7 @@ window.addEventListener("offline", connection);
   await SecurityUI.init();
   await ScanUI.init();
   ProductCode.init();
+  LabelsUI.init();
   await PwaUI.init();
   await OnboardingUI.init();
   await MwaketeUI.init();

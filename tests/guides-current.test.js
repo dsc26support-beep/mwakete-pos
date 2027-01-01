@@ -150,6 +150,12 @@ const NAMES = {
     "Remove them from this till",
   ],
   "g-backup": ["Download a backup file", "Restore from a backup file"],
+  "g-labels": [
+    "Print labels",
+    "Make internal codes for them",
+    "Label paper",
+    "First free label on the sheet",
+  ],
   "g-erase": ["Erase this till", "Download a backup file", "Sync now"],
   "g-staff": [
     "Add staff member",

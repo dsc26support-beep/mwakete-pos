@@ -9,6 +9,7 @@
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./css/app.css">
   <title>Mwakete POS</title>
+  <style id="labelPage"></style>
 </head>
 <body>
   <header class="topbar">
@@ -175,6 +176,7 @@
           <select id="bulkType" aria-label="Bulk change"><option value="percent">Change price by %</option><option value="category">Set category</option><option value="unit">Set unit</option><option value="archive">Archive</option><option value="restore">Restore</option></select>
           <input id="bulkValue" maxlength="40" placeholder="Value" aria-label="Bulk change value">
           <button id="bulkApply" class="button secondary" type="button">Apply to selected</button>
+          <button id="labelsOpen" class="button secondary hidden" type="button" data-feature="labels">Print labels</button>
         </div>
         <!-- js/category-ask.js: products whose name fits another category better. -->
         <div id="catAsk" class="cat-ask hidden"><button id="catAskOpen" type="button" aria-expanded="false" aria-controls="catAskList"></button><div id="catAskList" class="hidden"></div></div>
@@ -782,6 +784,7 @@
     </div>
     </div>
   </main>
+  <div id="labelSheet" aria-hidden="true"></div>
   <div id="refundPanel" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="refundTitle">
     <div class="modal-card">
       <h3 id="refundTitle">Refund or return</h3>
@@ -793,6 +796,22 @@
         <label class="check"><input type="checkbox" name="restock" checked> Put the returned items back in stock on this device</label>
         <p id="refundTotal" class="muted" role="status" aria-live="polite"></p>
         <div class="modal-actions"><button class="button secondary" type="button" id="refundCancel">Cancel</button><button class="button primary" type="submit" id="refundConfirm">Record refund</button></div>
+      </form>
+    </div>
+  </div>
+  <div id="labelPanel" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="labelTitle">
+    <div class="modal-card">
+      <h3 id="labelTitle">Print labels</h3>
+      <form id="labelForm" class="settings-form">
+        <label>Same number for all<input id="labelAll" type="number" inputmode="numeric" min="0" max="999" step="1" placeholder="1"></label>
+        <div id="labelRows" class="label-rows"></div>
+        <button id="labelCodes" class="button secondary hidden" type="button">Make internal codes for them</button>
+        <label>Label paper<select id="labelPaper"></select></label>
+        <label id="labelFirstBox">First free label on the sheet (1 to 24)<input id="labelFirst" type="number" inputmode="numeric" min="1" max="24" step="1" value="1"></label>
+        <div id="labelPreview" class="label-preview" aria-hidden="true"></div>
+        <p class="hint">In the print window choose the same paper size, size 100% and no margins. Print one first and scan it.</p>
+        <p id="labelStatus" role="status"></p>
+        <div class="modal-actions"><button class="button secondary" type="button" id="labelClose">Close</button><button class="button primary" type="submit" id="labelPrint">Print</button></div>
       </form>
     </div>
   </div>
@@ -1043,6 +1062,7 @@
   <script src="./js/analytics-ui.js"></script>
   <script src="./js/security-ui.js"></script>
   <script src="./js/product-code.js"></script>
+  <script src="./js/labels.js"></script>
   <script src="./js/scan-ui.js"></script>
   <script src="./js/pwa-ui.js"></script>
   <script src="./js/brand-ui.js"></script>

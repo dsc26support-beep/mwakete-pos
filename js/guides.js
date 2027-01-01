@@ -199,6 +199,21 @@ const GuidesCore = (() => {
       ],
     },
     {
+      id: "g-labels",
+      category: "inventory",
+      title: "Print barcode labels",
+      subtitle: "Wholesale: labels for products and cartons",
+      description:
+        "Barcode, label, sticker, price tag, label printer, A4 sheet, carton, scan.",
+      steps: [
+        "In Products, tick the products and tap Print labels.",
+        "Choose how many of each. A carton has a line of its own, because it has its own price and barcode.",
+        "If something has no code yet, tap Make internal codes for them.",
+        "Choose the Label paper: an A4 sheet with 24 labels, or the size of your label printer. On an A4 sheet that was used before, fill in the First free label on the sheet.",
+        "Tap Print. In the print window choose the same paper size, size 100% and no margins. Print one first and scan it.",
+      ],
+    },
+    {
       id: "g-purchasing",
       category: "inventory",
       title: "Order stock from a supplier",

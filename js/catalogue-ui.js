@@ -453,6 +453,7 @@ const CatalogueUI = (() => {
   async function init() {
     bind();
   }
-  return { init, render, completeNew, afterAdd, openEdit };
+  return {
+    picked: () => [...selected], init, render, completeNew, afterAdd, openEdit };
 })();
 if (typeof window !== "undefined") window.CatalogueUI = CatalogueUI;
