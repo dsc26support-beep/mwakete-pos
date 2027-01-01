@@ -634,6 +634,7 @@ window.addEventListener("offline", connection);
   await StockUI.init();
   await CsvUI.init();
   await BackupUI.init();
+  await EraseUI.init();
   await CloudReportUI.init();
   await QuotesUI.init();
   await PurchasingUI.init();

@@ -154,6 +154,6 @@ const BackupUI = (() => {
     });
     await showLast();
   }
-  return { init };
+  return { init, download };
 })();
 window.BackupUI = BackupUI;

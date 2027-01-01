@@ -98,7 +98,7 @@ Automated accessibility checks catch only part of what matters. A person using a
 | CSV | Import with a preview, per-row problems, duplicate detection (barcode, then name) and stock kept unless you choose otherwise; export with spreadsheet-formula protection | Products |
 | Cloud (optional) | Email/password sign-in, verified email, owner and cashier roles, sync of sales, payments, credit notes, shifts, stock changes, products, purchase orders and quotes, owner's whole-business report | Business setup |
 | Offline | Everything above works offline; an unfinished sale survives a reload; failed syncs retry by themselves (30 s, then longer, at most every 15 min); long lists stay fast on a slow phone | Always |
-| Your data | Download and restore a backup file; diagnostics summary for support (no business content) | Business setup |
+| Your data | Download and restore a backup file; erase this till (owner only, after a backup file); diagnostics summary for support (no business content) | Business setup |
 | Payments | Cash with change due; EFTPOS, internet banking, M-PAiSA and Teremo with one tap and a reminder to check the money (**recorded**, never verified by the app); references; split payment between two methods, chosen in the payment method list; the shop picks which methods it accepts; hold and resume sales | Quick sale |
 | Products | Edit, archive, description, unit, cost price and picture (device only), bulk edits, filters, stock value, out-of-stock alerts, price history | Products |
 | Sales history | Receipt numbers, search, filters, details with record checks, CSV export | Sales |

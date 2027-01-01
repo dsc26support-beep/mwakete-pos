@@ -1,5 +1,11 @@
 # Changelog
 
+## 1 January 2027: erase this till (app v89)
+- Business setup has a new last section, "Erase this till", for a device that is sold, given away or started again. Everything on the device goes, photos and the link to mwakete.com too, and the till asks to be set up as on the first day.
+- Only the owner: on a till with a cloud account you have to be signed in as the owner of that account; otherwise the approval PIN is asked, when there is one.
+- It needs a backup file made after the last record, and the word ERASE. All or nothing: when it cannot finish, nothing of the records is gone.
+- The cloud account and mwakete.com are not erased.
+
 ## 1 January 2027: a barcode for every new product (app v88)
 - A new product needs its barcode: scan it with the camera or a scanner, or type it. Nothing on it? "No barcode" gives it an internal SKU such as MW-7K4P2, also without internet. Products from before stay as they are, and can be edited without a code.
 - Scan buttons with the camera: Add product, Edit product (also the second barcode), the search in Products, and the stock take, where it opens the product's line.

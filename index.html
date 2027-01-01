@@ -724,6 +724,23 @@
         </div>
         <div class="notice"><strong>Google connection safety</strong><p>Never enter your Google password here. The production Google sign-in and automatic spreadsheet / Apps Script provisioning flow requires a verified Google OAuth client and deployment configuration. This starter does not pretend that provisioning is already active.</p></div>
       </details>
+      <details class="panel setup-sec" id="erasePanel" data-owner-only>
+        <summary><h2>Erase this till</h2><span class="setup-status"></span></summary>
+        <p class="hint">For a device that you sell, give away or start again. Everything on this till goes: products, sales, customers, purchases, stock, PINs, your business name and the link to mwakete.com. Then it is as on the first day.</p>
+        <p class="hint">Your cloud account and your store on mwakete.com are not erased. If this till signs in to the same cloud account again, its products come back. On mwakete.com, remove this till under <strong>POS &amp; Integrations</strong>.</p>
+        <p id="eraseNo" class="muted" role="status"></p>
+        <form id="eraseForm" class="erase-steps">
+          <div id="eraseSteps" class="hidden">
+            <p id="eraseWhat"></p>
+            <p id="eraseUnsent" class="form-error"></p>
+            <p><strong>1. Keep a copy.</strong> It is the only way back.</p>
+            <button class="button secondary" type="button" id="eraseBackup">Download a backup file</button>
+            <p id="eraseSaved" class="hint" role="status"></p>
+            <label><strong>2. Type ERASE</strong><input id="eraseWord" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10"></label>
+            <button class="button danger" type="submit" id="eraseGo" disabled>Erase this till</button>
+          </div>
+        </form>
+      </details>
     </section>
     <section id="view-help" class="view hidden">
       <div class="panel">
@@ -1039,6 +1056,7 @@
   <script src="./js/register-ui.js"></script>
   <script src="./js/csv-ui.js"></script>
   <script src="./js/backup-ui.js"></script>
+  <script src="./js/erase-ui.js"></script>
   <script src="./js/cloudreport-ui.js"></script>
   <script src="./js/stock-ui.js"></script>
   <script src="./js/quotes-ui.js"></script>
