@@ -105,7 +105,7 @@ Automated accessibility checks catch only part of what matters. A person using a
 | Receipts | Send through your own email, SMS or WhatsApp app with a queue and statuses you confirm | Sales -> Details |
 | Reports | Today / week / month / custom period; filters; profit estimate with stated assumptions; print and CSV | Reports |
 | Staff and security | Cashier, manager, inventory, auditor roles; screen-lock PIN and idle lock; tamper-evident activity log; device name | Business setup |
-| Barcodes | Keyboard scanners anywhere on the till; camera scanning on Quick sale, Add and Edit product, the product search and the stock take; every new product needs its barcode or gets an internal SKU (`MW-` and five characters); no barcode twice; unknown barcode -> new product | Quick sale, Products, Stock |
+| Barcodes | Keyboard scanners anywhere on the till; camera scanning on Quick sale, Add and Edit product, the product search and the stock take; every new product needs its barcode or gets an internal SKU (`MW-` and five characters); no barcode twice; unknown barcode -> new product; Wholesale: printed labels, on A4 sheets or a label printer | Quick sale, Products, Stock |
 | App | Installable (PNG icons), install button, update banner, sync backlog count, first-run set-up card | Always |
 
 More: `docs/ARCHITECTURE.md`, `OFFLINE_SYNC.md`, `DATA_MODEL.md`, `TESTING.md`, `TROUBLESHOOTING.md`, `DEPLOYMENT.md`, `FIREBASE_SETUP.md`, `API_DOCUMENTATION.md`, `MWAKETE_INTEGRATION.md`, `CHANGELOG.md` and the line-by-line `CAPABILITY_REGISTER.md`.
