@@ -136,7 +136,7 @@
           <label>Price<input name="price" type="number" min="0" step="0.01" required placeholder="0.00"></label>
           <label>Opening stock<input name="stock" type="number" min="0" step="1" value="0" required></label>
           <label>Barcode / SKU<input name="sku" maxlength="80" placeholder="Optional"></label>
-          <div class="category-field"><label>Category<input name="category" maxlength="40" list="categoryList" placeholder="e.g. Food &amp; Groceries"><small class="hint">Pick a Mwakete marketplace category so this item maps to the right place when it is listed online. Your own wording still works.</small></label><button class="suggest-button" type="button" data-suggest-category hidden></button></div>
+          <div class="category-field"><label for="addCategory">Category</label><div class="category-box"><button class="suggest-button" type="button" data-suggest-category hidden></button><input id="addCategory" name="category" maxlength="40" list="categoryList" placeholder="e.g. Food &amp; Groceries"></div></div>
           <label class="picture-field">Picture<input name="imageFile" type="file" accept="image/*"><small class="hint">Optional. Take a photo or choose one.</small></label>
           <datalist id="categoryList"></datalist>
           <div id="productPrices" data-feature="priceTiers" class="hidden prices-grid"></div>
@@ -793,7 +793,7 @@
         <label>Cost price (stays on this device)<input name="costPrice" type="number" min="0" step="0.01" placeholder="Optional"></label>
         <label>Barcode / SKU<input name="sku" maxlength="80"></label>
         <label>Second barcode (optional)<input name="barcode" maxlength="80"></label>
-        <div class="category-field"><label>Category<input name="category" maxlength="40" list="categoryList"><small class="hint">Pick a Mwakete marketplace category so this item maps to the right place online.</small></label><button class="suggest-button" type="button" data-suggest-category hidden></button></div>
+        <div class="category-field"><label for="editCategory">Category</label><div class="category-box"><button class="suggest-button" type="button" data-suggest-category hidden></button><input id="editCategory" name="category" maxlength="40" list="categoryList" placeholder="e.g. Food &amp; Groceries"></div></div>
         <label>Reorder level<input name="reorderLevel" type="number" min="0" step="1" placeholder="Optional"></label>
         <label>Unit<select name="unit"></select></label>
         <label>Description<textarea name="description" maxlength="300" rows="2"></textarea></label>
@@ -933,7 +933,7 @@
         <button class="button secondary full" type="button" id="mailCopyAddress">Copy address</button>
         <button class="button secondary full" type="button" id="mailCopyText">Copy message</button>
       </div>
-      <p class="hint">If the email app does not open, this device has none set up. Use Gmail, or copy the address and message.</p>
+      <p class="hint">Use Gmail, or copy the address and message.</p>
       <p id="mailState" class="muted" role="status"></p>
       <div class="modal-actions"><button class="button secondary" type="button" id="mailClose">Close</button></div>
     </div>

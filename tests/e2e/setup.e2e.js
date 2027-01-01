@@ -309,6 +309,22 @@ const eq = (a, b, m) => {
     () => document.getElementById("mailState").textContent !== "",
   );
   eq(await page.innerText("#mailState"), "Address copied.", "it can be copied");
+  const colour = () =>
+    page.$eval("#mailState", (e) => getComputedStyle(e).color);
+  eq(await colour(), "rgb(10, 95, 198)", "the message is blue");
+  await page.click("#mailCopyText");
+  await page.waitForFunction(() =>
+    /^Message copied/.test(document.getElementById("mailState").textContent),
+  );
+  eq(await colour(), "rgb(10, 95, 198)", "also for the message text");
+  ok(
+    !/none set up/.test(await page.innerText("#mailPanel")),
+    "no sentence about a missing email app",
+  );
+  await page.click("#mailCopyAddress");
+  await page.waitForFunction(() =>
+    /^Address copied/.test(document.getElementById("mailState").textContent),
+  );
   eq(
     await page.evaluate(() => navigator.clipboard.readText()),
     "admin@mwakete.com",
@@ -376,10 +392,17 @@ const eq = (a, b, m) => {
   ok(
     await page.evaluate(
       () =>
-        document.getElementById("mwReason").getBoundingClientRect().top >=
-        document.getElementById("mwConnect").getBoundingClientRect().bottom,
+      {
+        // In the same line as its button, or above it on a phone; never on top of it.
+        const r = (id) => document.getElementById(id).getBoundingClientRect();
+        const a = r("mwReason"),
+          b = r("mwConnect");
+        return (
+          a.height > 0 && (a.right <= b.left || a.bottom <= b.top || a.top >= b.bottom)
+        );
+      },
     ),
-    "the reason is under the button",
+    "the reason is beside the button, not covered by it",
   );
 
   console.log("An existing Mwakete account is linked with an emailed code");

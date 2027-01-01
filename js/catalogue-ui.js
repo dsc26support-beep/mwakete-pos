@@ -57,20 +57,30 @@ const CatalogueUI = (() => {
       .join("");
   }
 
-  /* "Suggested: Fashion & Beauty" under the category box while it is empty. Nothing is set until it is tapped. */
+  const suggestion = (f) =>
+    window.CategorySuggest
+      ? CategorySuggest.suggest(f.name.value, {
+          products: all.filter((p) => p !== editing),
+          categories: marketplace(),
+        })
+      : "";
+  /* What is saved: the box, or the suggestion shown in it while it is empty (owner, 1 January 2027). */
+  const categoryOf = (f) => f.category.value.trim() || suggestion(f);
+  const EXAMPLE = "e.g. Food & Groceries";
+  /* The suggestion is a button inside the empty category box. Tapped, it fills the box; tap beside it to type your
+   * own, and it makes way. */
   function suggestCategory(form) {
     const f = form.elements;
     const b = form.querySelector("[data-suggest-category]");
     const label =
-      window.CategorySuggest && !f.category.value.trim()
-        ? CategorySuggest.suggest(f.name.value, {
-            products: all.filter((p) => p !== editing),
-            categories: marketplace(),
-          })
-        : "";
+      f.category.value.trim() || document.activeElement === f.category
+        ? ""
+        : suggestion(f);
     b.hidden = !label;
     b.dataset.suggestCategory = label;
-    b.textContent = label ? "Suggested: " + label + " (tap to use)" : "";
+    b.textContent = label;
+    if (label) b.setAttribute("aria-label", label + ": use this category");
+    f.category.placeholder = label ? "" : EXAMPLE;
   }
   function bindSuggest(form) {
     const f = form.elements;
@@ -79,7 +89,9 @@ const CatalogueUI = (() => {
       clearTimeout(timer);
       timer = setTimeout(() => suggestCategory(form), 150);
     });
-    f.category.addEventListener("input", () => suggestCategory(form));
+    ["input", "focus", "blur"].forEach((e) =>
+      f.category.addEventListener(e, () => suggestCategory(form)),
+    );
     form
       .querySelector("[data-suggest-category]")
       .addEventListener("click", (e) => {
@@ -196,7 +208,7 @@ const CatalogueUI = (() => {
   async function completeNew(product, form) {
     const f = form.elements;
     const r = K.applyEdit(product, {
-      category: f.category.value,
+      category: categoryOf(f),
       costPrice: f.costPrice.value,
       barcode: f.barcode.value,
       reorderLevel: f.reorderLevel.value,
@@ -278,7 +290,7 @@ const CatalogueUI = (() => {
       price: f.price.value,
       costPrice: f.costPrice.value,
       sku: f.sku.value,
-      category: f.category.value,
+      category: categoryOf(f),
       reorderLevel: f.reorderLevel.value,
       unit: f.unit.value,
       description: f.description.value,

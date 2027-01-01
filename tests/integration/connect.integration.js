@@ -421,7 +421,7 @@ const code = (tab) => {
       );
     await addProduct("Sunday Shoes", "Fashion & Beauty", await file("#803020"));
     await addProduct("Old Sandals", "Fashion & Beauty", await file("#205080"));
-    await addProduct("Mens Sandals", "", await file("#208020"));
+    await addProduct("Qwxyz Blue", "", await file("#208020"));
     // As on a till from before v78: only the small photo is there.
     await page.evaluate(async () => {
       const p = (await POSDB.all("products")).find((x) => x.name === "Old Sandals");
@@ -429,7 +429,7 @@ const code = (tab) => {
     });
     let said = await publish();
     ok(/2 published/.test(said) && /2 photo\(s\) added/.test(said), "two products and their photos are online [" + said.slice(0, 60) + "]");
-    ok(/1 not published\.\s+Not published: Mens Sandals: set its category/.test(said), "the one without a category is named, with the reason");
+    ok(/1 not published\.\s+Not published: Qwxyz Blue: set its category/.test(said), "the one without a category is named, with the reason");
     eq(photosOf("Sunday Shoes").length, 1, "the listing has the photo");
     const sizeOf = async (name) => width(sentPhotos.filter((x) => x.productId === listed(name).ProductId).pop().imageBase64);
     eq(await sizeOf("Sunday Shoes"), 1000, "sharp: 1000 pixels wide, not the 96 of the till");
@@ -648,7 +648,7 @@ const code = (tab) => {
     ok(/Beach Hat is still archived on mwakete\.com.*Unarchive/.test(dialogs[0] || ""), "back on the till: it says that online it is still archived");
 
     dialogs = [];
-    await setArchived("Mens Sandals", true);
+    await setArchived("Qwxyz Blue", true);
     eq(dialogs, [], "a product that is not online: no question");
 
     // Two at once.

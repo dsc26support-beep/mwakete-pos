@@ -114,7 +114,7 @@ const GuidesCore = (() => {
       steps: [
         "Open Products.",
         "Enter the product name, price and opening stock. Barcode / SKU is optional.",
-        "Category: as you type the name, the app may suggest one, for example Fashion & Beauty for shoes. Tap the suggestion to use it, choose another from the list, or type your own. If the app is not sure, it suggests nothing.",
+        "Category: as you type the name, the app may show one inside the box, for example Fashion & Beauty for shoes. Tap it, or just save: it is used. To choose another or type your own, tap beside it. If the app is not sure, it shows nothing.",
         "Picture: tap the box to take a photo or choose one. It is made small and kept on this device, with a sharper copy for your online store until you publish it. It shows beside the product on Quick sale and in the cart; without a picture, the first letter of the name shows. To switch this off, untick Show product photos in Business setup.",
         "More details holds the optional extras: cost price, second barcode, reorder level, unit, description, quantity discounts and the smallest quantity for trade sales.",
         "Tap Add product. It is saved on this device straight away.",

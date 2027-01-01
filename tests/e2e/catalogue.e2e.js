@@ -283,10 +283,43 @@ const PNG = Buffer.from(
     await page.fill(F + "[name=name]", "Sunday SHoes " + tier);
     await tip.waitFor({ state: "visible" });
     ok(
-      /Suggested: Fashion & Beauty/.test(await tip.innerText()) &&
-        (await page.inputValue(F + "[name=category]")) === "",
+      (await tip.innerText()) === "Fashion & Beauty" &&
+        (await page.inputValue(F + "[name=category]")) === "" &&
+        (await page.getAttribute(F + "[name=category]", "placeholder")) === "",
       tier + ": a category is suggested from the name, not set",
     );
+    const inBox = () =>
+      page.evaluate((f) => {
+        const r = (s) =>
+          document.querySelector(f + s).getBoundingClientRect();
+        const b = r("[data-suggest-category]"),
+          i = r("[name=category]");
+        return (
+          b.left > i.left &&
+          b.right < i.right - 30 &&
+          b.top > i.top &&
+          b.bottom < i.bottom
+        );
+      }, F);
+    ok(await inBox(), tier + ": it is inside the category box");
+    // Beside the button: type your own.
+    const box = await page.locator(F + "[name=category]").boundingBox();
+    await page.mouse.click(box.x + box.width - 45, box.y + box.height / 2);
+    ok(
+      (await tip.isHidden()) &&
+        (await page.evaluate(() => document.activeElement.name)) === "category",
+      tier + ": tapping beside it makes room to type",
+    );
+    await page.keyboard.type("Shoes");
+    await page.focus(F + "[name=price]");
+    eq(
+      [await tip.isHidden(), await page.inputValue(F + "[name=category]")],
+      [true, "Shoes"],
+      tier + ": own words stay",
+    );
+    await page.fill(F + "[name=category]", "");
+    await page.focus(F + "[name=price]");
+    await tip.waitFor({ state: "visible" });
     await tip.click();
     eq(
       [await page.inputValue(F + "[name=category]"), await tip.isHidden()],
@@ -356,6 +389,52 @@ const PNG = Buffer.from(
       tier + ": the Mwakete categories are offered",
     );
   }
+  // Not tapped: the suggestion in the empty box is saved (owner, 1 January 2027).
+  const saved = (name) =>
+    page.evaluate(
+      async (n) =>
+        (await POSDB.all("products"))
+          .filter((p) => p.name === n)
+          .map((p) => p.category || ""),
+      name,
+    );
+  const add = async (name, category) => {
+    await page.fill('#productForm [name="name"]', name);
+    if (category !== undefined)
+      await page.fill('#productForm [name="category"]', category);
+    await page.fill('#productForm [name="price"]', "4");
+    await page.click('#productForm button[type="submit"]');
+    await page.waitForFunction(
+      () => document.querySelector("#productForm [name=name]").value === "",
+    );
+    return saved(name);
+  };
+  eq(await add("School shoes"), ["Fashion & Beauty"], "saved untouched: used");
+  eq(await add("Beach shoes", "Summer"), ["Summer"], "own words win");
+  eq(await add("Qwxyz"), [""], "no suggestion: no category");
+  await page.evaluate(async () => {
+    const p = (await POSDB.all("products")).find((x) => x.name === "Qwxyz");
+    await POSDB.put("products", { ...p, name: "Running shoes" });
+    await refresh();
+  });
+  await page
+    .locator("#productTable tr", { hasText: "Running shoes" })
+    .locator("[data-edit]")
+    .click();
+  const eTip = page.locator("#productEditForm [data-suggest-category]");
+  await eTip.waitFor({ state: "visible" });
+  eq(await eTip.innerText(), "Fashion & Beauty", "Edit product shows it too");
+  await page.click('#productEditForm button[type="submit"]');
+  await page.waitForFunction(() =>
+    document.getElementById("productEditPanel").classList.contains("hidden"),
+  );
+  eq(await saved("Running shoes"), ["Fashion & Beauty"], "and saves it");
+  ok(
+    !/maps to the right place|Suggested:/.test(
+      await page.evaluate(() => document.body.innerHTML),
+    ),
+    "the old sentence is gone",
+  );
   await page.fill('#productForm [name="name"]', "Zzyzx");
   await page.waitForTimeout(300);
   ok(
@@ -430,10 +509,15 @@ const PNG = Buffer.from(
       gap: e.top - d.bottom,
       inside: e.right <= innerWidth,
       tall: e.height,
+      same: Math.abs(e.height - d.height) <= 1,
     };
   });
   ok(!m.sideways && m.inside, "nothing is cut off or scrolls sideways");
-  ok(m.gap >= 8 && m.tall >= 40, "Edit is below Remove with a clear gap");
+  // As tall as Remove since v72.
+  ok(
+    m.gap >= 8 && m.tall >= 28 && m.same,
+    "Edit is below Remove with a clear gap, and has its size",
+  );
 
   eq(errors, [], "no page errors");
   await browser.close();

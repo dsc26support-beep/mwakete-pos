@@ -41,7 +41,9 @@ const SupportMail = (() => {
     try {
       await navigator.clipboard.writeText(text);
       $("mailState").textContent = done;
+      $("mailState").classList.add("done"); // blue
     } catch (_) {
+      $("mailState").classList.remove("done");
       $("mailState").textContent =
         "Copying is not allowed here. Select the text and copy it yourself.";
     }
