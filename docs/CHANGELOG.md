@@ -1,5 +1,11 @@
 # Changelog
 
+## 1 January 2027: English names on mwakete.com (app v86)
+- mwakete.com now asks for an English product name (a Kiribati word may stand beside it, as in "Babwai (swamp taro)"). The till itself accepts any name.
+- Phones: messages at the bottom ("Sale completed", "Saved") are above the bar, no longer hidden behind it or behind an open window.
+- Send a receipt: one tidy column; the words fit in Share as picture and Share as PDF.
+- A new product that mwakete.com refuses no longer holds back the other new products. The till names it and says why, and tries again once it is changed.
+
 ## 1 January 2027: suggested category inside the box (app v85)
 - Fixed: the help guides link to the Cash Box again (since the new name in v83 they did not).
 - Add and Edit product: the suggestion is a button inside the empty Category box, with only the category on it. Tap it to fill the box; tap beside it to type your own. Saved with the box still empty, the suggestion is used (before: no category).

@@ -509,6 +509,10 @@ const MwaketeUI = (() => {
     const el = $("mwAutoState");
     if (el) el.textContent = m;
   };
+  /* What mwakete.com refused, and why (a Kiribati name, a wrong category): asked again only once the product is
+   * changed, and never in the way of the other new products. */
+  const refusals = new Map();
+  const asSent = (p) => JSON.stringify([p.name, p.description, p.category, p.price]);
   async function publishNew() {
     if (!ownerSession || syncing || !(await wantsNew())) return;
     const waiting = (await POSDB.all("products")).filter(
@@ -542,12 +546,28 @@ const MwaketeUI = (() => {
           continue;
         }
         // The request id is the product's own, so a lost answer never lists it twice.
-        const mw = String(
-          (await MwaketeIntegration.createProduct(
+        const before = refusals.get(id);
+        if (before && before.sent === asSent(p)) {
+          look.push(before.why);
+          continue;
+        }
+        let answer;
+        try {
+          answer = await MwaketeIntegration.createProduct(
             ownerSession.ownerToken,
             p,
-          )) || "",
-        );
+          );
+        } catch (e) {
+          // Only an answer about this product; a lost connection or sign-in stops the round as before.
+          if (!(e && e.code === "rejected" && e.data && e.data.validation))
+            throw e;
+          const why = p.name + ": " + e.message.replace(/\.$/, "");
+          refusals.set(id, { sent: asSent(p), why });
+          look.push(why);
+          continue;
+        }
+        refusals.delete(id);
+        const mw = String(answer || "");
         if (!mw) throw new Error("Mwakete did not confirm " + p.name + ".");
         await POSDB.update("products", id, (cur) => {
           const next = { ...cur };
