@@ -1,7 +1,7 @@
 /* Browser test (not part of `npm test`): needs Playwright + Chromium.
  *   NODE_PATH=$(npm root -g) node tests/e2e/scan.e2e.js
  * Barcode: hardware-scanner bursts, typing is not a scan, unknown barcode -> new product, archived product,
- * camera scanning (faked camera and detector), Counter edition unchanged.
+ * camera scanning (faked camera and detector), Counter too.
  */
 const assert = require("node:assert/strict");
 const http = require("node:http");
@@ -116,13 +116,17 @@ const eq = (a, b, m) => {
     await refresh();
   });
 
-  console.log("Counter keeps the original behaviour");
+  console.log("Counter scans too (owner, 1 January 2027)");
   await page.click('[data-view="sale"]');
-  ok(await page.isHidden("#scanCamera"), "no camera button in Counter");
+  ok(await page.isVisible("#scanCamera"), "the camera button shows in Counter");
   await page.keyboard.type("9310000000012");
   await page.keyboard.press("Enter");
   await page.waitForTimeout(300);
-  eq(await cartQty(), 0, "a scanner burst does nothing in Counter");
+  eq(await cartQty(), 1, "a scanner burst adds the product in Counter");
+  await page.evaluate(() => {
+    cart.length = 0;
+    renderCart();
+  });
 
   console.log("Retail: hardware scanner anywhere on the till");
   await setTier("retail");

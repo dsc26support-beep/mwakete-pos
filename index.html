@@ -135,7 +135,7 @@
           <label>Product name<input name="name" required maxlength="100" placeholder="e.g. Bottled water"></label>
           <label>Price<input name="price" type="number" min="0" step="0.01" required placeholder="0.00"></label>
           <label>Opening stock<input name="stock" type="number" min="0" step="1" value="0" required></label>
-          <label>Barcode / SKU<input name="sku" maxlength="80" placeholder="Optional"></label>
+          <div class="code-field"><label for="addCode">Barcode</label><div class="code-box"><input id="addCode" name="sku" maxlength="80" autocomplete="off" placeholder="Scan or type" aria-describedby="addCodeNote"><button class="button secondary" type="button" data-scan="add">Scan</button></div><label class="check"><input type="checkbox" name="noBarcode"> No barcode: give it an internal SKU</label><p id="addCodeNote" class="code-note" data-code-note role="status"></p></div>
           <div class="category-field"><label for="addCategory">Category</label><div class="category-box"><button class="suggest-button" type="button" data-suggest-category hidden></button><input id="addCategory" name="category" maxlength="40" list="categoryList" placeholder="e.g. Food &amp; Groceries"></div></div>
           <label class="picture-field">Picture<input name="imageFile" type="file" accept="image/*"><small class="hint">Optional. Take a photo or choose one.</small></label>
           <datalist id="categoryList"></datalist>
@@ -163,7 +163,7 @@
           <button class="button primary" type="submit">Add product</button>
         </form>
         <div class="filter-row" role="search">
-          <input id="prodFilterText" type="search" placeholder="Search name, barcode or description" aria-label="Search products">
+          <div class="code-box"><input id="prodFilterText" type="search" placeholder="Search name, barcode or description" aria-label="Search products"><button class="button secondary" type="button" data-scan="find" aria-label="Scan to find a product">Scan</button></div>
           <select id="prodFilterCat" aria-label="Filter by category"><option value="">All categories</option></select>
           <select id="prodFilterAvail" aria-label="Filter by availability"><option value="">Active products</option><option value="out">Out of stock</option><option value="low">Low stock</option><option value="available">Available</option><option value="archived">Archived</option></select>
         </div>
@@ -285,7 +285,7 @@
       <div class="panel">
         <div class="section-heading"><div><p class="eyebrow">STOCK TAKE</p><h2>Count the whole shop</h2></div></div>
         <p class="hint">Type what you really counted on the shelf for each product (leave blank to skip). Press <strong>Check differences</strong> to see what is short or over, then <strong>Apply counts</strong> to set the stock. Each change is saved as a "Stock count" movement.</p>
-        <input id="takeFilter" type="search" placeholder="Find a product" aria-label="Find a product to count">
+        <div class="code-box"><input id="takeFilter" type="search" placeholder="Find a product" aria-label="Find a product to count"><button class="button secondary" type="button" data-scan="take" aria-label="Scan to count a product">Scan</button></div>
         <div id="takeTable" class="table-wrap"></div>
         <p id="takeSummary" class="hint" role="status" aria-live="polite"></p>
         <div class="row-actions"><button id="takeCheck" class="button secondary" type="button">Check differences</button><button id="takeApply" class="button primary" type="button">Apply counts</button><button id="takeCsv" class="button secondary" type="button">Differences (CSV)</button></div>
@@ -793,8 +793,8 @@
           <button id="productAddPack" class="button secondary" type="button">Add a pack size</button>
         </fieldset>
         <label>Cost price (stays on this device)<input name="costPrice" type="number" min="0" step="0.01" placeholder="Optional"></label>
-        <label>Barcode / SKU<input name="sku" maxlength="80"></label>
-        <label>Second barcode (optional)<input name="barcode" maxlength="80"></label>
+        <div class="code-field"><label for="editCode">Barcode</label><div class="code-box"><input id="editCode" name="sku" maxlength="80" autocomplete="off" placeholder="Scan or type" aria-describedby="editCodeNote"><button class="button secondary" type="button" data-scan="edit">Scan</button></div><label class="check"><input type="checkbox" name="noBarcode"> No barcode: give it an internal SKU</label><p id="editCodeNote" class="code-note" data-code-note role="status"></p></div>
+        <div class="code-field"><label for="editCode2">Second barcode (optional)</label><div class="code-box"><input id="editCode2" name="barcode" maxlength="80" autocomplete="off"><button class="button secondary" type="button" data-scan="edit2" aria-label="Scan the second barcode">Scan</button></div></div>
         <div class="category-field"><label for="editCategory">Category</label><div class="category-box"><button class="suggest-button" type="button" data-suggest-category hidden></button><input id="editCategory" name="category" maxlength="40" list="categoryList" placeholder="e.g. Food &amp; Groceries"></div></div>
         <label>Reorder level<input name="reorderLevel" type="number" min="0" step="1" placeholder="Optional"></label>
         <label>Unit<select name="unit"></select></label>
@@ -857,7 +857,7 @@
       <h3 id="scanTitle">Scan with the camera</h3>
       <video id="scanVideo" class="scan-video" playsinline muted aria-label="Camera view"></video>
       <p id="scanStatus" class="hint" role="status" aria-live="polite">Point the camera at a barcode.</p>
-      <p class="hint">No luck? Close this and type the number in the search box.</p>
+      <p id="scanHelp" class="hint">No luck? Close this and type the number in the search box.</p>
       <div class="modal-actions"><button class="button secondary hidden" type="button" id="scanTorch" aria-pressed="false">Light</button><button class="button primary" type="button" id="scanClose">Done</button></div>
     </div>
   </div>
@@ -1025,6 +1025,7 @@
   <script src="./js/delivery-ui.js"></script>
   <script src="./js/analytics-ui.js"></script>
   <script src="./js/security-ui.js"></script>
+  <script src="./js/product-code.js"></script>
   <script src="./js/scan-ui.js"></script>
   <script src="./js/pwa-ui.js"></script>
   <script src="./js/brand-ui.js"></script>

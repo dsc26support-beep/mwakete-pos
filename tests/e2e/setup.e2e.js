@@ -266,7 +266,7 @@ const eq = (a, b, m) => {
       await page.getAttribute("#diagMessenger", "href"),
       await page.innerText("#diagPhone"),
     ],
-    ["https://m.me/moote.nakau", "Phone +686 73052765"],
+    ["https://m.me/moote.nakau", "Phone +686 73008629"],
     "Messenger and phone are there",
   );
   const size = page.viewportSize();

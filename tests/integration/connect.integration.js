@@ -386,6 +386,7 @@ const code = (tab) => {
           f.name.value = n;
           f.price.value = "52.80";
           f.stock.value = "7";
+          f.noBarcode.checked = true;
           f.category.value = c;
         },
         [name, category],
@@ -431,6 +432,10 @@ const code = (tab) => {
     ok(/2 published/.test(said) && /2 photo\(s\) added/.test(said), "two products and their photos are online [" + said.slice(0, 60) + "]");
     ok(/1 not published\.\s+Not published: Qwxyz Blue: set its category/.test(said), "the one without a category is named, with the reason");
     eq(photosOf("Sunday Shoes").length, 1, "the listing has the photo");
+    // No barcode: the till's internal SKU goes along, so both sides know the product by the same code.
+    const skuHere = await page.evaluate(async () => (await POSDB.all("products")).find((p) => p.name === "Sunday Shoes").sku);
+    const skuThere = box.__sheets.Variants.objects().find((v) => v.ProductId === listed("Sunday Shoes").ProductId).SKU;
+    ok(/^MW-[2-9A-Z]{5}$/.test(skuHere) && skuThere === skuHere, "the same internal SKU on the till and on mwakete.com [" + skuHere + ", " + skuThere + "]");
     const sizeOf = async (name) => width(sentPhotos.filter((x) => x.productId === listed(name).ProductId).pop().imageBase64);
     eq(await sizeOf("Sunday Shoes"), 1000, "sharp: 1000 pixels wide, not the 96 of the till");
     eq(await sizeOf("Old Sandals"), 96, "an older photo goes up as small as it is");

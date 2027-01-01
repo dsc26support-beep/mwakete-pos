@@ -157,6 +157,16 @@
 .category-box input{margin-top:0}
 .product-form .suggest-button,.settings-form .suggest-button{position:absolute;left:6px;top:50%;transform:translateY(-50%);z-index:1;max-width:calc(100% - 56px);height:32px;margin:0;padding:0 12px;border:1px solid var(--blue-ink);border-radius:16px;background:#e7f0ff;color:var(--blue-ink);font:600 13px 'DM Sans',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .suggest-button[hidden]{display:none}
+/* A box with a Scan button beside it. */
+.code-field{min-width:0}
+.product-form>.code-field{grid-column:span 2}.settings-form>.code-field{grid-column:1/-1}
+.code-box{display:flex;gap:8px;align-items:stretch;min-width:0}
+.code-field .code-box{margin-top:6px}
+.code-box input{flex:1 1 auto;min-width:0;width:auto;margin-top:0}
+.code-box .button{flex:0 0 auto;margin:0}
+.code-box input[readonly]{background:var(--bg);font-weight:700;letter-spacing:.04em}
+.code-field .check{margin-top:8px;font-weight:500}
+.code-note{margin:6px 0 0;font-size:13px;overflow-wrap:anywhere}.code-note:empty{display:none}.code-note.is-wrong{color:#a3122a}
 .product-form textarea{margin-top:6px}
 .product-form select{width:100%;margin-top:6px}
 .more-box{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:0 12px}

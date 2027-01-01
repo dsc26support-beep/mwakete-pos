@@ -264,6 +264,7 @@ const eq = (a, b, msg) => {
     "category and reorder level saved on the product",
   );
   await page.fill("#productForm [name=name]", "Bad");
+  await page.check("#productForm [name=noBarcode]");
   await page.fill("#productForm [name=price]", "1");
   await page.click("#productMore summary");
   await page.fill("#productForm [name=reorderLevel]", "-4");

@@ -170,6 +170,34 @@ const StockUI = (() => {
       box.value = v;
     }
   }
+  /* Scanned in the stock take: its row, ready for the number. */
+  async function countByCode(code) {
+    const hit = ScanCore.findByCode(products, code);
+    const p = hit && hit.product;
+    if (!p || p.archived)
+      return toast(
+        p
+          ? p.name + " is archived and is not counted."
+          : "No product has the barcode " + code + ".",
+      );
+    $("takeFilter").value = p.name;
+    await renderTake();
+    const box = [...document.querySelectorAll("#takeTable [data-take]")].find(
+      (i) => i.dataset.take === p.id,
+    );
+    if (!box) return;
+    box.focus({ preventScroll: true });
+    box.select();
+    box.scrollIntoView({ block: "center" });
+    if (hit.pack)
+      toast(
+        "This is the barcode of a pack (" +
+          hit.pack.name +
+          "). Count single units of " +
+          p.name +
+          ".",
+      );
+  }
   function takeResult() {
     readCounts();
     return S.stockTake(counted(), counts);
@@ -237,6 +265,12 @@ const StockUI = (() => {
     $("stockForm").addEventListener("input", preview);
     $("stockProduct").addEventListener("change", renderHistory);
     $("takeFilter").addEventListener("input", renderTake);
+    $("takeFilter").addEventListener("keydown", (e) => {
+      // A scanner types the code and ends with Enter.
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      if (ScanCore.findByCode(products, e.target.value)) countByCode(e.target.value);
+    });
     $("takeTable").addEventListener("input", noteRecord);
     $("takeCheck").addEventListener("click", showTake);
     $("takeApply").addEventListener("click", applyTake);
@@ -279,6 +313,6 @@ const StockUI = (() => {
     });
     await render();
   }
-  return { init, render };
+  return { countByCode, init, render };
 })();
 window.StockUI = StockUI;

@@ -122,6 +122,7 @@ const stamp = Date.now();
   await owner.fill('#productForm [name="name"]', "Cola");
   await owner.fill('#productForm [name="price"]', "3.00");
   await owner.fill('#productForm [name="stock"]', "20");
+  await owner.check('#productForm [name="noBarcode"]');
   await owner.click('#productForm button[type="submit"]');
   await sell(owner);
   await owner.click("#syncNow");

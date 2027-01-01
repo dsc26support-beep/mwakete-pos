@@ -79,7 +79,52 @@
     return looksLikeCode(c) ? { sku: c } : null;
   }
 
+  /* One code, written in two ways: a 12-digit American barcode is read by some scanners with a 0 in front. */
+  const codeKey = (code) => {
+    const c = clean(code).toLowerCase();
+    return /^0\d{12}$/.test(c) ? c.slice(1) : c;
+  };
+  const sameCode = (a, b) => !!codeKey(a) && codeKey(a) === codeKey(b);
+  /* The product that has this code: as barcode, as second barcode, or on one of its packs. */
+  function findByCode(products, code, exceptId) {
+    const c = codeKey(code);
+    if (!c) return null;
+    const list = (products || []).filter((p) => !exceptId || p.id !== exceptId);
+    const product = list.find(
+      (p) => codeKey(p.sku) === c || codeKey(p.barcode) === c,
+    );
+    if (product) return { product };
+    for (const p of list) {
+      const pack = (p.packs || []).find((k) => codeKey(k.sku) === c);
+      if (pack) return { product: p, pack };
+    }
+    return null;
+  }
+
+  /* The shop's own code for goods without a barcode: MW- and five characters. No 0/O, 1/I/L and no vowels, so it is read
+   * aloud without mistakes and never makes a word. Made by chance, so that two tills without internet do not make the same. */
+  const SKU_CHARS = "23456789BCDFGHJKMNPQRSTVWXYZ";
+  const isOwnSku = (code) =>
+    /^MW-[2-9B-DF-HJKMNP-TV-Z]{5}$/.test(String(code || ""));
+  const dice = (n) => {
+    const a = new Uint32Array(1);
+    globalThis.crypto.getRandomValues(a);
+    return a[0] % n;
+  };
+  function newSku(products, pick = dice) {
+    for (;;) {
+      let sku = "MW-";
+      for (let i = 0; i < 5; i++) sku += SKU_CHARS[pick(SKU_CHARS.length)];
+      if (!findByCode(products, sku)) return sku;
+    }
+  }
+
   const api = {
+    sameCode,
+    codeKey,
+    findByCode,
+    isOwnSku,
+    newSku,
     clean,
     looksLikeCode,
     isDuplicate,

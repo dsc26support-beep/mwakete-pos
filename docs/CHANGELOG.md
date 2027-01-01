@@ -1,5 +1,14 @@
 # Changelog
 
+## 1 January 2027: a barcode for every new product (app v88)
+- A new product needs its barcode: scan it with the camera or a scanner, or type it. Nothing on it? "No barcode" gives it an internal SKU such as MW-7K4P2, also without internet. Products from before stay as they are, and can be edited without a code.
+- Scan buttons with the camera: Add product, Edit product (also the second barcode), the search in Products, and the stock take, where it opens the product's line.
+- Camera and scanner now work in Counter too.
+- A barcode that another product, or one of its packs, already has is not saved a second time: the till names that product and opens it.
+- Products from a file without a barcode get an internal SKU by themselves. Products from mwakete.com keep the code they have there: only mwakete.com makes one for them, or two tills would make two.
+- A 12-digit barcode that one scanner reads with a 0 in front and another without is the same barcode.
+- Help and support: the phone number of Mwakete is now +686 73008629.
+
 ## 1 January 2027: categories to check (app v87)
 - mwakete.com gives a product from the till its subcategory, and corrects a category that clearly does not fit the name. The till then asks: Products shows one line, "3 categories to check", with Change it and Keep mine for each (and Change all). Everybody sees it; the owner, a manager and inventory staff can answer.
 - After Keep mine it is asked again 1 day, 3 days and 1 week later, each time with one more reason, then never. The answer counts for every till of the shop, and is kept until there is internet.

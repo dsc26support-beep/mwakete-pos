@@ -32,7 +32,8 @@ const NAMES = {
   "g-install": ["App Install", "Install Mwakete POS?", "Install the app"],
   "g-add-products": [
     "More details",
-    "Barcode / SKU",
+    "No barcode",
+    "Scan",
     "Add product",
     "Category",
     "Picture",

@@ -1,5 +1,5 @@
-/* Barcode screens: hardware scanner anywhere on the till, camera scanning where the browser supports it,
- * and "add this as a new product" for a code nothing matches. Logic lives in scan.js (ScanCore). */
+/* Barcode screens: hardware scanner anywhere on the till, camera scanning where the browser supports it (Quick sale, Add and
+ * Edit product, stock take, product search), and "add this as a new product" for a code nothing matches. Logic lives in scan.js (ScanCore). */
 const ScanUI = (() => {
   const S = ScanCore,
     $ = (id) => document.getElementById(id);
@@ -31,7 +31,7 @@ const ScanUI = (() => {
     stopCamera();
     document.querySelector('.tab[data-view="products"]')?.click();
     const f = $("productForm").elements;
-    f.sku.value = starter.sku;
+    ProductCode.set($("productForm"), starter.sku);
     f.name.focus();
     toast("Barcode filled in. Enter the name and price, then save.");
   }
@@ -86,6 +86,13 @@ const ScanUI = (() => {
     return bundledLoading;
   }
   async function makeDetector(engine) {
+    // Some browsers have a reader that reads nothing: then the bundled one.
+    if (engine === "native" && window.BarcodeDetector.getSupportedFormats) {
+      const can = await window.BarcodeDetector.getSupportedFormats().catch(
+        () => [],
+      );
+      if (!can.includes("ean_13")) engine = "bundled";
+    }
     const Ctor =
       engine === "native"
         ? window.BarcodeDetector
@@ -113,7 +120,71 @@ const ScanUI = (() => {
       }
     };
   }
-  async function startCamera() {
+  /* What a scanned code does. `once`: one code, read twice alike, and the camera closes. onCode returns the line to show. */
+  const SALE = {
+    title: "Scan with the camera",
+    help: "No luck? Close this and type the number in the search box.",
+    onCode: async (code) =>
+      (await RetailUI.scanCode(code))
+        ? "Added " + code + ". Scan the next one or press Done."
+        : "No product for " + code + ".",
+  };
+  const TYPE = "No luck? Close this and type the number.";
+  const into = (box) => ({
+    title: "Scan the barcode",
+    help: TYPE,
+    once: true,
+    onCode: async (code) => {
+      const form = box.form;
+      if (box.name === "sku") ProductCode.set(form, code);
+      else box.value = code;
+      box.dispatchEvent(new Event("change"));
+      const next = ["name", "price"]
+        .map((n) => form.elements[n])
+        .find((x) => !x.value);
+      if (next) next.focus();
+    },
+  });
+  const JOBS = {
+    add: () => into($("productForm").elements.sku),
+    edit: () => into($("productEditForm").elements.sku),
+    edit2: () => into($("productEditForm").elements.barcode),
+    find: () => ({
+      title: "Find a product",
+      help: TYPE,
+      once: true,
+      onCode: findProduct,
+    }),
+    take: () => ({
+      title: "Scan to count",
+      help: TYPE,
+      once: true,
+      onCode: (code) => StockUI.countByCode(code),
+    }),
+  };
+  async function findProduct(code) {
+    const hit = S.findByCode(await POSDB.all("products"), code);
+    if (!hit) return unknown(code);
+    const p = hit.product;
+    $("prodFilterCat").value = "";
+    $("prodFilterAvail").value = p.archived ? "archived" : "";
+    $("prodFilterText").value = hit.pack ? p.name : p.sku || p.barcode;
+    $("prodFilterText").dispatchEvent(new Event("input"));
+    $("productTable").scrollIntoView({ block: "center" });
+  }
+
+  let starting = false; // a second tap while the camera starts must not start it twice
+  async function startCamera(job) {
+    if (stream || starting) return;
+    starting = true;
+    try {
+      await openCamera(job);
+    } finally {
+      starting = false;
+    }
+  }
+  async function openCamera(job) {
+    let seen = null; // for `once`: a code counts when it is read twice alike
     const sup = support();
     if (!sup.ok)
       return toast(
@@ -145,24 +216,35 @@ const ScanUI = (() => {
     await v.play().catch(() => {});
     setupTorch();
     $("scanPanel").classList.remove("hidden");
+    $("scanTitle").textContent = job.title;
+    $("scanHelp").textContent = job.help;
     $("scanStatus").textContent = "Point the camera at a barcode.";
+    last = null;
     $("scanClose").focus();
     timer = setInterval(async () => {
       if (!stream || v.readyState < 2) return;
+      let found;
       try {
-        const found = await detector.detect(v);
-        if (!found.length) return;
-        const code = S.clean(found[0].rawValue);
-        const now = Date.now();
-        if (!code || S.isDuplicate(last, code, now)) return;
-        last = { code, at: now };
-        const ok = await RetailUI.scanCode(code);
-        $("scanStatus").textContent = ok
-          ? "Added " + code + ". Scan the next one or press Done."
-          : "No product for " + code + ".";
+        found = await detector.detect(v);
       } catch {
-        /* a frame that cannot be read is skipped */
+        return; // a frame that cannot be read is skipped
       }
+      if (!found.length || !stream) return;
+      const code = S.clean(found[0].rawValue);
+      const now = Date.now();
+      if (!code || S.isDuplicate(last, code, now)) return;
+      if (job.once) {
+        if (seen !== code) {
+          seen = code;
+          return;
+        }
+        stopCamera();
+        if (navigator.vibrate) navigator.vibrate(60);
+        await job.onCode(code);
+        return;
+      }
+      last = { code, at: now };
+      $("scanStatus").textContent = await job.onCode(code);
     }, 300);
   }
 
@@ -178,7 +260,11 @@ const ScanUI = (() => {
       }, 8000);
     // The edition decides whether the button shows (data-feature); a browser that cannot scan has no button at all.
     if (!sup.ok) btn.remove();
-    btn.addEventListener("click", startCamera);
+    btn.addEventListener("click", () => startCamera(SALE));
+    for (const b of document.querySelectorAll("[data-scan]")) {
+      if (!sup.ok) b.remove();
+      b.addEventListener("click", () => startCamera(JOBS[b.dataset.scan]()));
+    }
     $("scanClose").addEventListener("click", stopCamera);
     window.addEventListener("pagehide", stopCamera);
 
