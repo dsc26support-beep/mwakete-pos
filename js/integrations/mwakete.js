@@ -298,6 +298,7 @@ function publishStep(p, m) {
 const MwaketeIntegration = {
   MWAKETE_API_URL: MWAKETE_API_URL,
   posImportRecord: posImportRecord,
+  sameCategory: sameCategory,
   isUploadablePhoto: isUploadablePhoto,
   catalogueDiffers: catalogueDiffers,
   publishStep: publishStep,

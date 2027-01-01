@@ -1,5 +1,11 @@
 # Changelog
 
+## 1 January 2027: categories to check (app v87)
+- mwakete.com gives a product from the till its subcategory, and corrects a category that clearly does not fit the name. The till then asks: Products shows one line, "3 categories to check", with Change it and Keep mine for each (and Change all). Everybody sees it; the owner, a manager and inventory staff can answer.
+- After Keep mine it is asked again 1 day, 3 days and 1 week later, each time with one more reason, then never. The answer counts for every till of the shop, and is kept until there is internet.
+- The till keeps the shop's own category until the shop says yes. Before, a linked product took over the online one at the next sync.
+- No new cloud rules: the question and the answers are kept by mwakete.com.
+
 ## 1 January 2027: English names on mwakete.com (app v86)
 - mwakete.com now asks for an English product name (a Kiribati word may stand beside it, as in "Babwai (swamp taro)"). The till itself accepts any name.
 - Phones: messages at the bottom ("Sale completed", "Saved") are above the bar, no longer hidden behind it or behind an open window.

@@ -176,6 +176,8 @@
           <input id="bulkValue" maxlength="40" placeholder="Value" aria-label="Bulk change value">
           <button id="bulkApply" class="button secondary" type="button">Apply to selected</button>
         </div>
+        <!-- js/category-ask.js: products whose name fits another category better. -->
+        <div id="catAsk" class="cat-ask hidden"><button id="catAskOpen" type="button" aria-expanded="false" aria-controls="catAskList"></button><div id="catAskList" class="hidden"></div></div>
         <div id="productTable" class="table-wrap"></div>
         <!-- Only on a till connected to the store account, and only what does not happen by itself (js/mwakete-actions.js). -->
         <div id="mwActions" class="mw-actions hidden" role="group" aria-label="Your store on mwakete.com" data-settings>
@@ -1017,6 +1019,7 @@
   <script src="./js/invoices-ui.js"></script>
   <script src="./js/checkout-ui.js"></script>
   <script src="./js/online-archive.js"></script>
+  <script src="./js/category-ask.js"></script>
   <script src="./js/catalogue-ui.js"></script>
   <script src="./js/txn-ui.js"></script>
   <script src="./js/delivery-ui.js"></script>
