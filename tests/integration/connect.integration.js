@@ -596,6 +596,31 @@ const code = (tab) => {
       await page.evaluate(async () => { for (const p of await POSDB.all("products")) if (["Rain Coat", "Sun Hat"].includes(p.name)) await POSDB.remove("products", p.id); });
     }
 
+    console.log("New products go online by themselves: one with a Kiribati name does not stop the others");
+    {
+      const add = (name) => page.evaluate((n) => POSDB.put("products", { id: "new-" + n, name: n, price: 4, stock: 2, category: "Fashion", taxRate: 0, mwaketeNew: true }), name);
+      const state = () => page.locator("#mwAutoState").textContent();
+      const isOn = (n) => box.__sheets.Products.objects().some((p) => p.Name === n);
+      const run = async (f) => { for (let i = 0; i < 30 && !(await f()); i++) { await page.evaluate(() => MwaketeUI.publishNew()); await page.waitForTimeout(200); } };
+      await add("Kabae"); await add("Wool scarf");
+      await run(() => isOn("Wool scarf"));
+      ok(isOn("Wool scarf") && !isOn("Kabae"), "the English name is online, the Kiribati one is not");
+      await run(async () => /Kabae/.test(await state()));
+      ok(/Not put online yet: .*Kabae: Please use an English name/.test(await state()), "and the till says why [" + (await state()) + "]");
+      await page.evaluate(() => POSDB.update("products", "new-Kabae", (p) => ({ ...p, name: "Belt (kabae)" })));
+      await run(() => isOn("Belt (kabae)"));
+      ok(isOn("Belt (kabae)") && !/English name/.test(await state()), "renamed on the till: online too");
+      for (const n of ["Wool scarf", "Belt (kabae)"]) {
+        const sh = box.__sheets.Products;
+        const id = sh.objects().find((p) => p.Name === n).ProductId;
+        for (const t of ["Products", "Variants"]) {
+          const s = box.__sheets[t];
+          s.getRange(s.objects().findIndex((r) => r.ProductId === id) + 2, s.grid[0].indexOf("Status") + 1).setValue("deleted");
+        }
+      }
+      await page.evaluate(async () => { for (const p of await POSDB.all("products")) if (p.id.startsWith("new-")) await POSDB.remove("products", p.id); });
+    }
+
     console.log("Archived on the till: mwakete.com too?");
     page.removeAllListeners("dialog");
     let dialogs = [];

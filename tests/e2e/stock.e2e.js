@@ -74,6 +74,13 @@ const eq = (a, b, m) => {
   const stock = (id) =>
     page.evaluate((i) => POSDB.get("products", i).then((p) => p.stock), id);
   const all = (store) => page.evaluate((s) => POSDB.all(s), store);
+  // The message comes a moment before the form and the list are drawn again.
+  const drawn = (sel, re) =>
+    page.waitForFunction(
+      ([s, x]) => new RegExp(x).test(document.querySelector(s).innerText),
+      [sel, re],
+      { timeout: 10000 },
+    );
   const toastText = () => page.textContent("#toast");
 
   console.log("Counter has no stock screen");
@@ -118,6 +125,7 @@ const eq = (a, b, m) => {
   await page.waitForFunction(() =>
     /Tea is now 15/.test(document.getElementById("toast").textContent),
   );
+  await drawn("#stockMoves", "Delivery from Tarawa");
   eq(await stock("p1"), 15, "stock rose to 15");
   let moves = await all("stockMoves");
   eq(
@@ -160,6 +168,7 @@ const eq = (a, b, m) => {
   await page.waitForFunction(() =>
     /Tea is now 12/.test(document.getElementById("toast").textContent),
   );
+  await drawn("#stockMoves", "-3|\u22123");
   moves = (await all("stockMoves")).sort((a, b) => a.createdAt - b.createdAt);
   eq(
     moves.map((m) => [m.delta, m.reason]),
