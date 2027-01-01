@@ -358,7 +358,7 @@ const eq = (a, b, m) => {
   );
   const dx = await text("#diagText");
   ok(
-    /App version: 2026\./.test(dx) &&
+    /App version: 20\d\d\.\d\d\.\d\d, v\d+/.test(dx) &&
       /Online: yes/.test(dx) &&
       /Business type: wholesale/.test(dx),
     "it shows the version, connection and business type",

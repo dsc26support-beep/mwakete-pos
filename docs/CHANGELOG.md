@@ -1,5 +1,11 @@
 # Changelog
 
+## 1 January 2027: suggested category inside the box (app v85)
+- Fixed: the help guides link to the Cash Box again (since the new name in v83 they did not).
+- Add and Edit product: the suggestion is a button inside the empty Category box, with only the category on it. Tap it to fill the box; tap beside it to type your own. Saved with the box still empty, the suggestion is used (before: no category).
+- The sentence about Mwakete categories under the box is gone.
+- Email support: "Address copied." and "Message copied." are blue; the sentence about a missing email app is gone.
+
 ## 31 December 2026: online orders and messages on every screen (app v84)
 - A till connected to mwakete.com shows two icons beside Your business, your control, each with a number (99+ at most): open online orders, and chats with something unread. For both kinds of connection. The line on Quick sale is gone.
 - Orders opens the list, as before only where the owner switched it on; elsewhere it says how to. Messages opens mwakete.com. Only two numbers come to the till (`posWaiting`, `posWaitingOwner`).

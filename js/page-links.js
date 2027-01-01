@@ -47,7 +47,7 @@ const PageLinks = (() => {
     ["view:customers", led("Customers")],
     ["view:accounts", led("Accounts")],
     ["view:reports", led("Reports")],
-    ["view:register", led("Register")],
+    ["view:register", led("Cash Box")],
     ["view:quotes", led("Quotes")],
     ["view:stock", led("Stock")],
     ["view:purchasing", led("Purchasing")],
