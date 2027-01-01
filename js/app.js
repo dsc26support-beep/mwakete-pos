@@ -623,6 +623,7 @@ window.addEventListener("offline", connection);
   await OnboardingUI.init();
   await MwaketeUI.init();
   MwaketeActions.init();
+  CategoryAsk.init();
   StockLink.start();
   OnlineOrders.start();
   await PrinterUI.init();

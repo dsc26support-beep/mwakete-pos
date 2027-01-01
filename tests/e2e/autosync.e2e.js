@@ -198,6 +198,26 @@ const eq = (a, b, m) => {
     return [c.animationName, c.content !== "none"];
   });
   eq(dots, ["busy-turn", true], "they turn on the button that works");
+  const icon = await page.evaluate(() => {
+    const box = document.getElementById("mwInbox");
+    const was = box.className;
+    box.classList.remove("hidden");
+    const b = document.getElementById("onlineOrdersOpen");
+    const a = b.getBoundingClientRect();
+    b.setAttribute("aria-busy", "true");
+    const z = b.getBoundingClientRect();
+    const d = getComputedStyle(b, "::after");
+    const out = {
+      same: a.width === z.width && a.height === z.height,
+      icon: getComputedStyle(b.querySelector("svg")).visibility,
+      middle: d.position === "absolute" && d.marginLeft === d.marginRight && d.marginTop === d.marginBottom,
+      moves: d.animationName,
+    };
+    b.removeAttribute("aria-busy");
+    box.className = was;
+    return out;
+  });
+  eq(icon, { same: true, icon: "hidden", middle: true, moves: "busy-hop" }, "on an icon button they take the place of the icon, in the middle");
   eq(
     await page.innerText("#mwConnect"),
     "Connect to Mwakete",

@@ -621,6 +621,68 @@ const code = (tab) => {
       await page.evaluate(async () => { for (const p of await POSDB.all("products")) if (p.id.startsWith("new-")) await POSDB.remove("products", p.id); });
     }
 
+    console.log("Categories to check: corrected online, asked on the till");
+    {
+      const row = (n) => box.__sheets.Products.objects().find((p) => p.Name === n);
+      const local = (n) => page.evaluate(async (x) => (await POSDB.all("products")).find((p) => p.name === x).category, n);
+      const sync = async (f) => { for (let i = 0; i < 40 && !(await f()); i++) { await page.evaluate(() => StockLink.round().catch(() => {})); await page.waitForTimeout(150); } };
+      const ask = (n) => JSON.parse(row(n).CategoryAsk || "null");
+      const line = () => page.evaluate(() => { const b = document.getElementById("catAsk"); return b.classList.contains("hidden") ? "" : document.getElementById("catAskOpen").textContent; });
+      const later = (n) => {
+        const s = box.__sheets.Products, a = { ...ask(n), nextAt: Date.now() - 1 };
+        s.getRange(s.objects().findIndex((p) => p.Name === n) + 2, s.grid[0].indexOf("CategoryAsk") + 1).setValue(JSON.stringify(a));
+      };
+      for (const [n, c] of [["Fishing line", "Home & Living"], ["Propeller", "Home & Living"], ["Rubber boots", "Fashion & Beauty"]])
+        await page.evaluate(([name, category]) => POSDB.put("products", { id: "cat-" + name.replace(/ /g, ""), name, category, price: 4, stock: 2, taxRate: 0, mwaketeNew: true, updatedAt: 1 }), [n, c]);
+      await page.evaluate(() => MwaketeUI.publishNew());
+      await sync(async () => (await line()) !== "");
+      eq([row("Fishing line").Category, row("Fishing line").SubcategoryId], ["fishing", "fishing-lines-hooks"], "online: corrected, with its subcategory");
+      eq([row("Rubber boots").Category, row("Rubber boots").SubcategoryId], ["fashion", "fashion-shoes"], "a fitting one only gets its subcategory");
+      eq([row("Propeller").Category, await local("Fishing line")], ["home", "Home & Living"], "in doubt it stays online; and the till keeps its own word until the shop says yes");
+      eq(await line(), "2 categories to check", "one line above the products");
+      await click('.tab[data-view="products"]');
+      await page.click("#catAskOpen");
+      await page.waitForSelector("#catAskList li");
+      const text = () => page.locator("#catAskList").innerText();
+      ok(/Fishing line: better under Fishing & Marine\?/.test(await text()) && /Change all 2/.test(await text()), "both are named, and there is Change all");
+      for (const w of [1280, 820, 390, 320]) {
+        await page.setViewportSize({ width: w, height: 800 });
+        const g = await page.evaluate(() => { const b = document.getElementById("catAsk").getBoundingClientRect(); return [...document.querySelectorAll("#catAsk button")].every((x) => { const r = x.getBoundingClientRect(); return r.left >= b.left && r.right <= b.right && r.height >= 44 && x.scrollWidth <= x.clientWidth + 1; }) && document.documentElement.scrollWidth <= innerWidth; });
+        ok(g, w + " px: every button fits, 44 px high");
+        if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/cat-" + w + ".png" });
+      }
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.evaluate(() => StaffRights.use("cashier")); await page.evaluate(() => CategoryAsk.render());
+      ok(/Fishing line/.test(await text()) && /Tell the owner or a manager/.test(await text()) && !(await page.locator("#catAskList button").count()), "a cashier sees it, without buttons");
+      await page.evaluate(() => StaffRights.use("owner")); await page.evaluate(() => CategoryAsk.render());
+
+      const reasons = [/^Now under|Now under Home/, /Shoppers who want this open Fishing & Marine first/, /On mwakete\.com it is already under Fishing & Marine/, /We won't ask again/];
+      for (let i = 0; i < 4; i++) {
+        if (i) { later("Fishing line"); await sync(async () => /Fishing line/.test(await text())); }
+        ok(reasons[i].test(await page.locator("#catAskList li", { hasText: "Fishing line" }).innerText()), "time " + (i + 1) + ": its own reason");
+        await page.locator('#catAskList button[aria-label="Keep mine: Fishing line"]').click();
+        await sync(() => ask("Fishing line").no === i + 1);
+      }
+      eq([ask("Fishing line").no, row("Fishing line").Category, await local("Fishing line")], [4, "fishing", "Home & Living"], "after four times no: never again, online stays corrected, the till keeps its own");
+      later("Fishing line"); await sync(async () => false).catch(() => {});
+      eq(await line(), "1 category to check", "and it does not come back");
+
+      // No internet: the answer waits.
+      await page.evaluate(() => { window.__ask = window.fetch; window.fetch = () => Promise.reject(new Error("offline")); });
+      await page.locator('#catAskList button[aria-label="Change it: Propeller"]').click();
+      await page.waitForTimeout(300);
+      eq([await local("Propeller"), await line(), row("Propeller").Category], ["Fishing & Marine", "", "home"], "Change it without internet: changed here, waiting for the store");
+      await page.evaluate(() => { window.fetch = window.__ask; });
+      await sync(() => row("Propeller").Category === "fishing");
+      await sync(async () => !(await page.evaluate(() => POSDB.get("settings", "categoryAnswers"))));
+      eq([row("Propeller").Category, row("Propeller").SubcategoryId, await local("Propeller"), row("Propeller").CategoryAsk], ["fishing", "fishing-engines", "Fishing & Marine", ""], "with internet: online too, and nothing is left to send");
+      for (const n of ["Fishing line", "Propeller", "Rubber boots"]) {
+        const id = row(n).ProductId;
+        for (const tab of ["Products", "Variants"]) { const s = box.__sheets[tab]; s.getRange(s.objects().findIndex((r) => r.ProductId === id) + 2, s.grid[0].indexOf("Status") + 1).setValue("deleted"); }
+      }
+      await page.evaluate(async () => { for (const p of await POSDB.all("products")) if (p.id.startsWith("cat-")) await POSDB.remove("products", p.id); });
+    }
+
     console.log("Archived on the till: mwakete.com too?");
     page.removeAllListeners("dialog");
     let dialogs = [];

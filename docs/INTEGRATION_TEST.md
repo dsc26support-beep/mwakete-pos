@@ -100,3 +100,4 @@ Report which parts were run and their real output. Part 1 passing does not prove
 | 31 Dec 2026, against marketplace PR 304 (a booking taken by phone) | 103 of 103, Connect 52 of 52 | not tested live | not needed |
 | 31 Dec 2026, mwakete.com buttons under the last product, price lists (v82) | 103 of 103, Connect 70 of 70. Also unit 641/641, browser suites 40/40, accessibility scan | not tested live | not needed |
 | 31 Dec 2026, online orders and messages on every screen (v84) | 109 of 109, Connect 82 of 82. Also unit 643/643, browser suites 40/40, accessibility scan | not tested live | not needed |
+| 1 Jan 2027, categories to check (v87) | All pass: connect 103 of 103, online orders. Also unit 650/650, browser suites and accessibility scan 43/43 | After the backend update of marketplace PR 317 | Not needed (owner) |

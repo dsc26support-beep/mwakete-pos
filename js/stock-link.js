@@ -43,6 +43,7 @@ const StockLinkCore = (() => {
         image: i.imageUrl || "",
         variantCount: 1,
         siblings: count[i.productId],
+        ...(i.categoryAsk ? { categoryAsk: i.categoryAsk } : {}), // js/category-ask.js
       };
     });
   }
@@ -419,13 +420,14 @@ const StockLink = (() => {
     return token ? { key: "owner", token } : null;
   }
 
-  async function ask(src, changes) {
+  async function ask(src, changes, answers) {
+    const more = answers.length ? { answers } : {};
     const rev = cache.key === src.key && cache.items ? cache.rev : "";
     let url = MwaketeIntegration.MWAKETE_API_URL;
     let body;
     if (src.link) {
       url = src.link.url;
-      const payload = JSON.stringify({ type: "stock", changes, rev });
+      const payload = JSON.stringify({ type: "stock", changes, rev, ...more });
       const timestamp = Date.now();
       const { connectionId, secret, key } = src.link;
       const text = BrandSyncCore.signedText(connectionId, timestamp, payload);
@@ -442,7 +444,7 @@ const StockLink = (() => {
         signature,
       };
     } else
-      body = { action: "posStockSyncOwner", token: src.token, changes, rev };
+      body = { action: "posStockSyncOwner", token: src.token, changes, rev, ...more };
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     let res;
@@ -499,7 +501,9 @@ const StockLink = (() => {
           delta: rec.mwaketeSend.delta,
         });
     }
-    const res = await ask(src, changes);
+    const answers = await CategoryAsk.toSend();
+    const res = await ask(src, changes, answers);
+    if (res.answered) await CategoryAsk.sent(answers);
     const fresh = !res.unchanged;
     if (fresh) cache = { key: src.key, rev: res.rev, items: res.items || [] };
     const out = { added: 0, changed: 0, missing: [] };
@@ -536,8 +540,10 @@ const StockLink = (() => {
     if (all || auto) clash = fits.clash;
     const I = MwaketeIntegration;
     const told = [];
-    for (const [id, m] of plan.pairs) {
+    const said = await CategoryAsk.waiting();
+    for (const [id, listing] of plan.pairs) {
       await POSDB.update("products", id, (cur) => {
+        const m = CategoryAskCore.forTill(listing, cur, said[listing.mwaketeProductId], I.sameCategory);
         const s = StockLinkCore.settle(cur, m, sent);
         if (!s) return null;
         const r = StockLinkCore.replaced(cur, m);
@@ -652,6 +658,7 @@ const StockLink = (() => {
   async function render() {
     await renderReplaced();
     await renderAlone();
+    await CategoryAsk.render();
     if (window.OnlineOrders) OnlineOrders.look().catch(() => {}); // the held number may have changed
     const box = $("stockLinkOn");
     if (!box) return;
@@ -764,6 +771,8 @@ const StockLink = (() => {
     cloudFirst,
     lookAgain,
     isAlone,
+    soon,
+    items: () => cache.items || [],
   };
 })();
 if (typeof window !== "undefined") window.StockLink = StockLink;
