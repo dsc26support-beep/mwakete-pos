@@ -128,6 +128,18 @@ const BackupCore = (() => {
       return "is not a valid credit note";
     if (store === "customers" && typeof r.name !== "string")
       return "is not a valid customer";
+    // The screens draw these lists line by line: without the lines the whole screen would stay empty.
+    if (
+      (store === "purchaseOrders" || store === "quotes") &&
+      (!Array.isArray(r.items) || !r.items.every(isPlain) || !num(r.createdAt))
+    )
+      return store === "quotes"
+        ? "is not a valid quote"
+        : "is not a valid purchase order";
+    if (store === "suppliers" && typeof r.name !== "string")
+      return "is not a valid supplier";
+    if (store === "priceLists" && typeof r.name !== "string")
+      return "is not a valid price list";
     return "";
   }
 

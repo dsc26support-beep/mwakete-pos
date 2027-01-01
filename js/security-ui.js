@@ -304,15 +304,23 @@ const SecurityUI = (() => {
       Object.entries(S.ACTIONS)
         .map(([k, v]) => `<option value="${k}">${esc(v)}</option>`)
         .join("");
-    renderLog();
-    renderPinState();
-    await renderDevice();
-    await checkLog();
-    renderAuditCloud();
-
     apin = (await setting("approvalPin")) || null;
     limits = (await setting("approvalLimits")) || limits;
     afail = (await setting("approvalFail")) || afail;
+    // The lock must work whatever the activity log looks like.
+    try {
+      if (!Array.isArray(log)) throw new Error("the activity log is damaged");
+      renderLog();
+      await checkLog();
+      renderAuditCloud();
+    } catch (e) {
+      Diagnostics.log({ message: e.message, where: "Activity log" });
+      $("auditState").textContent =
+        "Warning: the activity log was changed or damaged, and cannot be shown.";
+      $("auditState").className = "low";
+    }
+    renderPinState();
+    await renderDevice();
     renderApprovalState();
     $("approvalForm").addEventListener("submit", async (e) => {
       e.preventDefault();

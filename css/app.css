@@ -376,3 +376,4 @@ button[aria-busy="true"]::after,a.button[aria-busy="true"]::after{content:"";dis
 @media print{.print-labels>*:not(#labelSheet){display:none!important}.print-labels{margin:0;background:#fff}.print-labels #labelSheet{display:block}.print-labels #labelSheet,.print-labels #labelSheet *{visibility:visible}#labelSheet .label-page{break-after:page;break-inside:avoid}#labelSheet .label-page:last-child{break-after:auto}#labelSheet .label{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 /* Most printers leave 4 to 5 mm at the edge of the sheet empty. */
 .label-a4 .label{padding:4.5mm 5mm 5mm}
+#brokenParts{margin-bottom:16px}#brokenParts p{margin:4px 0 10px}
